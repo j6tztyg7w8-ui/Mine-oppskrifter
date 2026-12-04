@@ -176,6 +176,8 @@ skap: sorte bønner, hakkede tomater, ris
 - Tesseract.js (norsk og engelsk) leser en ingrediensliste fra et skjermbilde.
 - Linjene kan redigeres, og hver merkes Har, Kan funke eller Mangler.
 - «Legg manglende i Til Oda» og «Lagre som oppskrift».
+- Tesseract lastes fra cdn.jsdelivr.net først når siden brukes (ca. 10 MB første gang, så tar nettleseren vare på det). Teksten leses på enheten; bildet sendes ingen steder.
+- Bildet forstørres og gjøres grått før det leses. Vanlige lesefeil rettes: punkttegn foran linjen, og «di»/«då» etter et tall blir «dl».
 
 ### Fase 8: Næringsinnhold
 - GitHub Action som henter Matvaretabellen 1. januar og 1. juli og lagrer `data/matvarer.json`.
