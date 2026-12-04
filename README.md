@@ -18,6 +18,7 @@ Se [PLAN.md](PLAN.md) for hva appen skal gjøre og i hvilken rekkefølge den byg
 | `js/rediger.js` | Skjemaet for å redigere en oppskrift eller skrive inn en ny. |
 | `js/soppelbotte.js` | Søppelbøtta: slettede oppskrifter i 30 dager. |
 | `js/grupper.js` | Dine egne ingrediensgrupper og basisvarer. |
+| `js/oda.js` | Handlelista «Til Oda»: varer du mangler, og teksten som kopieres til Oda. |
 | `js/annet.js` | Siden «Annet»: lagre i og hente fra iCloud, lim inn og lys/mørk modus. |
 | `data/ingrediensgrupper.json` | Varer som kan erstatte hverandre («Kan funke»), og basisvarer som ikke telles. |
 | `SNARVEIER.md` | Steg for steg: snarveien som lagrer i iCloud. |

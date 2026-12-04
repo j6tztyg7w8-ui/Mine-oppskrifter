@@ -100,16 +100,17 @@ Basisvarer telles aldri med i matchingen.
 ```json
 {
   "app": "oppskriftsbok",
-  "versjon": 3,
+  "versjon": 4,
   "lagret": "2026-12-04T18:30:00.000Z",
   "oppskrifter": [ … ],
   "kjokken": [ … ],
   "soppelbotte": [ { "oppskrift": { … }, "slettet": "2026-12-04T18:30:00.000Z" } ],
   "regler": { "grupper": [ [ … ] ], "basisvarer": [ … ], "samlet": true },
-  "bilder": { "chili-sin-carne": "data:image/jpeg;base64,…" }
+  "bilder": { "chili-sin-carne": "data:image/jpeg;base64,…" },
+  "oda": { "liste": [ { "navn": "rød paprika", "mengde": "1 stk", "oppskrift": "Chili sin carne", "oppskriftId": "chili-sin-carne" } ], "lenke": "https://…" }
 }
 ```
-`soppelbotte` og `regler` kom med i fase 4 (versjon 2), `bilder` i fase 5 (versjon 3).
+`soppelbotte` og `regler` kom med i fase 4 (versjon 2), `bilder` i fase 5 (versjon 3), `oda` i fase 6 (versjon 4).
 En oppskrift med bilde har feltet `"bilde": "<tidspunkt>"`, som sier hvilken versjon av bildet som hører til. `"bilde_fokus": [x, y]` (prosent) er punktet som skal være midt i rammen; hele bildet tas vare på og kan vises med et trykk. Selve bildet ligger i IndexedDB (maks 1200 px, JPEG) og i `bilder` i fila.
 Appen godtar også en ren liste med oppskrifter `[ … ]` og én enkelt oppskrift `{ … }`.
 
@@ -169,6 +170,7 @@ skap: sorte bønner, hakkede tomater, ris
 - «+ Oda» på manglende ingredienser og «Legg manglende i Oda-lista» i «Hva har jeg?».
 - Siden «Til Oda», gruppert per oppskrift.
 - «Kopier og åpne Oda-handleliste» kopierer ODA-LISTE-teksten og åpner Oda-artefakten (lenke kommer).
+- Lenken til Oda-artefakten legges inn på siden «Til Oda» (ikke i repoet). Den og lista følger med fila i iCloud.
 
 ### Fase 7: Sjekk skjermbilde
 - Tesseract.js (norsk og engelsk) leser en ingrediensliste fra et skjermbilde.
