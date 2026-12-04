@@ -1,1 +1,152 @@
-[]
+[
+  {
+    "id": "chili-sin-carne",
+    "tittel": "Chili sin carne med sorte bønner",
+    "porsjoner": 4,
+    "tid_min": 35,
+    "ingredienser": [
+      { "mengde": 2, "enhet": "boks", "navn": "sorte bønner" },
+      { "mengde": 1, "enhet": "boks", "navn": "hakkede tomater" },
+      { "mengde": 1, "enhet": "stk", "navn": "løk" },
+      { "mengde": 2, "enhet": "fedd", "navn": "hvitløk" },
+      { "mengde": 1, "enhet": "stk", "navn": "rød paprika" },
+      { "mengde": 2, "enhet": "ts", "navn": "chilipulver" },
+      { "mengde": 1, "enhet": "ts", "navn": "spisskummen" },
+      { "mengde": 3, "enhet": "dl", "navn": "ris" },
+      { "mengde": null, "enhet": "", "navn": "salt og pepper etter smak" }
+    ],
+    "steg": [
+      "Hakk løk, hvitløk og paprika.",
+      "Stek grønnsakene i litt olje i 5 minutter. Tilsett chilipulver og spisskummen.",
+      "Hell i tomater og skylte bønner. La det småkoke i 20 minutter.",
+      "Kok ris etter anvisning på pakken. Smak til chilien med salt og pepper, og server."
+    ],
+    "tagger": ["Vegetar"],
+    "kilde": "HelloFresh",
+    "lagt_til": "2026-11-20"
+  },
+  {
+    "id": "kyllingtaco-med-mangosalsa",
+    "tittel": "Kyllingtaco med mangosalsa",
+    "porsjoner": 2,
+    "tid_min": 30,
+    "ingredienser": [
+      { "mengde": 300, "enhet": "g", "navn": "kyllingfilet" },
+      { "mengde": 6, "enhet": "stk", "navn": "små tortillalefser" },
+      { "mengde": 1, "enhet": "stk", "navn": "mango" },
+      { "mengde": 0.5, "enhet": "stk", "navn": "rødløk" },
+      { "mengde": 1, "enhet": "stk", "navn": "lime" },
+      { "mengde": 0.5, "enhet": "potte", "navn": "koriander" },
+      { "mengde": 1, "enhet": "dl", "navn": "rømme" },
+      { "mengde": 1, "enhet": "ss", "navn": "tacokrydder" }
+    ],
+    "steg": [
+      "Skjær kyllingen i strimler og stek den med tacokrydder til den er gjennomstekt.",
+      "Del mango og rødløk i små terninger. Bland med hakket koriander og saften fra en halv lime.",
+      "Varm tortillalefsene i en tørr panne.",
+      "Fyll lefsene med kylling, mangosalsa og en skje rømme. Server med limebåter."
+    ],
+    "tagger": ["Kylling", "Under 30 min"],
+    "kilde": "Godtlevert",
+    "lagt_til": "2026-11-22"
+  },
+  {
+    "id": "mormors-kjottkaker",
+    "tittel": "Mormors kjøttkaker",
+    "porsjoner": 4,
+    "tid_min": 60,
+    "ingredienser": [
+      { "mengde": 600, "enhet": "g", "navn": "kjøttdeig" },
+      { "mengde": 1, "enhet": "stk", "navn": "egg" },
+      { "mengde": 2, "enhet": "ss", "navn": "potetmel" },
+      { "mengde": 2, "enhet": "dl", "navn": "melk" },
+      { "mengde": 1, "enhet": "ts", "navn": "salt" },
+      { "mengde": 0.5, "enhet": "ts", "navn": "muskat" },
+      { "mengde": 5, "enhet": "dl", "navn": "kjøttkraft" },
+      { "mengde": 3, "enhet": "ss", "navn": "hvetemel" },
+      { "mengde": 800, "enhet": "g", "navn": "poteter" }
+    ],
+    "steg": [
+      "Bland kjøttdeig, salt og muskat. Rør inn egg og potetmel, og spe med melk litt om gangen.",
+      "Form kjøttkaker med en våt skje og stek dem brune i smør.",
+      "Kok poteter.",
+      "Brun melet i stekepanna, spe med kraft og visp til en jevn saus.",
+      "Legg kjøttkakene i sausen og la dem småkoke i 15 minutter."
+    ],
+    "tagger": ["Kjøtt"],
+    "kilde": "Håndskrevet lapp",
+    "lagt_til": "2026-11-24"
+  },
+  {
+    "id": "ovnsbakt-laks-med-sotpotet",
+    "tittel": "Ovnsbakt laks med søtpotet",
+    "porsjoner": 2,
+    "tid_min": 25,
+    "ingredienser": [
+      { "mengde": 2, "enhet": "stk", "navn": "laksefileter" },
+      { "mengde": 1, "enhet": "stk", "navn": "søtpotet" },
+      { "mengde": 1, "enhet": "stk", "navn": "brokkoli" },
+      { "mengde": 1, "enhet": "stk", "navn": "sitron" },
+      { "mengde": 2, "enhet": "ss", "navn": "olivenolje" },
+      { "mengde": 1, "enhet": "dl", "navn": "crème fraîche" },
+      { "mengde": null, "enhet": "", "navn": "salt og pepper" }
+    ],
+    "steg": [
+      "Sett ovnen på 220 grader.",
+      "Skjær søtpoteten i båter, vend dem i olje, salt og pepper, og stek i 10 minutter.",
+      "Legg laks og brokkolibuketter på brettet og stek videre i 12 minutter.",
+      "Rør crème fraîche med revet sitronskall og litt sitronsaft. Server til laksen."
+    ],
+    "tagger": ["Fisk", "Under 30 min"],
+    "kilde": "HelloFresh",
+    "lagt_til": "2026-11-26"
+  },
+  {
+    "id": "pasta-med-kremet-spinatsaus",
+    "tittel": "Pasta med kremet spinatsaus",
+    "porsjoner": 3,
+    "tid_min": 20,
+    "ingredienser": [
+      { "mengde": 300, "enhet": "g", "navn": "pasta" },
+      { "mengde": 150, "enhet": "g", "navn": "babyspinat" },
+      { "mengde": 2, "enhet": "fedd", "navn": "hvitløk" },
+      { "mengde": 3, "enhet": "dl", "navn": "matfløte" },
+      { "mengde": 50, "enhet": "g", "navn": "parmesan" },
+      { "mengde": null, "enhet": "", "navn": "salt og pepper" }
+    ],
+    "steg": [
+      "Kok pasta etter anvisning på pakken.",
+      "Fres hakket hvitløk i litt olje. Tilsett fløte og la det koke litt inn.",
+      "Rør inn spinat og revet parmesan til spinaten faller sammen.",
+      "Vend pastaen i sausen og smak til med salt og pepper."
+    ],
+    "tagger": ["Vegetar", "Pasta", "Under 30 min"],
+    "kilde": "Nettet",
+    "lagt_til": "2026-11-28"
+  },
+  {
+    "id": "linsesuppe-med-kokos",
+    "tittel": "Linsesuppe med kokos",
+    "porsjoner": 4,
+    "tid_min": 40,
+    "ingredienser": [
+      { "mengde": 3, "enhet": "dl", "navn": "røde linser" },
+      { "mengde": 1, "enhet": "boks", "navn": "kokosmelk" },
+      { "mengde": 1, "enhet": "boks", "navn": "hakkede tomater" },
+      { "mengde": 1, "enhet": "stk", "navn": "løk" },
+      { "mengde": 2, "enhet": "fedd", "navn": "hvitløk" },
+      { "mengde": 1, "enhet": "ss", "navn": "karri" },
+      { "mengde": 7, "enhet": "dl", "navn": "grønnsakskraft" },
+      { "mengde": 1, "enhet": "stk", "navn": "lime" }
+    ],
+    "steg": [
+      "Hakk løk og hvitløk, og fres dem myke med karri.",
+      "Tilsett skylte linser, tomater, kokosmelk og kraft.",
+      "La suppa småkoke i 20 minutter, til linsene er møre.",
+      "Smak til med limesaft og salt."
+    ],
+    "tagger": ["Vegetar", "Suppe"],
+    "kilde": "Godtlevert",
+    "lagt_til": "2026-12-01"
+  }
+]
