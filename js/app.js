@@ -149,10 +149,16 @@ function visOppskrift() {
       <a href="#oppskrifter" class="tilbake" aria-label="Tilbake">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
       </a>
-      <a href="#rediger/${encodeURIComponent(o.id)}" class="rediger-knapp" aria-label="Rediger oppskriften">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
-        <span>Rediger</span>
-      </a>
+      <div class="topp-knapper">
+        <button type="button" class="rediger-knapp" data-handling="del" aria-label="Del oppskriften">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg>
+          <span>Del</span>
+        </button>
+        <a href="#rediger/${encodeURIComponent(o.id)}" class="rediger-knapp" aria-label="Rediger oppskriften">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+          <span>Rediger</span>
+        </a>
+      </div>
       ${bilde ? `<button type="button" class="hovedbilde-knapp" data-handling="vis-bilde" aria-label="Vis hele bildet">
                    <img class="hovedbilde" src="${bilde.data}" alt="" style="${fokusStil(o)}">
                  </button>` : BESTIKK_IKON}
@@ -269,6 +275,49 @@ function visIngredienser() {
   const antall = hentOda().filter(function (v) { return v.oppskriftId === o.id; }).length;
   document.getElementById('oda-rad').hidden = antall === 0;
   document.getElementById('oda-rad-tekst').textContent = antall + (antall === 1 ? ' vare' : ' varer') + ' i Oda-lista';
+}
+
+// ----------------------------------------------------------
+// DEL OPPSKRIFTEN
+// Sender oppskriften som tekst til delingsmenyen (Meldinger, Notater,
+// e-post …), med porsjonene du har valgt. Bare oppskriften blir
+// med, ikke resten av appen. Uten delingsmeny kopieres teksten.
+// ----------------------------------------------------------
+async function delOppskrift() {
+  const o = tilstand.valgt;
+  const tekst = delTekst(o, tilstand.porsjoner); // oppskrifter.js
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: o.tittel, text: tekst });
+    } catch (feil) {
+      // AbortError = du lukket delingsmenyen. Det er helt greit.
+      if (feil.name !== 'AbortError') visKortMelding('Fikk ikke delt oppskriften.');
+    }
+    return;
+  }
+  try {
+    await kopier(tekst); // oda.js
+    visKortMelding('Oppskriften er kopiert. Lim den inn der du vil dele den.');
+  } catch (feil) {
+    visKortMelding('Fikk ikke kopiert oppskriften.');
+  }
+}
+
+// En liten melding nederst på skjermen i 4 sekunder
+let kortMeldingTidtaker = null;
+function visKortMelding(tekst) {
+  let boks = document.getElementById('kort-melding');
+  if (!boks) {
+    boks = document.createElement('div');
+    boks.id = 'kort-melding';
+    boks.className = 'kort-melding';
+    boks.setAttribute('role', 'status');
+    document.body.appendChild(boks);
+  }
+  boks.textContent = tekst;
+  boks.hidden = false;
+  clearTimeout(kortMeldingTidtaker);
+  kortMeldingTidtaker = setTimeout(function () { boks.hidden = true; }, 4000);
 }
 
 // Markerer valgt fane. CSS-en bruker data-fane på kolonnen
@@ -575,6 +624,9 @@ el.oppskrift.addEventListener('click', function (event) {
   if (!knapp) return;
 
   switch (knapp.dataset.handling) {
+    case 'del':
+      delOppskrift();
+      break;
     case 'oda': {
       // Legger i eller tar ut av Oda-lista, med mengden for porsjonene du har valgt
       const o = tilstand.valgt;

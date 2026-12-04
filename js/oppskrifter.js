@@ -424,6 +424,30 @@ function regnOmMengde(ingrediens, fraPorsjoner, tilPorsjoner) {
   return ingrediens.enhet ? tekst + ' ' + ingrediens.enhet : tekst;
 }
 
+// Oppskriften som ren tekst, til «Del»-knappen. Bare oppskriften:
+// tittel, porsjoner, ingredienser, fremgangsmåte, tips og kilde.
+// Ingenting fra resten av appen (kjøkken, Oda, næring, bilder) blir med.
+function delTekst(o, porsjoner) {
+  const linjer = [o.tittel];
+  const om = [porsjoner + (porsjoner === 1 ? ' porsjon' : ' porsjoner')];
+  if (o.tid_min) om.push(o.tid_min + ' min');
+  linjer.push(om.join(' · '), '', 'INGREDIENSER');
+  o.ingredienser.forEach(function (ing) {
+    const mengde = regnOmMengde(ing, o.porsjoner, porsjoner);
+    linjer.push('• ' + (mengde ? mengde + ' ' : '') + ing.navn);
+  });
+  if (o.steg.length) {
+    linjer.push('', 'FREMGANGSMÅTE');
+    o.steg.forEach(function (steg, nr) { linjer.push((nr + 1) + '. ' + steg); });
+  }
+  if (o.tips.length) {
+    linjer.push('', 'TIPS');
+    o.tips.forEach(function (tips) { linjer.push('• ' + tips); });
+  }
+  if (o.kilde) linjer.push('', 'Kilde: ' + o.kilde);
+  return linjer.join('\n');
+}
+
 // Gjør «2026-12-04» om til «4. desember 2026».
 function formaterDato(isoDato) {
   if (!isoDato) return '';

@@ -2881,3 +2881,44 @@ p.naering-kort {
 .logg-hva .dempet span {
   white-space: nowrap;
 }
+
+/* ==========================================================
+   DEL OPPSKRIFTEN
+   ========================================================== */
+
+/* «Del» og «Rediger» side om side øverst til høyre */
+.topp-knapper {
+  position: absolute;
+  top: calc(var(--trygg-topp) + 12px);
+  right: 16px;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+}
+
+.topp-knapper .rediger-knapp {
+  position: static;
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Liten melding nederst på skjermen */
+.kort-melding {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--trygg-bunn, 0px) + 90px);
+  transform: translateX(-50%);
+  z-index: 50;
+  max-width: calc(100% - 32px);
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: var(--tekst);
+  color: var(--bakgrunn);
+  font-size: 15px;
+  text-align: center;
+}
+
+.kort-melding[hidden] {
+  display: none;
+}
