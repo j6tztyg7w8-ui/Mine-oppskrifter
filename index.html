@@ -455,6 +455,8 @@
             <button type="button" data-tema="mork">Mørk</button>
           </div>
           <p class="dempet liten">Automatisk følger innstillingen på iPhonen eller iPaden.</p>
+          <!-- Økes ved hver endring, så du kan se at du har nyeste versjon -->
+          <p class="dempet liten versjon">Versjon 2026-12-04 · 7</p>
         </div>
       </section>
     </main>
@@ -495,6 +497,20 @@
 
   <!-- Rekkefølgen er viktig: app.js bruker funksjoner fra oppskrifter.js.
        defer: scriptene kjøres først når hele siden er lest inn. -->
+  <!-- Viser feil i appen, så de kan sees på iPhonen. Og registrerer
+       sw.js, som sørger for at appen alltid henter nyeste versjon. -->
+  <script>
+    function visFeilIAppen(tekst) {
+      if (typeof visKortMelding === 'function') visKortMelding('Feil i appen: ' + tekst);
+    }
+    window.addEventListener('error', function (e) { visFeilIAppen(e.message); });
+    window.addEventListener('unhandledrejection', function (e) {
+      visFeilIAppen(e.reason && e.reason.message ? e.reason.message : String(e.reason));
+    });
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+  </script>
   <script src="js/oppskrifter.js" defer></script>
   <script src="js/kjokken.js" defer></script>
   <script src="js/bilder.js" defer></script>

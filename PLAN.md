@@ -239,6 +239,11 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - **Del-knapp** på oppskriften, ved siden av Rediger. Deler oppskriften som tekst via delingsmenyen: tittel, porsjoner (det antallet du har valgt), tid, ingredienser, fremgangsmåte, tips og kilde. Ingenting annet fra appen blir med. Uten delingsmeny kopieres teksten.
 - **Direkte lagring med snarveier** (standard, kan byttes til «Delingsmeny» under Annet › Lagring i iCloud, gjelder per enhet). Fire faste snarveier uten Snarvei-inndata, som i treningsappen: «Lagre oppskrifter», «Hent oppskrifter», «Lagre matlogg», «Hent matlogg». Appen starter dem med `shortcuts://run-shortcut?name=…`. Lagre: appen kopierer fila til utklippstavlen, snarveien lagrer den i mappen du har valgt. Hent: snarveien kopierer teksten i fila, og appen leser den med «Lim inn fila fra iCloud». Alle snarveiene slutter med `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`, som åpner appen på hjem-skjermen igjen. Oppskrift i `SNARVEIER.md`.
 
+### Alltid nyeste versjon
+- `sw.js` (service worker): med nett hentes alltid nyeste versjon av appens filer, uten nett brukes kopien fra sist. Hindrer at appen på hjem-skjermen blander gamle og nye filer.
+- Feil i appen vises som en melding nederst på skjermen («Feil i appen: …»), så de kan sees på iPhonen.
+- Versjonsnummeret står nederst på Annet. Økes ved hver endring.
+
 ## Ideer for senere
 - **Grupper per oppskrift?** Hvis «flere grupper» ikke er nok (en erstatning som bare passer i én rett).
 - **OCR:** bedre lesing av skjermbilder (i bakhodet).
