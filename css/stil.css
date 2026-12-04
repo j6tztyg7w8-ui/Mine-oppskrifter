@@ -1656,24 +1656,49 @@ legend.felt-navn svg {
 
 .gruppekort {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 52px;
-  padding: 4px 4px 4px 14px;
-  border-radius: 12px;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 4px 10px 10px;
+  border-radius: 14px;
   background: var(--flate);
+}
+
+.gruppekort .varer {
+  flex: 1;
+  min-width: 0;
+}
+
+.gruppekort .vare {
+  background: var(--bakgrunn);
+}
+
+/* «+ Vare» og tekstfeltet som erstatter den */
+.legg-til-vare,
+.vare-skjema input {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px dashed var(--kant);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gronn-tekst);
   font-size: 15px;
+  font-weight: 600;
 }
 
-.gruppekort.skjult .gruppevarer {
-  color: var(--dempet);
-  text-decoration: line-through;
+.vare-skjema input {
+  width: 150px;
+  border-style: solid;
+  border-color: var(--gronn-tekst);
+  background: var(--bakgrunn);
+  color: var(--tekst);
+  font: inherit;
+  font-size: 16px; /* minst 16 px, ellers zoomer iPhone inn */
+  font-weight: 500;
 }
 
-.gruppekort .liten-knapp {
-  min-width: 64px;
-  justify-content: center;
+#grupper-melding {
+  margin-top: 16px;
+  max-width: 560px;
 }
 
 /* ----------------------------------------------------------

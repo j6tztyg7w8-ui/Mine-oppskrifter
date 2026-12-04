@@ -164,35 +164,40 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Annet
         </a>
         <h1>Ingrediensgrupper</h1>
-        <p class="dempet">Varer i samme gruppe kan erstatte hverandre, og vises som «Kan funke» under «Hva har jeg?». Basisvarer går appen ut fra at du alltid har.</p>
+        <p class="dempet">Varer i samme gruppe kan erstatte hverandre, og vises som «Kan funke» under «Hva har jeg?». Basisvarer går appen ut fra at du alltid har. Lista er din: endre den som du vil.</p>
 
         <div class="gruppe">
-          <h2 class="gruppe-tittel">Mine grupper</h2>
-          <div id="mine-grupper" class="gruppeliste"></div>
+          <h2 class="gruppe-tittel">Ny gruppe</h2>
           <form id="skjema-ny-gruppe" class="legg-til-rad">
-            <input id="ny-gruppe" type="text" placeholder="F.eks. kesam, cottage cheese" aria-label="Ny gruppe, med komma mellom varene" autocomplete="off">
+            <input id="ny-gruppe" type="text" placeholder="F.eks. kesam, cottage cheese" aria-label="Ny gruppe, med komma mellom varene" autocomplete="off" autocapitalize="off">
             <button type="submit" class="knapp">Legg til</button>
           </form>
-          <p class="dempet liten">Skriv minst to varer med komma mellom.</p>
+          <p class="dempet liten">Skriv minst to varer med komma mellom. Er en av varene allerede i en gruppe, slås de sammen.</p>
+        </div>
+
+        <!-- Meldinger, f.eks. «Fjernet kesam» med Angre-knapp -->
+        <div id="grupper-melding" class="angre" role="status" hidden></div>
+
+        <div class="gruppe">
+          <h2 class="gruppe-tittel">Grupper · <span id="antall-grupper"></span></h2>
+          <p class="dempet liten">Trykk på en vare for å fjerne den. «+ Vare» legger til en vare i gruppen.</p>
+          <div id="mine-grupper" class="gruppeliste"></div>
         </div>
 
         <div class="gruppe">
-          <h2 class="gruppe-tittel">Mine basisvarer</h2>
+          <h2 class="gruppe-tittel">Basisvarer</h2>
           <div id="mine-basisvarer" class="varer"></div>
           <form id="skjema-ny-basis" class="legg-til-rad">
-            <input id="ny-basis" type="text" placeholder="F.eks. smør" aria-label="Ny basisvare" autocomplete="off">
+            <input id="ny-basis" type="text" placeholder="F.eks. smør" aria-label="Ny basisvare" autocomplete="off" autocapitalize="off">
             <button type="submit" class="knapp">Legg til</button>
           </form>
-          <p class="dempet liten">Alltid med: <span id="standard-basis"></span>.</p>
         </div>
 
         <div class="gruppe">
-          <h2 class="gruppe-tittel">Standardgrupper</h2>
-          <p class="dempet liten">Disse følger med appen. Skjul de du ikke er enig i.</p>
-          <div id="standard-grupper" class="gruppeliste"></div>
+          <h2 class="gruppe-tittel">Standardlista</h2>
+          <p class="dempet liten">Legger til grupper og varer fra appens standardliste som mangler hos deg. Ingenting blir tatt bort, men varer du har fjernet kan komme tilbake.</p>
+          <button type="button" id="knapp-standard" class="liten-knapp">Hent standardlista på nytt</button>
         </div>
-
-        <p id="grupper-melding" class="melding feil" role="alert" hidden></p>
       </section>
 
       <section id="side-til-oda" class="side enkel-side" hidden>
