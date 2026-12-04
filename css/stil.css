@@ -1,0 +1,77 @@
+/* ==========================================================
+   stil.css – utseendet til hele appen
+   ========================================================== */
+
+/* Fargene og skriftene fra designet, samlet på ett sted.
+   «--navn» er CSS-variabler: endrer du en farge her,
+   endres den overalt der variabelen brukes. */
+:root {
+  --bakgrunn: #FFFFFF;
+  --flate: #F4F5F1;        /* søkefelt, sidemeny, bokser */
+  --tekst: #1C1F1A;
+  --dempet: #5B6157;       /* mindre viktig tekst */
+  --linje: #E4E6E0;
+  --gronn: #2F6B3F;        /* hovedfargen */
+  --lysgronn: #E3EFE5;
+  --oransje: #8A3E06;      /* «Kan funke» */
+  --lysoransje: #FCEBDD;
+
+  --skrift-overskrift: 'Bricolage Grotesque', system-ui, sans-serif;
+  --skrift-tekst: 'DM Sans', system-ui, sans-serif;
+}
+
+/* box-sizing: border-box gjør at padding regnes med i bredden.
+   Det gjør det mye enklere å regne på størrelser. */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bakgrunn);
+  color: var(--tekst);
+  font-family: var(--skrift-tekst);
+  font-size: 16px;
+  line-height: 1.5;
+  /* Hindrer at iPhone gjør teksten større når du snur telefonen */
+  -webkit-text-size-adjust: 100%;
+}
+
+h1, h2, h3 {
+  font-family: var(--skrift-overskrift);
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0;
+}
+
+h1 {
+  font-size: 32px;
+}
+
+.dempet {
+  color: var(--dempet);
+}
+
+/* Innholdet på en side.
+   env(safe-area-inset-…) er plassen iPhone trenger rundt hakket
+   og hjem-streken nederst. max() velger den største av to verdier,
+   så vi får minst 20 px luft, men mer der telefonen trenger det. */
+.side {
+  padding-top: max(56px, env(safe-area-inset-top));
+  padding-left: max(20px, env(safe-area-inset-left));
+  padding-right: max(20px, env(safe-area-inset-right));
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+
+.side p {
+  margin: 8px 0 0;
+}
+
+/* iPad: 768 px og bredere. Litt mer luft og større overskrift. */
+@media (min-width: 768px) {
+  .side {
+    padding-top: max(40px, env(safe-area-inset-top));
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}
