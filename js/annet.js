@@ -94,13 +94,14 @@ function visUlagret() {
 async function lagreIIcloud(visTekst) {
   const innhold = {
     app: 'oppskriftsbok',
-    versjon: 2,
+    versjon: 3,
     lagret: new Date().toISOString(),
     // Eksempeloppskriftene er ikke dine, så de lagres ikke
     oppskrifter: tilstand.erEksempler ? [] : tilstand.oppskrifter,
     kjokken: hentKjokken(),
     soppelbotte: hentSoppel(),
-    regler: hentMineRegler()
+    regler: hentMineRegler(),
+    bilder: bilderTilFila()
   };
   // null, 2 gir pent innrykk, så fila er lett å lese
   const fil = new File([JSON.stringify(innhold, null, 2)], FILNAVN, { type: 'application/json' });
@@ -127,6 +128,19 @@ async function lagreIIcloud(visTekst) {
     merkLagret();
     visTekst('Deling støttes ikke her, så fila ble lastet ned i stedet.');
   }
+}
+
+// Alle bildene som hører til oppskriftene (også i søppelbøtta),
+// som { id: bildedata }. Eksempeloppskriftene har ingen bilder.
+function bilderTilFila() {
+  const bilder = {};
+  const alle = (tilstand.erEksempler ? [] : tilstand.oppskrifter)
+    .concat(hentSoppel().map(function (s) { return s.oppskrift; }));
+  alle.forEach(function (o) {
+    const bilde = bildeFor(o); // bilder.js
+    if (bilde) bilder[o.id] = bilde.data;
+  });
+  return bilder;
 }
 
 annetEl.knappBackup.addEventListener('click', function () {
@@ -160,7 +174,14 @@ function behandleTekst(tekst, fraFil) {
   // En oppskrift du limer inn er den nyeste versjonen, så den skal vinne
   // over en eldre versjon du har (eller har i søppelbøtta).
   if (!erHeleFila) {
-    resultat.oppskrifter.forEach(function (o) { o.endret = naa(); });
+    // Har du et bilde til oppskriften fra før, beholder den bildet.
+    const lokale = tilstand.oppskrifter.concat(hentSoppel().map(function (s) { return s.oppskrift; }));
+    resultat.oppskrifter.forEach(function (o) {
+      o.endret = naa();
+      const gammel = lokale.find(function (l) { return l.id === o.id && l.bilde; });
+      if (gammel) o.bilde = gammel.bilde;
+      else delete o.bilde;
+    });
   }
 
   const fra = {
@@ -168,7 +189,9 @@ function behandleTekst(tekst, fraFil) {
     kjokken: erHeleFila ? validerKjokken(data.kjokken) : null,
     soppel: erHeleFila ? validerSoppel(data.soppelbotte) : [],
     // Eldre filer (versjon 1) har ikke regler. Da beholder vi dine.
-    regler: erHeleFila && data.regler ? ryddRegler(data.regler) : null
+    regler: erHeleFila && data.regler ? ryddRegler(data.regler) : null,
+    // Bildene (fra versjon 3): bare det som faktisk ser ut som bilder
+    bilder: erHeleFila && data.bilder && typeof data.bilder === 'object' ? data.bilder : {}
   };
 
   // Oppskrifter med feil hoppes over. Vi viser hvorfor sammen med advarslene.
@@ -228,6 +251,8 @@ function visForhandsvisning(fra, merknader, fraFil) {
       ? `<p>Oppskrifter: ${trygg(deler.join(', '))}.</p>`
       : '<p>Oppskriftene er like som her. Ingen endringer.</p>';
     html += `<p>Kjøkkenet: ${fra.kjokken.length} varer. De erstatter de ${hentKjokken().length} varene du har nå.</p>`;
+    const antallBilder = Object.values(fra.bilder).filter(erBildeData).length;
+    if (antallBilder) html += `<p>Bilder: ${antallBilder}.</p>`;
     if (fra.regler) {
       html += `<p>Ingrediensgrupper: ${fra.regler.grupper.length} grupper og ${fra.regler.basisvarer.length} basisvarer. De erstatter dine.</p>`;
     }
@@ -284,11 +309,37 @@ function visForhandsvisning(fra, merknader, fraFil) {
   annetEl.dialogForhandsvis.showModal(); // åpner vinduet
 }
 
+// Lagrer bildene fra fila for oppskriftene som vant synkroniseringen.
+// Har oppskriften allerede riktig bilde (samme stempel), hoppes den over.
+// Sier oppskriften at den har et bilde som verken finnes her eller i
+// fila, fjernes merket, så appen ikke leter etter et bilde som mangler.
+async function hentBilderFraFila(svar, bilder) {
+  const alle = svar.aktive.concat(svar.soppel.map(function (s) { return s.oppskrift; }));
+  for (const o of alle) {
+    if (!o.bilde || bildeFor(o)) continue;
+    if (erBildeData(bilder[o.id])) {
+      try {
+        await lagreBilde(o.id, bilder[o.id], o.bilde);
+        continue;
+      } catch (feil) {
+        console.warn('Klarte ikke å lagre bildet til', o.id, feil);
+      }
+    }
+    delete o.bilde;
+  }
+}
+
 // «Legg til» / «Hent» i forhåndsvisningen
-annetEl.knappLeggTil.addEventListener('click', function () {
+annetEl.knappLeggTil.addEventListener('click', async function () {
   if (!ventende) return;
   const { fra, svar, fraFil } = ventende; // henter ut feltene fra objektet
+  ventende = null; // hindrer at to trykk legger til to ganger
   const erHeleFila = fra.kjokken !== null;
+
+  // Bildene lagres først, så de vises når lista tegnes
+  annetEl.knappLeggTil.disabled = true;
+  await hentBilderFraFila(svar, fra.bilder);
+  annetEl.knappLeggTil.disabled = false;
 
   // Er alt her nå akkurat som i fila? Da er iCloud à jour.
   // (Eldre filer uten ingrediensgrupper er ikke à jour.)
@@ -301,6 +352,7 @@ annetEl.knappLeggTil.addEventListener('click', function () {
   lagreSoppel(svar.soppel);
   if (fra.regler) lagreMineRegler(fra.regler); // kjokken.js
   if (erHeleFila) brukNyttKjokken(fra.kjokken, true); // hva-har-jeg.js
+  ryddBilder(); // bilder.js: sletter bilder til oppskrifter som er borte
 
   // Prikken i menyen: borte hvis alt er likt fila, ellers på
   if (likFila) {

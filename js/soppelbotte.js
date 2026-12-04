@@ -78,6 +78,7 @@ soppelEl.liste.addEventListener('click', function (event) {
     const tittel = hentSoppel().find(function (s) { return s.oppskrift.id === id; }).oppskrift.tittel;
     if (!confirm('Slette «' + tittel + '» for godt? Dette kan ikke angres.')) return;
     taUtAvSoppel(id);
+    ryddBilder();  // bilder.js: bildet slettes også
     merkUlagret(); // annet.js
   }
 
@@ -87,6 +88,7 @@ soppelEl.liste.addEventListener('click', function (event) {
 soppelEl.tomKnapp.addEventListener('click', function () {
   if (!confirm('Slette alt i søppelbøtta for godt? Dette kan ikke angres.')) return;
   lagreSoppel([]);
+  ryddBilder();
   merkUlagret();
   visSoppel();
 });
