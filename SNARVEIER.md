@@ -95,10 +95,11 @@ To korte snarveier som gjelder begge filene. Appen sier selv hvilken fil det gje
 
 **Hent til appen**
 
-1. **Hent fil fra** mappen **Shortcuts** i banen **Snarvei-inndata**
-2. **Kopier Fil til utklipp**
-3. **Åpne** `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`
-4. (Valgfritt) **Vis varslingen** «Fila er kopiert. Trykk «Lim inn fila fra iCloud» i appen.»
+1. **Hent fil fra** mappen **Shortcuts** i banen **Snarvei-inndata** (henter `oppskrifter.json` eller `matlogg.json` fra iCloud Drive › Shortcuts, der «Lagre fra appen» la den)
+2. **Hent teksten fra Fil** (så utklippet blir ren tekst som appen kan lese)
+3. **Kopier Tekst til utklipp**
+4. **Åpne** `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`
+5. (Valgfritt) **Vis varslingen** «Fila er kopiert. Trykk «Lim inn fila fra iCloud» i appen.»
 
 Navnene må være nøyaktig **Lagre fra appen** og **Hent til appen**, for appen starter snarveiene etter navn.
 
