@@ -328,6 +328,10 @@ function validerEn(raa) {
   if (typeof raa.endret === 'string' && !isNaN(Date.parse(raa.endret))) {
     oppskrift.endret = raa.endret;
   }
+  // «bilde» er tidspunktet bildet ble valgt (bildet selv ligger i bilder.js)
+  if (typeof raa.bilde === 'string' && !isNaN(Date.parse(raa.bilde))) {
+    oppskrift.bilde = raa.bilde;
+  }
 
   return { oppskrift: oppskrift, feil: feil, advarsler: advarsler };
 }
