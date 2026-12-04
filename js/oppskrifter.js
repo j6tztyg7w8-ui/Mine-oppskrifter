@@ -19,8 +19,10 @@ const LAGRINGSNOKKEL = 'oppskrifter';
 // Hvis ikke, hentes eksempeldataene fra data-mappa.
 // «async» betyr at funksjonen kan vente på noe (her: fila fra nettet)
 // uten at resten av appen fryser.
+// Svaret er et objekt: { oppskrifter: [...], erEksempler: true/false }.
 async function hentOppskrifter() {
   let liste = [];
+  let erEksempler = false;
 
   const lagret = localStorage.getItem(LAGRINGSNOKKEL);
   if (lagret) {
@@ -36,11 +38,12 @@ async function hentOppskrifter() {
   if (!Array.isArray(liste) || liste.length === 0) {
     const svar = await fetch('data/eksempel-oppskrifter.json');
     liste = await svar.json();
+    erEksempler = true;
   }
 
   // Sørger for at alle oppskrifter har en id, og at lister og tall
   // finnes, så resten av koden slipper å sjekke det hver gang.
-  return liste.map(function (oppskrift) {
+  const oppskrifter = liste.map(function (oppskrift) {
     return {
       ...oppskrift, // «...» kopierer alle feltene fra originalen
       id: oppskrift.id || lagId(oppskrift.tittel),
@@ -50,6 +53,211 @@ async function hentOppskrifter() {
       tagger: oppskrift.tagger || []
     };
   });
+
+  return { oppskrifter: oppskrifter, erEksempler: erEksempler };
+}
+
+// Lagrer hele lista i localStorage. JSON.stringify gjør lista om
+// til tekst, fordi localStorage bare kan lagre tekst.
+function lagreOppskrifter(liste) {
+  localStorage.setItem(LAGRINGSNOKKEL, JSON.stringify(liste));
+}
+
+// Legger nye oppskrifter inn i lista. Har en oppskrift samme id som
+// en som finnes fra før, erstattes den gamle. Ingenting slettes.
+function slaaSammen(eksisterende, nye) {
+  const liste = eksisterende.slice(); // slice() lager en kopi
+  let antallNye = 0;
+  let antallOppdatert = 0;
+
+  nye.forEach(function (oppskrift) {
+    const plass = liste.findIndex(function (o) { return o.id === oppskrift.id; });
+    if (plass >= 0) {
+      liste[plass] = oppskrift;
+      antallOppdatert++;
+    } else {
+      liste.push(oppskrift);
+      antallNye++;
+    }
+  });
+
+  return { liste: liste, antallNye: antallNye, antallOppdatert: antallOppdatert };
+}
+
+// ----------------------------------------------------------
+// LESE OG SJEKKE JSON (import, lim inn og #ny=)
+// ----------------------------------------------------------
+
+// Gjør tekst om til data. Gir en vennlig feilmelding i stedet for
+// nettleserens tekniske melding hvis teksten ikke er gyldig JSON.
+// Svaret er { data } eller { feil }.
+function tolkJson(tekst) {
+  // Har du kopiert fra en chat, kan teksten være pakket inn i ```json … ```.
+  // Det fjerner vi først.
+  const renset = String(tekst || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/, '');
+
+  if (renset === '') {
+    return { feil: 'Feltet er tomt. Lim inn oppskriften fra skanneren.' };
+  }
+  try {
+    return { data: JSON.parse(renset) };
+  } catch (feil) {
+    return { feil: 'Teksten er ikke gyldig JSON. Sjekk at du har kopiert alt, fra den første { til den siste }.' };
+  }
+}
+
+// Sjekker én eller flere oppskrifter og rydder dem til riktig format.
+// Svaret har tre lister:
+//   oppskrifter – de som er gode nok til å legges til
+//   feil        – det som gjør at en oppskrift ikke kan legges til
+//   advarsler   – småting vi har rettet opp selv
+function validerOppskrifter(data) {
+  const resultat = { oppskrifter: [], feil: [], advarsler: [] };
+
+  // Godtar én oppskrift { … }, en liste [ … ], eller { "oppskrifter": [ … ] }
+  let liste = data;
+  if (data && !Array.isArray(data) && Array.isArray(data.oppskrifter)) {
+    liste = data.oppskrifter;
+  }
+  if (!Array.isArray(liste)) {
+    liste = [liste];
+  }
+  if (liste.length === 0) {
+    resultat.feil.push('Fant ingen oppskrifter.');
+    return resultat;
+  }
+
+  liste.forEach(function (raa, nr) {
+    const svar = validerEn(raa);
+    // Er det flere oppskrifter, sier vi hvilken meldingen gjelder.
+    let prefiks = '';
+    if (liste.length > 1) {
+      prefiks = (svar.oppskrift && svar.oppskrift.tittel ? '«' + svar.oppskrift.tittel + '»' : 'Oppskrift ' + (nr + 1)) + ': ';
+    }
+    svar.feil.forEach(function (f) { resultat.feil.push(prefiks + f); });
+    svar.advarsler.forEach(function (a) { resultat.advarsler.push(prefiks + a); });
+    if (svar.feil.length === 0) {
+      resultat.oppskrifter.push(svar.oppskrift);
+    }
+  });
+
+  return resultat;
+}
+
+// Sjekker én oppskrift. Brukes av validerOppskrifter.
+function validerEn(raa) {
+  const feil = [];
+  const advarsler = [];
+
+  if (!raa || typeof raa !== 'object' || Array.isArray(raa)) {
+    return { oppskrift: null, feil: ['Dette ser ikke ut som en oppskrift.'], advarsler: advarsler };
+  }
+
+  // Tittel (må finnes)
+  const tittel = typeof raa.tittel === 'string' ? raa.tittel.trim() : '';
+  if (!tittel) feil.push('Mangler tittel.');
+
+  // Porsjoner (settes til 4 hvis den mangler)
+  let porsjoner = tilTall(raa.porsjoner);
+  if (porsjoner === null || porsjoner <= 0) {
+    porsjoner = 4;
+    advarsler.push('Antall porsjoner manglet, så det er satt til 4.');
+  }
+
+  // Tid (valgfri)
+  let tid = tilTall(raa.tid_min);
+  if (tid !== null && tid <= 0) tid = null;
+
+  // Ingredienser (må finnes)
+  const ingredienser = [];
+  if (!Array.isArray(raa.ingredienser) || raa.ingredienser.length === 0) {
+    feil.push('Mangler ingredienser.');
+  } else {
+    raa.ingredienser.forEach(function (ing, nr) {
+      // En ingrediens skrevet som ren tekst («salt») godtas også.
+      if (typeof ing === 'string') {
+        if (ing.trim()) ingredienser.push({ mengde: null, enhet: '', navn: ing.trim() });
+        return;
+      }
+      let navn = ing && typeof ing.navn === 'string' ? ing.navn.trim() : '';
+      if (!navn) {
+        feil.push('Ingrediens nr. ' + (nr + 1) + ' mangler navn.');
+        return;
+      }
+      let mengde = null;
+      if (ing.mengde !== null && ing.mengde !== undefined && ing.mengde !== '') {
+        mengde = tilTall(ing.mengde);
+        if (mengde === null) {
+          // «litt» er ikke et tall. Vi flytter det inn i navnet («litt smør»),
+          // så ingenting forsvinner, men porsjonsvelgeren lar det være.
+          advarsler.push('Mengden «' + ing.mengde + '» for ' + navn + ' er ikke et tall, så den er flyttet inn i navnet.');
+          navn = String(ing.mengde).trim() + ' ' + navn;
+        }
+      }
+      ingredienser.push({ mengde: mengde, enhet: typeof ing.enhet === 'string' ? ing.enhet.trim() : '', navn: navn });
+    });
+  }
+
+  // Fremgangsmåte (må finnes). Tekst med linjeskift godtas også.
+  let steg = [];
+  if (typeof raa.steg === 'string') {
+    steg = raa.steg.split('\n');
+  } else if (Array.isArray(raa.steg)) {
+    steg = raa.steg.filter(function (s) { return typeof s === 'string'; });
+  }
+  steg = steg.map(function (s) { return s.trim(); }).filter(Boolean);
+  if (steg.length === 0) feil.push('Mangler fremgangsmåte.');
+
+  // Tagger: bare de fra lista vår, uansett store eller små bokstaver
+  const tagger = [];
+  if (Array.isArray(raa.tagger)) {
+    raa.tagger.forEach(function (tagg) {
+      const funnet = TAGGER.find(function (t) { return t.toLowerCase() === String(tagg).trim().toLowerCase(); });
+      if (funnet) {
+        if (!tagger.includes(funnet)) tagger.push(funnet);
+      } else {
+        advarsler.push('Taggen «' + tagg + '» er ukjent og ble hoppet over.');
+      }
+    });
+  }
+
+  // Dato: må se ut som 2026-12-04, ellers brukes dagens dato
+  const lagtTil = /^\d{4}-\d{2}-\d{2}$/.test(raa.lagt_til) ? raa.lagt_til : iDag();
+
+  const oppskrift = {
+    id: typeof raa.id === 'string' && raa.id.trim() ? lagId(raa.id) : lagId(tittel),
+    tittel: tittel,
+    porsjoner: porsjoner,
+    tid_min: tid,
+    ingredienser: ingredienser,
+    steg: steg,
+    tagger: tagger,
+    kilde: typeof raa.kilde === 'string' ? raa.kilde.trim() : '',
+    lagt_til: lagtTil
+  };
+
+  return { oppskrift: oppskrift, feil: feil, advarsler: advarsler };
+}
+
+// Gjør en verdi om til et tall. Godtar både 1.5 og «1,5».
+// Gir null hvis det ikke går.
+function tilTall(verdi) {
+  if (typeof verdi === 'number') return isFinite(verdi) ? verdi : null;
+  if (typeof verdi === 'string' && verdi.trim() !== '') {
+    const tall = Number(verdi.trim().replace(',', '.'));
+    return isFinite(tall) ? tall : null;
+  }
+  return null;
+}
+
+// Dagens dato som «2026-12-04»
+function iDag() {
+  const d = new Date();
+  // padStart(2, '0') gjør 7 om til «07»
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
 // Lager en id fra tittelen, for eksempel
