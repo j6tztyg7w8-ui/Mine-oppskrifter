@@ -193,17 +193,18 @@
             <span class="radikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M12 11v6M9.5 13.5L12 11l2.5 2.5"/></svg></span>
             <span class="radtekst">
               <span class="radtittel">Lagre matlogg i iCloud</span>
-              <span class="radbeskrivelse">Med snarveien «Lagre matlogg»</span>
+              <span id="beskr-lagre-matlogg" class="radbeskrivelse">Med snarveien «Lagre matlogg»</span>
             </span>
           </button>
           <button type="button" id="knapp-hent-matlogg" class="radknapp">
             <span class="radikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M12 17v-6M9.5 14.5L12 17l2.5-2.5"/></svg></span>
             <span class="radtekst">
               <span class="radtittel">Hent matlogg fra iCloud</span>
-              <span class="radbeskrivelse">Velg matlogg.json i Filer. Slås sammen med loggen her.</span>
+              <span id="beskr-hent-matlogg" class="radbeskrivelse">Velg matlogg.json i Filer. Slås sammen med loggen her.</span>
             </span>
           </button>
         </div>
+        <button type="button" id="knapp-lim-inn-matlogg" class="knapp lim-inn-fil" hidden>Lim inn fila fra iCloud</button>
         <input type="file" id="logg-filvelger" accept=".json,application/json" hidden>
       </section>
 
@@ -359,7 +360,7 @@
               <span class="radikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M12 11v6M9.5 13.5L12 11l2.5 2.5"/></svg></span>
               <span class="radtekst">
                 <span class="radtittel">Lagre i iCloud</span>
-                <span class="radbeskrivelse">Oppskrifter og kjøkken, med snarveien «Lagre oppskrifter»</span>
+                <span id="beskr-backup" class="radbeskrivelse">Oppskrifter og kjøkken, med snarveien «Lagre oppskrifter»</span>
               </span>
             </button>
 
@@ -367,10 +368,13 @@
               <span class="radikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M12 17v-6M9.5 14.5L12 17l2.5-2.5"/></svg></span>
               <span class="radtekst">
                 <span class="radtittel">Hent fra iCloud</span>
-                <span class="radbeskrivelse">Velg oppskrifter.json i Filer</span>
+                <span id="beskr-importer" class="radbeskrivelse">Velg oppskrifter.json i Filer</span>
               </span>
             </button>
           </div>
+
+          <!-- Vises etter «Hent fra iCloud» med snarvei: leser fila fra utklippstavlen -->
+          <button type="button" id="knapp-lim-inn-fil" class="knapp lim-inn-fil" hidden>Lim inn fila fra iCloud</button>
 
           <!-- Usynlig filvelger. «Hent fra iCloud» trykker på den for deg. -->
           <input type="file" id="filvelger" accept=".json,application/json" hidden>
@@ -435,6 +439,15 @@
         </div>
 
         <div class="gruppe">
+          <h2 class="gruppe-tittel">Lagring i iCloud</h2>
+          <div id="icloud-mate" class="segment" role="group" aria-label="Lagring i iCloud">
+            <button type="button" data-mate="deling">Delingsmeny</button>
+            <button type="button" data-mate="snarvei">Direkte</button>
+          </div>
+          <p class="dempet liten">Direkte: appen starter snarveiene «Lagre fra appen» og «Hent til appen» selv, så du slipper delingsmenyen. Lag snarveiene først (se SNARVEIER.md). Gjelder bare denne enheten.</p>
+        </div>
+
+        <div class="gruppe">
           <h2 class="gruppe-tittel">Utseende</h2>
           <div id="tema-valg" class="segment" role="group" aria-label="Utseende">
             <button type="button" data-tema="auto">Automatisk</button>
@@ -493,6 +506,7 @@
   <script src="js/oda.js" defer></script>
   <script src="js/skjermbilde.js" defer></script>
   <script src="js/naering.js" defer></script>
+  <script src="js/snarveier.js" defer></script>
   <script src="js/matlogg.js" defer></script>
   <script src="js/annet.js" defer></script>
 </body>

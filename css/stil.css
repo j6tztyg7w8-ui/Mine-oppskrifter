@@ -2922,3 +2922,9 @@ p.naering-kort {
 .kort-melding[hidden] {
   display: none;
 }
+
+/* «Lim inn fila fra iCloud» etter henting med snarvei */
+.lim-inn-fil {
+  width: 100%;
+  margin-top: 12px;
+}

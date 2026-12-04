@@ -397,7 +397,21 @@ loggEl.skjema.addEventListener('submit', function (event) {
 // loggen her (ingenting slettes, like loggføringer telles én gang).
 // ----------------------------------------------------------
 document.getElementById('knapp-lagre-matlogg').addEventListener('click', async function () {
-  const fil = new File([JSON.stringify(hentMatlogg(), null, 2)], MATLOGG_FILNAVN, { type: 'application/json' });
+  const tekst = JSON.stringify(hentMatlogg(), null, 2);
+
+  // «Direkte»: snarveien lagrer fila uten delingsmenyen (snarveier.js)
+  if (brukerSnarveier()) {
+    try {
+      await lagreMedSnarvei(tekst, MATLOGG_FILNAVN);
+      localStorage.removeItem('matloggUlagret');
+      visLoggMelding('Snarveien «Lagre fra appen» lagrer nå ' + MATLOGG_FILNAVN + ' i iCloud. Gå tilbake hit når den er ferdig.');
+    } catch (feil) {
+      visLoggMelding('Fikk ikke kopiert loggen til snarveien: ' + feil.message);
+    }
+    return;
+  }
+
+  const fil = new File([tekst], MATLOGG_FILNAVN, { type: 'application/json' });
   if (navigator.canShare && navigator.canShare({ files: [fil] })) {
     try {
       await navigator.share({ files: [fil] });
@@ -417,24 +431,32 @@ document.getElementById('knapp-lagre-matlogg').addEventListener('click', async f
   }
 });
 
+const knappLimInnMatlogg = document.getElementById('knapp-lim-inn-matlogg');
+
 document.getElementById('knapp-hent-matlogg').addEventListener('click', function () {
+  if (brukerSnarveier()) {
+    hentMedSnarvei(MATLOGG_FILNAVN);
+    knappLimInnMatlogg.hidden = false;
+    visLoggMelding('Når snarveien er ferdig: gå tilbake hit og trykk «Lim inn fila fra iCloud».');
+    return;
+  }
   loggEl.filvelger.value = '';
   loggEl.filvelger.click();
 });
 
-loggEl.filvelger.addEventListener('change', async function () {
-  const fil = loggEl.filvelger.files[0];
-  if (!fil) return;
+// Slår sammen en matlogg (som tekst) med loggen her.
+// Svaret er true hvis teksten var en matlogg.
+function slaaInnMatlogg(tekst) {
   let liste;
   try {
-    liste = JSON.parse(await fil.text());
+    liste = JSON.parse(tekst);
   } catch (feil) {
-    visLoggMelding('Fila er ikke en matlogg (klarte ikke å lese den).');
-    return;
+    visLoggMelding('Dette er ikke en matlogg (klarte ikke å lese den).');
+    return false;
   }
   if (!Array.isArray(liste)) {
-    visLoggMelding('Fila er ikke en matlogg. Velg matlogg.json.');
-    return;
+    visLoggMelding('Dette er ikke en matlogg. Det må være matlogg.json.');
+    return false;
   }
   const fraFila = validerMatlogg(liste);
   const logg = hentMatlogg();
@@ -444,6 +466,25 @@ loggEl.filvelger.addEventListener('change', async function () {
   lagreMatlogg(logg.concat(nye));
   visMatlogg();
   visLoggMelding(nye.length ? 'Hentet ' + nye.length + (nye.length === 1 ? ' ny loggføring.' : ' nye loggføringer.') : 'Ingen nye loggføringer i fila.', nye.length > 0);
+  return true;
+}
+
+loggEl.filvelger.addEventListener('change', async function () {
+  const fil = loggEl.filvelger.files[0];
+  if (!fil) return;
+  slaaInnMatlogg(await fil.text());
+});
+
+// Fila fra snarveien «Hent til appen» ligger på utklippstavlen
+knappLimInnMatlogg.addEventListener('click', async function () {
+  let tekst;
+  try {
+    tekst = await lesUtklipp(); // snarveier.js
+  } catch (feil) {
+    visLoggMelding('Fikk ikke lest utklippstavlen. ' + feil.message);
+    return;
+  }
+  if (slaaInnMatlogg(tekst)) knappLimInnMatlogg.hidden = true;
 });
 
 visMatloggAntall();

@@ -16,6 +16,7 @@ const annetEl = {
   melding: document.getElementById('annet-melding'),
   filvelger: document.getElementById('filvelger'),
   knappImporter: document.getElementById('knapp-importer'),
+  knappLimInnFil: document.getElementById('knapp-lim-inn-fil'),
   knappLimInn: document.getElementById('knapp-lim-inn'),
   knappBackup: document.getElementById('knapp-backup'),
   temaValg: document.getElementById('tema-valg'),
@@ -106,7 +107,21 @@ async function lagreIIcloud(visTekst) {
     naering: hentNaeringValg() // naering.js: matvarer og vekter du har rettet
   };
   // null, 2 gir pent innrykk, så fila er lett å lese
-  const fil = new File([JSON.stringify(innhold, null, 2)], FILNAVN, { type: 'application/json' });
+  const tekst = JSON.stringify(innhold, null, 2);
+
+  // «Direkte»: snarveien lagrer fila uten delingsmenyen (snarveier.js)
+  if (brukerSnarveier()) {
+    try {
+      await lagreMedSnarvei(tekst, FILNAVN);
+      merkLagret();
+      visTekst('Snarveien «Lagre fra appen» lagrer nå ' + FILNAVN + ' i iCloud. Gå tilbake hit når den er ferdig.');
+    } catch (feil) {
+      visTekst('Fikk ikke kopiert fila til snarveien: ' + feil.message);
+    }
+    return;
+  }
+
+  const fil = new File([tekst], FILNAVN, { type: 'application/json' });
 
   // canShare sjekker om enheten kan dele filer
   if (navigator.canShare && navigator.canShare({ files: [fil] })) {
@@ -415,6 +430,13 @@ document.querySelectorAll('[data-lukk]').forEach(function (knapp) {
 // HENT FRA iCLOUD (fil fra Filer)
 // ----------------------------------------------------------
 annetEl.knappImporter.addEventListener('click', function () {
+  // «Direkte»: snarveien legger fila på utklippstavlen (snarveier.js)
+  if (brukerSnarveier()) {
+    hentMedSnarvei(FILNAVN);
+    annetEl.knappLimInnFil.hidden = false;
+    visMelding('Når snarveien er ferdig: gå tilbake hit og trykk «Lim inn fila fra iCloud».', 'ok');
+    return;
+  }
   annetEl.filvelger.value = ''; // så samme fil kan velges to ganger på rad
   annetEl.filvelger.click();    // åpner Filer
 });
@@ -426,6 +448,23 @@ annetEl.filvelger.addEventListener('change', async function () {
   const tekst = await fil.text(); // leser innholdet i fila som tekst
   const feil = behandleTekst(tekst, true);
   if (feil) visMelding('Kunne ikke lese «' + fil.name + '». ' + feil, 'feil');
+});
+
+// Fila fra snarveien «Hent til appen» ligger på utklippstavlen
+annetEl.knappLimInnFil.addEventListener('click', async function () {
+  let tekst;
+  try {
+    tekst = await lesUtklipp(); // snarveier.js
+  } catch (feil) {
+    visMelding('Fikk ikke lest utklippstavlen. ' + feil.message, 'feil');
+    return;
+  }
+  const feil = behandleTekst(tekst, true);
+  if (feil) {
+    visMelding('Fant ikke ' + FILNAVN + ' på utklippstavlen. Kjørte snarveien ferdig? ' + feil, 'feil');
+    return;
+  }
+  annetEl.knappLimInnFil.hidden = true;
 });
 
 // ----------------------------------------------------------

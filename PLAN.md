@@ -219,9 +219,16 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
   - Mye fiber: minst 3 g fiber per 100 kcal
 - Grensene er i forhold til kaloriene, så porsjonsstørrelsen spiller ingen rolle. Merkene vises også på næringskortet på oppskriften.
 
+### Flere grupper, Del-knapp og direkte snarveier
+- **En vare kan stå i flere grupper.** Grupper du lager selv, slås ikke lenger sammen. Gresk yoghurt kan være i gruppe med mascarpone og i en annen med vanlig yoghurt. Da kan gresk yoghurt erstatte begge, men mascarpone og vanlig yoghurt regnes ikke som like. Har en gruppe alle varene fra før, lages det ingen ny.
+  - «Hent standardlista på nytt»: en standardgruppe som deler varer med nøyaktig én av gruppene dine, fyller på den. Ellers blir den en egen gruppe.
+- **Del-knapp** på oppskriften, ved siden av Rediger. Deler oppskriften som tekst via delingsmenyen: tittel, porsjoner (det antallet du har valgt), tid, ingredienser, fremgangsmåte, tips og kilde. Ingenting annet fra appen blir med. Uten delingsmeny kopieres teksten.
+- **Direkte lagring med snarveier** (valg under Annet › Lagring i iCloud, gjelder per enhet). Appen kopierer fila til utklippstavlen og starter `shortcuts://run-shortcut?name=Lagre fra appen&input=text&text=<filnavn>`. «Hent til appen» legger fila på utklippstavlen, og appen leser den med knappen «Lim inn fila fra iCloud». Delingsmenyen er fortsatt standard. Oppskrift i `SNARVEIER.md`.
+
 ## Ideer for senere
-- **Samme vare i flere grupper?** Nå kan en vare bare stå i én gruppe, og grupper som overlapper slås sammen. Men noen erstatninger gjelder bare i enkelte retter, for eksempel gresk yoghurt i stedet for mascarpone i tiramisu. Kanskje trengs grupper per oppskrift, eller at en vare kan stå i flere grupper.
-- **Snarveier som henter og lagrer automatisk** når jeg trykker «Lagre» eller «Hent». Hindringen: en snarvei kan ikke åpne appen fra hjemskjermen. Den åpner Safari, som har sin egen lagring. Henting krever derfor fortsatt at jeg velger fila. Bør undersøkes på nytt om iOS endrer dette.
+- **Grupper per oppskrift?** Hvis «flere grupper» ikke er nok (en erstatning som bare passer i én rett).
+- **Snarveien går tilbake til appen av seg selv.** Går ikke nå: en snarvei kan ikke åpne appen fra hjemskjermen, bare Safari. Bør undersøkes på nytt om iOS endrer dette.
+- **OCR:** bedre lesing av skjermbilder (i bakhodet).
 
 ## Eksterne deler som ikke bygges i repoet
 - **Oppskriftsskanneren:** https://claude.ai/artifact/Te5wemJ897PHJ8yGzXj7dL. Den lager oppskrift-JSON fra bilder.
