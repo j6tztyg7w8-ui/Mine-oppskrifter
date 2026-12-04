@@ -62,6 +62,7 @@ Samme format som skanneren lager:
     { "mengde": 1, "enhet": "ts", "navn": "spisskummen" }
   ],
   "steg": ["Hakk løk, hvitløk og paprika.", "Stek grønnsakene i 5 minutter."],
+  "tips": ["Smaker enda bedre dagen etter."],
   "tagger": ["Vegetar"],
   "kilde": "HelloFresh",
   "lagt_til": "2026-12-04"
@@ -99,9 +100,12 @@ Basisvarer telles aldri med i matchingen.
   "versjon": 1,
   "lagret": "2026-12-04T18:30:00.000Z",
   "oppskrifter": [ … ],
-  "kjokken": [ … ]
+  "kjokken": [ … ],
+  "soppelbotte": [ { "oppskrift": { … }, "slettet": "2026-12-04T18:30:00.000Z" } ],
+  "regler": { "grupper": [ [ … ] ], "basisvarer": [ … ], "skjulte": [ … ] }
 }
 ```
+`soppelbotte` og `regler` kom med i fase 4 (versjon 2).
 Appen godtar også en ren liste med oppskrifter `[ … ]` og én enkelt oppskrift `{ … }`.
 
 ### Oda-liste (kopieres til utklippstavla)
@@ -147,6 +151,9 @@ skap: sorte bønner, hakkede tomater, ris
 - Tips: eget felt `"tips": ["…"]` i oppskriften, vist med eget tips-ikon, adskilt fra stegene.
 - Slett oppskrift: den havner i en søppelbøtte under «Annet» og kan legges tilbake. Etter 30 dager forsvinner den for godt.
 - Søppelbøtta og slettinger følger med fila i iCloud, så en slettet oppskrift ikke kommer tilbake ved neste henting.
+- Hver oppskrift får `"endret"` (tidspunkt). Ved henting fra iCloud vinner det nyeste: redigert, slettet eller lagt tilbake.
+- Egne ingrediensgrupper og basisvarer, og mulighet til å skjule standardgrupper. Lagres i fila i iCloud under `"regler"`.
+- «Skriv inn ny oppskrift» med det samme skjemaet som redigering.
 
 ### Fase 5: Bilder
 - Legg til et bilde på oppskriften (kamera eller bildebibliotek). Bildet gjøres mindre før det lagres.

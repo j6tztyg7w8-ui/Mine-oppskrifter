@@ -50,6 +50,7 @@ async function hentOppskrifter() {
       porsjoner: oppskrift.porsjoner || 1,
       ingredienser: oppskrift.ingredienser || [],
       steg: oppskrift.steg || [],
+      tips: oppskrift.tips || [],
       tagger: oppskrift.tagger || []
     };
   });
@@ -63,25 +64,100 @@ function lagreOppskrifter(liste) {
   localStorage.setItem(LAGRINGSNOKKEL, JSON.stringify(liste));
 }
 
-// Legger nye oppskrifter inn i lista. Har en oppskrift samme id som
-// en som finnes fra før, erstattes den gamle. Ingenting slettes.
-function slaaSammen(eksisterende, nye) {
-  const liste = eksisterende.slice(); // slice() lager en kopi
-  let antallNye = 0;
-  let antallOppdatert = 0;
+// Nå som tekst, f.eks. «2026-12-04T18:30:00.000Z». Brukes i «endret»
+// og «slettet». Slik tekst kan sammenlignes direkte: den som er
+// «størst» er nyest.
+function naa() {
+  return new Date().toISOString();
+}
 
-  nye.forEach(function (oppskrift) {
-    const plass = liste.findIndex(function (o) { return o.id === oppskrift.id; });
-    if (plass >= 0) {
-      liste[plass] = oppskrift;
-      antallOppdatert++;
+// Når ble oppskriften sist endret? Eldre oppskrifter har ikke «endret»,
+// da brukes datoen den ble lagt til.
+function sistEndret(oppskrift) {
+  return oppskrift.endret || oppskrift.lagt_til || '';
+}
+
+// ----------------------------------------------------------
+// SØPPELBØTTA
+// En liste med { oppskrift, slettet }. Etter 30 dager forsvinner
+// en oppskrift for godt.
+// ----------------------------------------------------------
+const SOPPEL_NOKKEL = 'soppelbotte';
+const SOPPEL_DAGER = 30;
+
+function hentSoppel() {
+  try {
+    const liste = JSON.parse(localStorage.getItem(SOPPEL_NOKKEL) || '[]');
+    return Array.isArray(liste) ? liste : [];
+  } catch (feil) {
+    return [];
+  }
+}
+
+function lagreSoppel(liste) {
+  localStorage.setItem(SOPPEL_NOKKEL, JSON.stringify(liste));
+}
+
+// Fjerner det som har ligget i søppelbøtta i mer enn 30 dager.
+function ryddSoppel(liste) {
+  const grense = Date.now() - SOPPEL_DAGER * 24 * 60 * 60 * 1000; // 30 dager i millisekunder
+  return liste.filter(function (s) {
+    return Date.parse(s.slettet) > grense;
+  });
+}
+
+// Hvor mange dager er det til oppskriften forsvinner?
+function dagerIgjen(slettet) {
+  const slutt = Date.parse(slettet) + SOPPEL_DAGER * 24 * 60 * 60 * 1000;
+  return Math.max(0, Math.ceil((slutt - Date.now()) / (24 * 60 * 60 * 1000)));
+}
+
+// ----------------------------------------------------------
+// SYNKRONISERE
+// Slår sammen det du har her med det som kommer inn (fila fra
+// iCloud, eller en oppskrift du limer inn).
+// For hver oppskrift (id) ser vi på alle versjonene vi kjenner:
+// aktiv her, i søppelbøtta her, aktiv i fila, i søppelbøtta i fila.
+// Den NYESTE vinner. Da kommer ikke en slettet oppskrift tilbake
+// fra en gammel fil, og en ny redigering blir ikke overskrevet.
+// ----------------------------------------------------------
+function synkroniser(lokale, lokalSoppel, innkomne, innkommetSoppel) {
+  // Map er en oppslagstabell: id → det vi vet om oppskriften
+  const vinnere = new Map();
+
+  function vurder(type, data, tid) {
+    const id = type === 'aktiv' ? data.id : data.oppskrift.id;
+    const naavaerende = vinnere.get(id);
+    // Bare hvis denne er nyere enn den vi har, tar den over
+    if (!naavaerende || tid > naavaerende.tid) {
+      vinnere.set(id, { type: type, data: data, tid: tid });
+    }
+  }
+
+  lokale.forEach(function (o) { vurder('aktiv', o, sistEndret(o)); });
+  lokalSoppel.forEach(function (s) { vurder('soppel', s, s.slettet); });
+  const foer = new Map(vinnere); // kopi: slik det var her før
+
+  innkomne.forEach(function (o) { vurder('aktiv', o, sistEndret(o)); });
+  innkommetSoppel.forEach(function (s) { vurder('soppel', s, s.slettet); });
+
+  const resultat = { aktive: [], soppel: [], nye: 0, oppdatert: 0, slettet: 0, gjenopprettet: 0 };
+
+  vinnere.forEach(function (vinner, id) {
+    const tidligere = foer.get(id);
+    if (vinner.type === 'aktiv') {
+      resultat.aktive.push(vinner.data);
+      if (!tidligere) resultat.nye++;
+      else if (tidligere.type === 'soppel') resultat.gjenopprettet++;
+      else if (tidligere.data !== vinner.data) resultat.oppdatert++;
     } else {
-      liste.push(oppskrift);
-      antallNye++;
+      resultat.soppel.push(vinner.data);
+      if (tidligere && tidligere.type === 'aktiv') resultat.slettet++;
     }
   });
 
-  return { liste: liste, antallNye: antallNye, antallOppdatert: antallOppdatert };
+  resultat.soppel = ryddSoppel(resultat.soppel);
+  return resultat;
 }
 
 // ----------------------------------------------------------
@@ -224,6 +300,15 @@ function validerEn(raa) {
     });
   }
 
+  // Tips (valgfritt). Tekst med linjeskift godtas også.
+  let tips = [];
+  if (typeof raa.tips === 'string') {
+    tips = raa.tips.split('\n');
+  } else if (Array.isArray(raa.tips)) {
+    tips = raa.tips.filter(function (t) { return typeof t === 'string'; });
+  }
+  tips = tips.map(function (t) { return t.trim(); }).filter(Boolean);
+
   // Dato: må se ut som 2026-12-04, ellers brukes dagens dato
   const lagtTil = /^\d{4}-\d{2}-\d{2}$/.test(raa.lagt_til) ? raa.lagt_til : iDag();
 
@@ -234,20 +319,29 @@ function validerEn(raa) {
     tid_min: tid,
     ingredienser: ingredienser,
     steg: steg,
+    tips: tips,
     tagger: tagger,
     kilde: typeof raa.kilde === 'string' ? raa.kilde.trim() : '',
     lagt_til: lagtTil
   };
+  // «endret» tas vare på hvis det finnes (fila fra iCloud har det)
+  if (typeof raa.endret === 'string' && !isNaN(Date.parse(raa.endret))) {
+    oppskrift.endret = raa.endret;
+  }
 
   return { oppskrift: oppskrift, feil: feil, advarsler: advarsler };
 }
 
-// Gjør en verdi om til et tall. Godtar både 1.5 og «1,5».
+// Gjør en verdi om til et tall. Godtar 1.5, «1,5», «1/2» og «½».
 // Gir null hvis det ikke går.
 function tilTall(verdi) {
   if (typeof verdi === 'number') return isFinite(verdi) ? verdi : null;
   if (typeof verdi === 'string' && verdi.trim() !== '') {
-    const tall = Number(verdi.trim().replace(',', '.'));
+    const tekst = verdi.trim().replace('½', '1/2').replace('¼', '1/4').replace('¾', '3/4');
+    // Brøk som «1/2»: del det første tallet på det andre
+    const brok = tekst.match(/^(\d+)\s*\/\s*(\d+)$/);
+    if (brok) return Number(brok[2]) === 0 ? null : Number(brok[1]) / Number(brok[2]);
+    const tall = Number(tekst.replace(',', '.'));
     return isFinite(tall) ? tall : null;
   }
   return null;
