@@ -196,13 +196,20 @@ function normaliser(navn) {
   return String(navn || '').toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
+// Selve varen, uten det etter komma eller i parentes:
+//   «Gul løk, finhakket»          → «gul løk»
+//   «Bucatini (eller spagetti)»   → «bucatini»
+function kjerneNavn(navn) {
+  return normaliser(String(navn || '').split(/[,(]/)[0]);
+}
+
 // Er to varer «den samme»? Ja hvis navnene er like, eller hvis det
 // ene navnet slutter med hele det andre som eget ord:
 //   «rød paprika» og «paprika»  → ja
 //   «hvitløk» og «løk»          → nei (løk er ikke et eget ord der)
 function likNavn(a, b) {
-  a = normaliser(a);
-  b = normaliser(b);
+  a = kjerneNavn(a);
+  b = kjerneNavn(b);
   return a === b || a.endsWith(' ' + b) || b.endsWith(' ' + a);
 }
 
@@ -210,7 +217,7 @@ function likNavn(a, b) {
 // «salt og pepper etter smak» begynner med «salt», og
 // «olivenolje» slutter med «olje», så begge regnes som basisvarer.
 function erBasisvare(navn) {
-  const n = normaliser(navn);
+  const n = kjerneNavn(navn);
   return ingrediensregler.basisvarer.some(function (basis) {
     return n === basis || n.startsWith(basis + ' ') || n.endsWith(basis);
   });

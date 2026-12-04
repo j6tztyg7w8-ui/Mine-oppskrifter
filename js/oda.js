@@ -54,7 +54,7 @@ function hentOdaLenke() {
 
 // Samme vare fra samme oppskrift regnes som én vare.
 function sammeVare(a, oppskriftId, navn) {
-  return a.oppskriftId === oppskriftId && a.navn === normaliser(navn);
+  return a.oppskriftId === oppskriftId && a.navn === kjerneNavn(navn);
 }
 
 function erIOda(oppskriftId, navn) {
@@ -65,7 +65,7 @@ function erIOda(oppskriftId, navn) {
 function leggIOda(oppskrift, ingrediens, porsjoner) {
   const liste = hentOda();
   const vare = {
-    navn: normaliser(ingrediens.navn),
+    navn: kjerneNavn(ingrediens.navn),
     mengde: regnOmMengde(ingrediens, oppskrift.porsjoner, porsjoner),
     oppskrift: oppskrift.tittel,
     oppskriftId: oppskrift.id
@@ -86,7 +86,7 @@ function oppdaterOdaPorsjoner(oppskrift, porsjoner) {
   let endret = false;
   liste.forEach(function (v) {
     if (v.oppskriftId !== oppskrift.id) return;
-    const ing = oppskrift.ingredienser.find(function (i) { return normaliser(i.navn) === v.navn; });
+    const ing = oppskrift.ingredienser.find(function (i) { return kjerneNavn(i.navn) === v.navn; });
     if (ing) {
       v.mengde = regnOmMengde(ing, oppskrift.porsjoner, porsjoner);
       endret = true;
