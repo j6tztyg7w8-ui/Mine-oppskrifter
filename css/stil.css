@@ -17,11 +17,19 @@
   --linje: #E4E6E0;
   --linje-lys: #EDEFEA;    /* skillelinjer i lister */
   --kant: #D5D9D0;         /* kant rundt knapper */
-  --gronn: #2F6B3F;        /* hovedfargen */
+  --gronn: #2F6B3F;        /* hovedfargen, brukt som fyll på knapper */
+  --gronn-tekst: #2F6B3F;  /* grønn tekst og ikoner */
+  --paa-gronn: #FFFFFF;    /* tekst oppå grønt */
   --mork-gronn: #1F4D2C;
   --lysgronn: #E3EFE5;
-  --oransje: #8A3E06;      /* «Kan funke» (fase 3) */
+  --oransje: #8A3E06;      /* «Kan funke» (fase 3) og advarsler */
   --lysoransje: #FCEBDD;
+  --bryter: #C9CEC4;       /* bryteren når den er av */
+  --fane-aktiv: #FFFFFF;   /* valgt fane */
+  --dialog: #FFFFFF;       /* bakgrunnen i dialogvinduer */
+
+  /* Gir riktige farger på rullefelt og skjemafelt */
+  color-scheme: light;
 
   --skrift-overskrift: 'Bricolage Grotesque', system-ui, sans-serif;
   --skrift-tekst: 'DM Sans', system-ui, sans-serif;
@@ -35,7 +43,42 @@
   --meny-hoyde: 64px;
 }
 
+/* MØRK MODUS
+   Skriptet øverst i index.html setter data-tema="mork" på <html>
+   når mørk modus skal brukes. Da overstyrer disse fargene de lyse.
+   Bakgrunnen er helt svart (#000000): på OLED-skjermer er svarte
+   punkter slått helt av, så det er skånsomt for øynene og batteriet.
+   Grønn tekst er lysere her, så den er lett å lese på svart. */
+:root[data-tema="mork"] {
+  --bakgrunn: #000000;
+  --flate: #131512;
+  --tekst: #ECEFE9;
+  --dempet: #A2A99D;
+  --linje: #2A2D28;
+  --linje-lys: #1E201C;
+  --kant: #3A3E37;
+  --gronn: #2F6B3F;
+  --gronn-tekst: #7CC48E;
+  --paa-gronn: #FFFFFF;
+  --mork-gronn: #A8DDB5;
+  --lysgronn: #14291B;
+  --oransje: #F2A46B;
+  --lysoransje: #2E1A0B;
+  --bryter: #3A3E37;
+  --fane-aktiv: #2A2D28;
+  --dialog: #161815;
+
+  color-scheme: dark;
+}
+
 /* ---------- Grunnregler ---------- */
+
+/* touch-action: manipulation slår av zoom når du dobbelttrykker,
+   så et raskt dobbelttrykk på en knapp ikke forstørrer siden.
+   Klypezoom med to fingre virker fortsatt. */
+html {
+  touch-action: manipulation;
+}
 
 /* box-sizing: border-box gjør at padding regnes med i bredden.
    Det gjør det mye enklere å regne på størrelser. */
@@ -91,7 +134,7 @@ button {
 /* Tydelig ramme rundt det som har fokus når du bruker tastatur
    (for eksempel tastatur koblet til iPad). */
 :focus-visible {
-  outline: 3px solid var(--gronn);
+  outline: 3px solid var(--gronn-tekst);
   outline-offset: 2px;
 }
 
@@ -149,7 +192,7 @@ svg {
 
 /* aria-current="page" settes av app.js på siden du er på */
 .meny a[aria-current="page"] {
-  color: var(--gronn);
+  color: var(--gronn-tekst);
   font-weight: 700;
 }
 
@@ -255,7 +298,7 @@ svg {
 .filterknapp[aria-pressed="true"] {
   background: var(--gronn);
   border-color: var(--gronn);
-  color: #FFFFFF;
+  color: var(--paa-gronn);
 }
 
 .oppskriftsliste {
@@ -289,7 +332,7 @@ svg {
   justify-content: center;
   border-radius: 12px;
   background: var(--lysgronn);
-  color: var(--gronn);
+  color: var(--gronn-tekst);
 }
 
 .miniatyr svg {
@@ -333,7 +376,7 @@ svg {
   align-items: center;
   justify-content: center;
   background: var(--lysgronn);
-  color: var(--gronn);
+  color: var(--gronn-tekst);
 }
 
 .oppskrift-bilde > svg {
@@ -423,7 +466,7 @@ svg {
 .vaken-knapp[aria-pressed="true"] {
   background: var(--gronn);
   border-color: var(--gronn);
-  color: #FFFFFF;
+  color: var(--paa-gronn);
 }
 
 .vaken-knapp:disabled {
@@ -443,7 +486,7 @@ svg {
   padding: 3px;
   display: flex;
   border-radius: 999px;
-  background: #C9CEC4;
+  background: var(--bryter);
 }
 
 .bryter span {
@@ -517,10 +560,30 @@ svg {
   font-weight: 600;
 }
 
-.faner button[aria-pressed="true"] {
-  background: var(--bakgrunn);
+/* Fanene og tema-valget (Automatisk / Lys / Mørk) ser like ut */
+.faner button[aria-pressed="true"],
+.segment button[aria-pressed="true"] {
+  background: var(--fane-aktiv);
   color: var(--tekst);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.segment {
+  display: flex;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--flate);
+}
+
+.segment button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dempet);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 /* På telefon vises bare delen som hører til valgt fane.
@@ -595,7 +658,7 @@ svg {
   justify-content: center;
   border-radius: 999px;
   background: var(--gronn);
-  color: #FFFFFF;
+  color: var(--paa-gronn);
   font-size: 15px;
   font-weight: 700;
 }
@@ -645,6 +708,225 @@ svg {
   align-items: center;
   justify-content: center;
   gap: 14px;
+}
+
+/* ==========================================================
+   ANNET-SIDEN
+   ========================================================== */
+.gruppe {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 28px;
+  max-width: 560px;
+}
+
+.enkel-side .gruppe p {
+  margin-top: 0;
+}
+
+.gruppe-tittel {
+  font-family: var(--skrift-tekst);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dempet);
+}
+
+.liten {
+  font-size: 14px;
+}
+
+.radknapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* En stor, bred knapp med ikon, tittel og forklaring */
+.radknapp {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 68px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--flate);
+  text-align: left;
+}
+
+.radikon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--lysgronn);
+  color: var(--gronn-tekst);
+}
+
+.radikon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.radtekst {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.radtittel {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.radbeskrivelse {
+  font-size: 13px;
+  color: var(--dempet);
+}
+
+/* Meldinger etter import, innliming og backup */
+.melding {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--lysgronn);
+  color: var(--tekst);
+  font-size: 15px;
+  white-space: pre-line; /* \n i teksten blir linjeskift */
+}
+
+.melding.feil {
+  background: var(--lysoransje);
+  color: var(--oransje);
+}
+
+/* ==========================================================
+   DIALOGVINDUER (Lim inn, Legge til?)
+   ========================================================== */
+.dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: 85vh;
+  padding: 0;
+  border: 1px solid var(--linje);
+  border-radius: 20px;
+  background: var(--dialog);
+  color: var(--tekst);
+}
+
+/* ::backdrop er den mørke hinnen bak vinduet */
+.dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dialog-innhold {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 20px 20px;
+}
+
+.dialog h2 {
+  font-size: 22px;
+}
+
+.dialog textarea {
+  width: 100%;
+  min-height: 180px;
+  padding: 12px;
+  border: 1px solid var(--kant);
+  border-radius: 12px;
+  background: var(--bakgrunn);
+  color: var(--tekst);
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 16px; /* minst 16 px, ellers zoomer iPhone inn */
+  resize: vertical;
+}
+
+.dialog-knapper {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* Vanlige knapper: grønn hovedknapp og en med bare kant */
+.knapp {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid var(--gronn);
+  border-radius: 999px;
+  background: var(--gronn);
+  color: var(--paa-gronn);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.knapp.sekundaer {
+  border-color: var(--kant);
+  background: transparent;
+  color: var(--tekst);
+}
+
+.forhandsvis-kort {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--flate);
+}
+
+.forhandsvis-kort strong {
+  font-size: 17px;
+}
+
+.forhandsvis-kort .dempet {
+  font-size: 14px;
+}
+
+.merke {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--lysoransje);
+  color: var(--oransje);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#forhandsvis-innhold {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tittelliste {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.merknader {
+  font-size: 14px;
+  color: var(--oransje);
+}
+
+.merknader summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.merknader ul {
+  margin: 0;
+  padding-left: 20px;
 }
 
 /* ==========================================================
