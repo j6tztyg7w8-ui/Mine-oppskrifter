@@ -67,6 +67,17 @@ function tolkLinje(tekst) {
     rest = rest.slice(ord[0].length);
   }
 
+  // Står mengden til slutt? («Gul løk, finhakket 1», «Helmelk 3 dl»,
+  // slik Matprat og appen vår viser det)
+  if (mengde === null) {
+    const bak = rest.match(/\s(\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?|[½¼¾])(?:\s*[-–]\s*(\d+(?:[.,]\d+)?))?(?:\s*([a-zæøå]+)\.?)?\s*$/i);
+    if (bak && (!bak[3] || ENHETER.includes(bak[3].toLowerCase()))) {
+      mengde = tilTall(bak[2] || bak[1].replace(/\s+/g, ''));
+      enhet = bak[3] ? bak[3].toLowerCase() : '';
+      rest = rest.slice(0, bak.index);
+    }
+  }
+
   // Det etter komma eller i parentes er tilleggsinfo, ikke en del av navnet
   const deler = rest.split(/[,(]/);
   const navn = normaliser(deler[0]);
@@ -83,29 +94,39 @@ function ryddTekst(tekst) {
         // Alt foran første bokstav eller tall: punkttegn, avkrysningsbokser,
         // og tegn Tesseract tror punkttegn er («, +, *)
         .replace(/^[^0-9a-zæøåA-ZÆØÅ½¼¾]+/, '')
-        // Tesseract leser ofte «dl» som «di» og «l» som «1»
-        .replace(/^([\d.,\/½¼¾\s–-]+)(?:di|då|dI|d1)(?=\s)/, '$1dl')
+        // Knapper som står ved siden av ingrediensen («+ Oda», «Legg til»)
+        .replace(/\s*[+]?\s*(oda|legg til|handle)\s*$/i, '')
+        // Tesseract leser ofte «dl» som «di», «d!» eller «då»
+        .replace(/(\d)\s*(?:di|då|dI|d1|d!|d)(?=\s|$)/g, '$1 dl')
+        // Mellomrom mellom tall og enhet: «3dl» → «3 dl»
+        .replace(/(\d)(dl|cl|ml|kg|g|ss|ts|stk)\b/gi, '$1 $2')
         .replace(/\s+/g, ' ').trim();
     })
     .filter(function (linje) {
       if ((linje.match(/[a-zæøå]/gi) || []).length < 2) return false;
-      return !/^(ingredienser|ingredients|du trenger|dette trenger du)\s*:?$/i.test(linje);
+      // Rot: må ha minst ett ord med tre bokstaver
+      if (!/[a-zæøå]{3}/i.test(linje)) return false;
+      // Statuslinja øverst på iPhone («13:54 … 5G»)
+      if (/^\d{1,2}[:.]\d{2}\b/.test(linje)) return false;
+      // Overskrifter og knapper fra oppskriftssider
+      if (/^(ingredienser|ingredients|du trenger|dette trenger du|fremgangsm[aå]te|slik gjør du|instruksjoner|tips|næringsinnhold)(\s|:|$)/i.test(linje)) return false;
+      if (/porsjoner|\d\s*pers\b|hold skjermen|skjermen våken/i.test(linje)) return false;
+      return true;
     });
 }
 
-// Tesseract leser best store, svart-hvite bokstaver. Små bilder
-// forstørres (opptil 3 ganger) og gjøres grå før de leses.
+// Små bilder forstørres til dobbel størrelse før de leses.
+// (Vi prøvde å gjøre bildet grått og skarpere også, men da leste
+// Tesseract «ø» som «e» eller «g». Fargene får være.)
 async function forberedBilde(fil) {
   const adresse = URL.createObjectURL(fil);
   try {
     const img = await lastBilde(adresse); // bilder.js
-    const skala = Math.min(3, Math.max(1, 1600 / img.naturalWidth));
+    if (img.naturalWidth >= 700) return fil;
     const lerret = document.createElement('canvas');
-    lerret.width = Math.round(img.naturalWidth * skala);
-    lerret.height = Math.round(img.naturalHeight * skala);
-    const g = lerret.getContext('2d');
-    g.filter = 'grayscale(1) contrast(1.2)';
-    g.drawImage(img, 0, 0, lerret.width, lerret.height);
+    lerret.width = img.naturalWidth * 2;
+    lerret.height = img.naturalHeight * 2;
+    lerret.getContext('2d').drawImage(img, 0, 0, lerret.width, lerret.height);
     return lerret;
   } catch (feil) {
     return fil; // klarer vi ikke å forberede, leser vi originalen
