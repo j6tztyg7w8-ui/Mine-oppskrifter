@@ -30,7 +30,8 @@ const skjermEl = {
   melding: document.getElementById('skjerm-melding'),
   knappOda: document.getElementById('knapp-skjerm-oda'),
   knappOppskrift: document.getElementById('knapp-skjerm-oppskrift'),
-  knappNytt: document.getElementById('knapp-skjerm-nytt')
+  knappNytt: document.getElementById('knapp-skjerm-nytt'),
+  knappLimInn: document.getElementById('knapp-skjerm-lim-inn')
 };
 
 // Linjene som er lest: [{ tekst }]. Status regnes ut på nytt hver gang.
@@ -353,5 +354,42 @@ skjermEl.knappNytt.addEventListener('click', function () {
   skjermLinjer = [];
   skjermEl.melding.hidden = true;
   visSkjermbilde();
-  skjermEl.velger.click();
+  window.scrollTo(0, 0);
+});
+
+// ----------------------------------------------------------
+// LIME INN ET KOPIERT BILDE
+// navigator.clipboard.read() leser utklippstavla. iPhone viser da
+// en liten «Lim inn»-boble som du trykker på (det er for personvernet:
+// en nettside får ikke lese utklippstavla uten at du sier ja).
+// ----------------------------------------------------------
+skjermEl.knappLimInn.addEventListener('click', async function () {
+  if (!navigator.clipboard || !navigator.clipboard.read) {
+    visSkjermMelding('Denne nettleseren kan ikke lime inn bilder. Bruk «Velg skjermbilde» i stedet.');
+    return;
+  }
+  try {
+    const innhold = await navigator.clipboard.read();
+    for (const del of innhold) {
+      const type = del.types.find(function (t) { return t.startsWith('image/'); });
+      if (type) {
+        lesSkjermbilde(await del.getType(type));
+        return;
+      }
+    }
+    visSkjermMelding('Fant ikke noe bilde på utklippstavla. Kopier et bilde først.');
+  } catch (feil) {
+    // Du trykket utenfor «Lim inn»-boblen, eller nettleseren sa nei
+    visSkjermMelding('Fikk ikke lime inn. Trykk på knappen igjen, og trykk «Lim inn» i boblen som dukker opp.');
+  }
+});
+
+// Med tastatur (iPad): ⌘V på siden limer inn bildet direkte.
+document.addEventListener('paste', function (event) {
+  if (skjermEl.side.hidden || skjermEl.start.hidden) return;
+  const fil = Array.from(event.clipboardData ? event.clipboardData.files : []).find(function (f) { return f.type.startsWith('image/'); });
+  if (fil) {
+    event.preventDefault();
+    lesSkjermbilde(fil);
+  }
 });
