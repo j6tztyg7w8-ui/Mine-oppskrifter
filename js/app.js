@@ -191,6 +191,8 @@ function visOppskrift() {
         <section class="del del-ingredienser">
           <h3>Ingredienser</h3>
           <ul id="ingrediensliste" class="ingrediensliste"></ul>
+          <!-- Fylles av naering.js når matvarene er lastet -->
+          <div id="naering-kort"></div>
         </section>
 
         <section class="del del-steg">
@@ -229,6 +231,7 @@ function visOppskrift() {
   visIngredienser();
   visFane();
   visVakenKnapp();
+  visNaeringKort(o); // naering.js
 }
 
 // Tegner bare ingredienslista og porsjonstallet. Kalles når du endrer
@@ -380,6 +383,13 @@ function visSideFraAdresse() {
     side = 'rediger';
   }
 
+  // #naering/<id> viser utregningen av næringsinnholdet (naering.js)
+  let naeringId = null;
+  if (side.startsWith('naering/')) {
+    naeringId = side.slice('naering/'.length);
+    side = 'naering';
+  }
+
   // Vis riktig seksjon og skjul de andre
   document.querySelectorAll('.side').forEach(function (seksjon) {
     seksjon.hidden = seksjon.id !== 'side-' + side;
@@ -392,7 +402,7 @@ function visSideFraAdresse() {
 
   // Marker aktiv lenke i menyen. Undersidene hører til en menylenke:
   // søppelbøtta og gruppene ligger under «Annet», redigering under «Oppskrifter».
-  const UNDERSIDER = { soppelbotte: 'annet', grupper: 'annet', rediger: 'oppskrifter', skjermbilde: 'hva-har-jeg' };
+  const UNDERSIDER = { soppelbotte: 'annet', grupper: 'annet', rediger: 'oppskrifter', skjermbilde: 'hva-har-jeg', naering: 'oppskrifter' };
   const menySide = UNDERSIDER[side] || side;
   document.querySelectorAll('.meny a').forEach(function (lenke) {
     if (lenke.dataset.side === menySide) {
@@ -409,7 +419,7 @@ function visSideFraAdresse() {
   // mens en oppskrift er åpen.
   document.body.classList.toggle('viser-oppskrift', nyValgt !== null);
   // Mens du redigerer, skjules fanelinja på telefon (mer plass til skjemaet)
-  document.body.classList.toggle('redigerer', side === 'rediger');
+  document.body.classList.toggle('redigerer', side === 'rediger' || side === 'naering');
 
   if (nyValgt) {
     // Telefon: husk hvor langt ned i lista du var før oppskriften åpnes.
@@ -430,7 +440,9 @@ function visSideFraAdresse() {
     }
     visOppskrift();
     visListe(); // oppdaterer markeringen av valgt oppskrift
-    el.oppskrift.scrollTop = 0;
+    el.oppskrift.scrollTop = 0;  } else if (nyValgt) {
+    // Samme oppskrift (f.eks. tilbake fra næringssiden): tallene kan ha endret seg
+    visNaeringKort(tilstand.valgt); // naering.js
   }
 
   // Telefon: øverst på oppskriften, eller tilbake dit du var i lista.
@@ -460,11 +472,15 @@ function visSideFraAdresse() {
   if (side === 'skjermbilde') {
     visSkjermbilde(); // skjermbilde.js
   }
+  if (side === 'naering') {
+    visNaeringSide(naeringId); // naering.js
+    window.scrollTo(0, 0);
+  }
 
   // Husk siste side som ikke er en oppskrift, så tilbake-pila på en
   // oppskrift tar deg dit du kom fra (lista eller «Hva har jeg?»).
   // Redigeringssiden huskes ikke: etter lagring skal pila ikke gå dit.
-  if (!nyValgt && side !== 'rediger') {
+  if (!nyValgt && side !== 'rediger' && side !== 'naering') {
     tilstand.forrigeSide = side;
   }
   const tilbake = el.oppskrift.querySelector('.tilbake');
