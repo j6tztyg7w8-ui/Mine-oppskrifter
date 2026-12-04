@@ -11,9 +11,12 @@ Se [PLAN.md](PLAN.md) for hva appen skal gjøre og i hvilken rekkefølge den byg
 | `index.html` | Selve siden. Det er denne nettleseren åpner. |
 | `css/stil.css` | Utseendet: farger, skrift og oppsett. |
 | `js/oppskrifter.js` | Data: henter oppskrifter, søker og regner om mengder. |
+| `js/kjokken.js` | Data: kjøkkenlista og utregningen av hva du kan lage. |
 | `js/app.js` | Det du ser og trykker på: lista, oppskriften, menyen og skjermlåsen. |
-| `js/annet.js` | Siden «Annet»: import, lim inn, backup og lys/mørk modus. |
-| `SNARVEIER.md` | Steg for steg: snarveiene som lagrer i iCloud. |
+| `js/hva-har-jeg.js` | Siden «Hva har jeg?»: kjøkkenet og forslagene. |
+| `js/annet.js` | Siden «Annet»: lagre i og hente fra iCloud, lim inn og lys/mørk modus. |
+| `data/ingrediensgrupper.json` | Varer som kan erstatte hverandre («Kan funke»), og basisvarer som ikke telles. |
+| `SNARVEIER.md` | Steg for steg: snarveien som lagrer i iCloud. |
 | `data/eksempel-oppskrifter.json` | Seks eksempeloppskrifter. Vises når du ikke har importert egne. Ingen personlige data her, repoet er offentlig. |
 | `manifest.json` | Forteller telefonen navn, ikon og at appen skal åpnes i fullskjerm. |
 | `ikoner/` | Ikonene på hjem-skjermen. |
