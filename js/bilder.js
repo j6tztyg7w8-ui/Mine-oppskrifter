@@ -140,6 +140,13 @@ async function bildeFraFil(fil) {
   }
 }
 
+// CSS som flytter bildet i rammen, f.eks. «object-position: 50% 30%».
+// object-fit: cover klipper bildet. object-position sier hvor det klippes.
+function fokusStil(oppskrift) {
+  const f = oppskrift && oppskrift.bilde_fokus;
+  return f ? `object-position: ${f[0]}% ${f[1]}%` : '';
+}
+
 // Sjekker at en tekst ser ut som et bilde (fra fila i iCloud).
 function erBildeData(data) {
   return typeof data === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(data);

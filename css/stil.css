@@ -1956,3 +1956,73 @@ legend.felt-navn svg {
     height: 240px;
   }
 }
+
+/* ----------------------------------------------------------
+   UTSNITT OG HELE BILDET
+   ---------------------------------------------------------- */
+
+/* Rammen i skjemaet har samme form som bildet på iPhone */
+.bilde-forhandsvisning {
+  height: auto;
+  aspect-ratio: 16 / 10;
+}
+
+/* touch-action: none hindrer at siden ruller når du drar i bildet */
+.bilde-forhandsvisning.kan-dras {
+  cursor: grab;
+  touch-action: none;
+}
+
+.bilde-forhandsvisning img {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Bildet øverst på oppskriften er en knapp som viser hele bildet */
+.hovedbilde-knapp {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* Hele bildet: svart bakgrunn, bildet så stort som det får plass */
+.bildevisning {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #000;
+}
+
+.bildevisning::backdrop {
+  background: #000;
+}
+
+.bildevisning img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.bildevisning-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(16px + var(--trygg-bunn));
+  text-align: center;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  .bilde-forhandsvisning {
+    height: auto;
+  }
+}

@@ -106,7 +106,7 @@ function visListe() {
 function miniatyr(oppskrift) {
   const bilde = bildeFor(oppskrift); // bilder.js
   return bilde
-    ? `<span class="miniatyr"><img src="${bilde.liten}" alt="" loading="lazy"></span>`
+    ? `<span class="miniatyr"><img src="${bilde.liten}" alt="" loading="lazy" style="${fokusStil(oppskrift)}"></span>`
     : `<span class="miniatyr">${BESTIKK_IKON}</span>`;
 }
 
@@ -151,7 +151,9 @@ function visOppskrift() {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
         <span>Rediger</span>
       </a>
-      ${bilde ? `<img class="hovedbilde" src="${bilde.data}" alt="">` : BESTIKK_IKON}
+      ${bilde ? `<button type="button" class="hovedbilde-knapp" data-handling="vis-bilde" aria-label="Vis hele bildet">
+                   <img class="hovedbilde" src="${bilde.data}" alt="" style="${fokusStil(o)}">
+                 </button>` : BESTIKK_IKON}
     </div>
 
     <div class="oppskrift-innhold">
@@ -493,11 +495,30 @@ el.filtre.addEventListener('click', function (event) {
 });
 
 // Én lytter for alle knappene på oppskriften, styrt av data-handling.
+// ----------------------------------------------------------
+// HELE BILDET
+// Trykk på bildet øverst: det vises i sin helhet over alt annet.
+// Trykk hvor som helst for å lukke.
+// ----------------------------------------------------------
+const bildevisning = document.getElementById('bildevisning');
+
+function visHeleBildet(data) {
+  bildevisning.querySelector('img').src = data;
+  bildevisning.showModal();
+}
+
+bildevisning.addEventListener('click', function () {
+  bildevisning.close();
+});
+
 el.oppskrift.addEventListener('click', function (event) {
   const knapp = event.target.closest('[data-handling]');
   if (!knapp) return;
 
   switch (knapp.dataset.handling) {
+    case 'vis-bilde':
+      visHeleBildet(bildeFor(tilstand.valgt).data);
+      break;
     case 'faerre':
       tilstand.porsjoner = Math.max(1, tilstand.porsjoner - 1);
       visIngredienser();

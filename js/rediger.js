@@ -17,6 +17,9 @@ let redigeres = null;
 //   undefined = ikke endret, null = fjernet, tekst = nytt bilde
 let nyttBilde;
 
+// Punktet som skal være midt i rammen, [x, y] i prosent. [50, 50] er midten.
+let fokus = [50, 50];
+
 // Små ikoner
 const FJERN_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
 
@@ -26,6 +29,7 @@ const FJERN_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10
 function visRedigering(id) {
   redigeres = id ? tilstand.oppskrifter.find(function (o) { return o.id === id; }) || null : null;
   nyttBilde = undefined;
+  fokus = (redigeres && redigeres.bilde_fokus) ? redigeres.bilde_fokus.slice() : [50, 50];
 
   // Fant ikke oppskriften? (f.eks. slettet på en annen enhet)
   if (id && !redigeres) {
@@ -133,9 +137,10 @@ function visBildeFelt(tekst) {
   }
 
   document.getElementById('rediger-bilde').innerHTML = `
-    <div class="bilde-forhandsvisning">
-      ${data ? `<img src="${data}" alt="">` : `<span class="dempet liten">${trygg(tekst || 'Ingen bilde')}</span>`}
+    <div class="bilde-forhandsvisning${data ? ' kan-dras' : ''}">
+      ${data ? `<img src="${data}" alt="" draggable="false" style="object-position: ${fokus[0]}% ${fokus[1]}%">` : `<span class="dempet liten">${trygg(tekst || 'Ingen bilde')}</span>`}
     </div>
+    ${data ? '<p class="dempet liten">Dra i bildet for å velge hva som skal vises i rammen.</p>' : ''}
     <div class="bilde-knapper">
       <button type="button" class="liten-knapp" data-handling="velg-bilde">${data ? 'Bytt bilde' : 'Legg til bilde'}</button>
       ${data ? '<button type="button" class="liten-knapp" data-handling="fjern-bilde">Fjern</button>' : ''}
@@ -281,6 +286,7 @@ redigerSide.addEventListener('submit', async function (event) {
       oppskrift.bilde = naa();
       await lagreBilde(oppskrift.id, nyttBilde, oppskrift.bilde);
     }
+    if (oppskrift.bilde) oppskrift.bilde_fokus = fokus.slice();
   } catch (feil) {
     lagreKnapp.disabled = false;
     feilboks.textContent = 'Klarte ikke å lagre bildet. Det kan være fullt på enheten. (' + feil.message + ')';
@@ -350,11 +356,50 @@ redigerSide.addEventListener('change', async function (event) {
   visBildeFelt('Gjør bildet klart …');
   try {
     nyttBilde = await bildeFraFil(fil); // bilder.js
+    fokus = [50, 50]; // nytt bilde: start i midten
     visBildeFelt();
   } catch (feil) {
     visBildeFelt('Klarte ikke å lese bildet. Prøv et annet.');
   }
   event.target.value = ''; // så samme bilde kan velges igjen
+});
+
+// ----------------------------------------------------------
+// DRA I BILDET for å velge utsnittet
+// «pointer»-hendelser virker både med finger, mus og pen.
+// Bildet er større enn rammen i én retning (object-fit: cover).
+// Vi regner ut hvor mange piksler som er skjult, og gjør dra-avstanden
+// om til prosent: å dra like langt som det skjulte er 100 %.
+// ----------------------------------------------------------
+let dra = null; // { x, y, start, skjultX, skjultY } mens du drar
+
+redigerSide.addEventListener('pointerdown', function (event) {
+  const ramme = event.target.closest('.bilde-forhandsvisning.kan-dras');
+  if (!ramme) return;
+  const img = ramme.querySelector('img');
+  const skala = Math.max(ramme.clientWidth / img.naturalWidth, ramme.clientHeight / img.naturalHeight);
+  dra = {
+    x: event.clientX,
+    y: event.clientY,
+    start: fokus.slice(),
+    skjultX: img.naturalWidth * skala - ramme.clientWidth,
+    skjultY: img.naturalHeight * skala - ramme.clientHeight,
+    img: img
+  };
+  ramme.setPointerCapture(event.pointerId); // fortsetter å følge fingeren utenfor rammen
+});
+
+redigerSide.addEventListener('pointermove', function (event) {
+  if (!dra) return;
+  const begrens = function (t) { return Math.round(Math.min(100, Math.max(0, t))); };
+  // Drar du mot høyre, vises mer av venstre side: prosenten går ned.
+  if (dra.skjultX > 0) fokus[0] = begrens(dra.start[0] - (event.clientX - dra.x) / dra.skjultX * 100);
+  if (dra.skjultY > 0) fokus[1] = begrens(dra.start[1] - (event.clientY - dra.y) / dra.skjultY * 100);
+  dra.img.style.objectPosition = fokus[0] + '% ' + fokus[1] + '%';
+});
+
+['pointerup', 'pointercancel'].forEach(function (type) {
+  redigerSide.addEventListener(type, function () { dra = null; });
 });
 
 // Tekstfeltene vokser mens du skriver

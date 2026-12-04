@@ -324,6 +324,12 @@
     </div>
   </dialog>
 
+  <!-- Hele bildet til en oppskrift. Trykk for å lukke. -->
+  <dialog id="bildevisning" class="bildevisning" aria-label="Bildet til oppskriften">
+    <img src="" alt="">
+    <span class="bildevisning-hint">Trykk for å lukke</span>
+  </dialog>
+
   <!-- Rekkefølgen er viktig: app.js bruker funksjoner fra oppskrifter.js.
        defer: scriptene kjøres først når hele siden er lest inn. -->
   <script src="js/oppskrifter.js" defer></script>

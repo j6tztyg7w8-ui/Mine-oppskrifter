@@ -332,6 +332,11 @@ function validerEn(raa) {
   if (typeof raa.bilde === 'string' && !isNaN(Date.parse(raa.bilde))) {
     oppskrift.bilde = raa.bilde;
   }
+  // «bilde_fokus» er punktet som skal være midt i rammen, [x, y] i prosent
+  if (Array.isArray(raa.bilde_fokus) && raa.bilde_fokus.length === 2 &&
+      raa.bilde_fokus.every(function (t) { return typeof t === 'number' && t >= 0 && t <= 100; })) {
+    oppskrift.bilde_fokus = raa.bilde_fokus;
+  }
 
   return { oppskrift: oppskrift, feil: feil, advarsler: advarsler };
 }

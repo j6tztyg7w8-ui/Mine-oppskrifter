@@ -110,7 +110,7 @@ Basisvarer telles aldri med i matchingen.
 }
 ```
 `soppelbotte` og `regler` kom med i fase 4 (versjon 2), `bilder` i fase 5 (versjon 3).
-En oppskrift med bilde har feltet `"bilde": "<tidspunkt>"`, som sier hvilken versjon av bildet som hører til. Selve bildet ligger i IndexedDB (maks 1200 px, JPEG) og i `bilder` i fila.
+En oppskrift med bilde har feltet `"bilde": "<tidspunkt>"`, som sier hvilken versjon av bildet som hører til. `"bilde_fokus": [x, y]` (prosent) er punktet som skal være midt i rammen; hele bildet tas vare på og kan vises med et trykk. Selve bildet ligger i IndexedDB (maks 1200 px, JPEG) og i `bilder` i fila.
 Appen godtar også en ren liste med oppskrifter `[ … ]` og én enkelt oppskrift `{ … }`.
 
 ### Oda-liste (kopieres til utklippstavla)
