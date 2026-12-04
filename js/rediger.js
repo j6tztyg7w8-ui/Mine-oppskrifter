@@ -17,6 +17,17 @@ let redigeres = null;
 //   undefined = ikke endret, null = fjernet, tekst = nytt bilde
 let nyttBilde;
 
+// Ferdig utfylte felt til en ny oppskrift, f.eks. ingrediensene fra
+// et skjermbilde. Settes av startUtkast().
+let utkast = null;
+
+// Åpner skjemaet for en ny oppskrift med noen felt fylt inn.
+function startUtkast(felt) {
+  utkast = felt;
+  if (location.hash === '#ny-oppskrift') visRedigering(null);
+  else location.hash = '#ny-oppskrift';
+}
+
 // Punktet som skal være midt i rammen, [x, y] i prosent. [50, 50] er midten.
 let fokus = [50, 50];
 
@@ -39,11 +50,14 @@ function visRedigering(id) {
     return;
   }
 
-  // En ny oppskrift starter med noen tomme rader å fylle i
-  const o = redigeres || {
+  // En ny oppskrift starter med noen tomme rader å fylle i,
+  // eller med det som kom fra «Sjekk skjermbilde» (utkast).
+  const tom = {
     tittel: '', porsjoner: 4, tid_min: null, tagger: [], kilde: '',
     ingredienser: [{}, {}, {}], steg: ['', ''], tips: []
   };
+  const o = redigeres || Object.assign(tom, utkast || {});
+  utkast = null; // brukes bare én gang
 
   redigerSide.innerHTML = `
     <form id="rediger-skjema" class="rediger" novalidate>
