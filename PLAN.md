@@ -239,10 +239,10 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - **Del-knapp** på oppskriften, ved siden av Rediger. Deler oppskriften som tekst via delingsmenyen: tittel, porsjoner (det antallet du har valgt), tid, ingredienser, fremgangsmåte, tips og kilde. Ingenting annet fra appen blir med. Uten delingsmeny kopieres teksten.
 - **Lagring med snarveier, uten delingsmeny.** Alle «Lagre i iCloud»-knappene gjør dette i ett og samme trykk: kopierer JSON-en til utklippstavla med `navigator.clipboard.writeText`, og åpner så `shortcuts://run-shortcut?name=<snarveinavn>&input=clipboard`.
   - «Lagre i iCloud» under Annet → **Lagre oppskrifter** (`oppskrifter.json`, alt: oppskrifter, kjøkken, grupper, bilder, Oda, næring)
-  - «Lagre i iCloud» på Hva har jeg? → **Lagre kjøkken** (`kjokken.json`: `{ app, type: "kjokken", versjon, lagret, kjokken }`)
+  - «Lagre i iCloud» på Hva har jeg? → også **Lagre oppskrifter** (kjøkkenet er med i den store fila). En egen «Lagre kjøkken» / `kjokken.json` ble prøvd og fjernet igjen for å holde det enkelt.
   - «Lagre matlogg i iCloud» → **Lagre matlogg** (`matlogg.json`)
   - Henting: **Hent oppskrifter** / **Hent matlogg** kopierer teksten i fila, og appen leser den med «Lim inn fila fra iCloud». Eller «Velg … i Filer».
-  - En fil med bare kjøkken endrer bare kjøkkenet. Oppskriftene røres ikke.
+  - En gammel `kjokken.json` (bare kjøkken) kan fortsatt velges i Filer. Den endrer bare kjøkkenet, oppskriftene røres ikke.
   - Snarveiene slutter med `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`, som åpner appen på hjem-skjermen igjen. Oppskrift i `SNARVEIER.md`.
 
 ### Alltid nyeste versjon

@@ -4,7 +4,7 @@
 // LAGRE (ingen delingsmeny): i ett og samme trykk kopierer appen
 //   JSON-en til utklippstavla med navigator.clipboard.writeText, og
 //   åpner så shortcuts://run-shortcut?name=<snarvei>&input=clipboard.
-//   Snarveiene: «Lagre oppskrifter», «Lagre kjøkken», «Lagre matlogg».
+//   Snarveiene: «Lagre oppskrifter» (Annet og Hva har jeg?) og «Lagre matlogg».
 //
 // HENTE: appen åpner «Hent oppskrifter» eller «Hent matlogg».
 //   Snarveien kopierer teksten i fila og åpner appen igjen. Da

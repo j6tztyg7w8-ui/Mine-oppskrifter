@@ -144,7 +144,7 @@ function behandleTekst(tekst, fraFil) {
   if (tolket.feil) return tolket.feil;
   const data = tolket.data;
 
-  // Bare kjøkkenet (fra «Lagre kjøkken»)? Da endres bare kjøkkenet,
+  // Bare kjøkkenet (en gammel kjokken.json)? Da endres bare kjøkkenet,
   // og oppskriftene dine blir ikke rørt.
   if (data && !Array.isArray(data) && Array.isArray(data.kjokken) && !Array.isArray(data.oppskrifter)) {
     const kjokken = validerKjokken(data.kjokken);

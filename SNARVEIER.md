@@ -4,11 +4,10 @@ Appen har ingen server, så iCloud-lagringen går via Snarveier-appen på iPhone
 
 - `oppskrifter.json`: oppskrifter, kjøkken, grupper, bilder, Oda-liste og næringsvalg
 - `matlogg.json`: matloggen (personlig, ligger for seg selv)
-- `kjokken.json`: bare kjøkkenet (fra «Lagre i iCloud» på Hva har jeg?). Kjøkkenet er også med i `oppskrifter.json`.
 
 Appen starter snarveiene selv. Ingen delingsmeny.
 
-- **Lagre:** i ett og samme trykk kopierer appen JSON-en til utklippstavla og åpner `shortcuts://run-shortcut?name=<snarvei>&input=clipboard`. Tre snarveier: **Lagre oppskrifter**, **Lagre kjøkken**, **Lagre matlogg**.
+- **Lagre:** i ett og samme trykk kopierer appen JSON-en til utklippstavla og åpner `shortcuts://run-shortcut?name=<snarvei>&input=clipboard`. To snarveier: **Lagre oppskrifter** (brukes av «Lagre i iCloud» både på Annet og på Hva har jeg?) og **Lagre matlogg**.
 - **Hent:** appen åpner **Hent oppskrifter** eller **Hent matlogg**. De bruker ikke inndata.
 
 Snarveiene starter med **Hent utklipp**, så de virker både når appen starter dem og når du kjører dem rett fra Snarveier-appen.
@@ -26,16 +25,6 @@ Appen kopierer fila til utklippstavlen og starter snarveien.
    - slå **på** «Overskriv hvis filen finnes»
 4. **Åpne** `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`
 5. (Valgfritt) **Vis varslingen** «Oppskriftene er lagret i iCloud.»
-
-## Lagre kjøkken
-
-1. **Hent utklipp**
-2. **Angi navnet på Utklipp til** `kjokken.json`
-3. **Lagre Endret navn til** mappen din (av: «Spør hvor», på: «Overskriv»)
-4. **Åpne** `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`
-5. (Valgfritt) **Vis varslingen** «Kjøkkenet er lagret i iCloud.»
-
-Vil du hente kjøkkenet alene: velg `kjokken.json` med «Eller velg … i Filer» under Annet. Bare kjøkkenet endres, oppskriftene røres ikke.
 
 ## Hent oppskrifter
 
@@ -65,7 +54,7 @@ Som «Lagre oppskrifter», men med `matlogg.json`:
 
 ## Slik bruker du det
 
-- **Lagre:** «Lagre i iCloud» under Annet (oppskrifter), «Lagre i iCloud» øverst på Hva har jeg? (kjøkken) og «Lagre matlogg i iCloud» i Matloggen. Snarveien lagrer fila og sender deg tilbake til appen.
+- **Lagre:** «Lagre i iCloud» under Annet og øverst på Hva har jeg? (begge lagrer alt i `oppskrifter.json`), og «Lagre matlogg i iCloud» i Matloggen. Snarveien lagrer fila og sender deg tilbake til appen.
 - **Hent:** trykk «Hent fra iCloud» eller «Hent matlogg fra iCloud». Snarveien kopierer fila og sender deg tilbake. Trykk **Lim inn fila fra iCloud**, og **Lim inn** når iPhonen spør.
   - Oppskrifter: du får en forhåndsvisning før noe endres. Det som er nyest, vinner.
   - Matlogg: loggen i fila slås sammen med den på enheten. Ingenting slettes, og det som finnes begge steder, telles én gang.
@@ -78,7 +67,7 @@ Godt å vite:
 
 ## Uten snarvei: velg fila selv
 
-Under «Hent fra iCloud» og «Hent matlogg fra iCloud» står det «Eller velg … i Filer». Da velger du fila selv. Det fungerer også med `kjokken.json`.
+Under «Hent fra iCloud» og «Hent matlogg fra iCloud» står det «Eller velg … i Filer». Da velger du fila selv. (En gammel `kjokken.json` virker også: da endres bare kjøkkenet.)
 
 ## Hvorfor utklippstavlen og webapp://?
 
