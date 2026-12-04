@@ -190,7 +190,7 @@ skap: sorte bønner, hakkede tomater, ris
 - Gjort: `verktoy/hent-matvarer.mjs` lager `data/matvarer.json` (ca. 320 kB, 60 kB komprimert) med navn, kcal, protein, karbohydrater, fiber, fett og vekten av dl, ss, stk osv. Den lastes først når en oppskrift vises.
 - Gjort: `data/egne-varer.json` har «kallenavn» (rødløk → «Løk, gul», kyllingkraft → «Kjøttbuljong»), vekter (1 laksefilet = 125 g, 1 boks bønner = 240 g avrent) og plass til egne varer.
 - Gjort: Appen finner matvaren selv. Mangler en vekt, brukes et anslag (boks 400 g, fedd 5 g …), merket med *. Oppskriften vises med et kort «Næring per porsjon», og «Slik er det regnet ut» (`#naering/<id>`) lar deg bytte matvare, rette vekten eller ta en ingrediens ut. Rettingene gjelder alle oppskrifter og lagres i fila i iCloud.
-- Ikke gjort ennå: GitHub-jobben som henter tabellen hvert halvår. Fram til den finnes, kjøres skriptet for hånd.
+- Oppdatering: Ingen GitHub-jobb (valgt bort). Knappen «Oppdater tabellen» nederst på «Slik er det regnet ut» henter Matvaretabellen rett fra matvaretabellen.no (ca. 1 MB, de tillater det med CORS), krymper den og lagrer den i localStorage (`matvaretabell`, ca. 300 kB). Den nyeste av den og `data/matvarer.json` brukes. Fila i repoet oppdateres for hånd med `node verktoy/hent-matvarer.mjs`.
 
 ### Fase 9: Matlogg
 - Logg oppskrifter (per porsjon) og varer (gram eller lagret enhet, for eksempel «1 beger skyr = 160 g»).
