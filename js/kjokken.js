@@ -97,8 +97,7 @@ function ryddRegler(regler) {
 
 // Tar standardlista inn i din liste, hvis det ikke er gjort før.
 // Dine egne grupper står først. Standardgrupper du skjulte i fase 4
-// blir ikke med. Har en standardgruppe en vare som også er i en av
-// dine grupper, slås de to gruppene sammen til én.
+// blir ikke med (se leggTilStandardgruppe for resten).
 function samleRegler(regler) {
   regler = ryddRegler(regler);
   if (regler.samlet) {
@@ -113,38 +112,47 @@ function samleRegler(regler) {
   let grupper = regler.grupper;
   standardRegler.grupper.forEach(function (gruppe) {
     if (regler.skjulte.includes(gruppe.join('|'))) return;
-    grupper = leggTilGruppe(grupper, gruppe, false).grupper;
+    grupper = leggTilStandardgruppe(grupper, gruppe);
   });
   return { grupper: grupper, basisvarer: basis, samlet: true };
 }
 
-// Legger en ny gruppe inn i lista. Finnes noen av varene allerede i
-// andre grupper, slås alt sammen til én gruppe, så samme vare aldri
-// står i to grupper. foerst = true legger en helt ny gruppe øverst.
-// Svaret er { grupper, sammenslatt } der sammenslatt er antall
-// gamle grupper den nye ble slått sammen med.
+// En vare kan stå i flere grupper. Da kan gresk yoghurt være i én
+// gruppe med mascarpone og i en annen med vanlig yoghurt, uten at
+// mascarpone og vanlig yoghurt blir regnet som like.
+
+// Har en av gruppene alle varene i «ny» allerede? Svaret er gruppen.
+function gruppeSomDekker(grupper, ny) {
+  return grupper.find(function (g) {
+    return ny.every(function (vare) { return g.includes(vare); });
+  });
+}
+
+// Legger en gruppe du lager selv inn i lista. Den slås ikke sammen
+// med andre grupper. Svaret er { grupper, finnes }, der finnes er en
+// gammel gruppe som allerede har alle varene (da endres ingenting).
+// foerst = true legger den nye gruppen øverst.
 function leggTilGruppe(grupper, ny, foerst) {
-  const overlapp = [];
-  grupper.forEach(function (g, nr) {
-    if (g.some(function (vare) { return ny.includes(vare); })) overlapp.push(nr);
+  const finnes = gruppeSomDekker(grupper, ny);
+  if (finnes) return { grupper: grupper, finnes: finnes };
+  return { grupper: foerst ? [ny].concat(grupper) : grupper.concat([ny]), finnes: null };
+}
+
+// Legger en gruppe fra standardlista inn i lista:
+// - har en gruppe alle varene allerede: ingenting skjer
+// - deler den varer med nøyaktig én gruppe: varene som mangler,
+//   legges til i den gruppen (slik det alltid har vært)
+// - ellers blir den en egen gruppe nederst
+function leggTilStandardgruppe(grupper, ny) {
+  if (gruppeSomDekker(grupper, ny)) return grupper;
+  const overlapp = grupper.filter(function (g) {
+    return g.some(function (vare) { return ny.includes(vare); });
   });
-
-  if (overlapp.length === 0) {
-    return { grupper: foerst ? [ny].concat(grupper) : grupper.concat([ny]), sammenslatt: 0 };
-  }
-
-  // Slå sammen: varene fra de gamle gruppene først, så de nye
-  const samlet = [];
-  overlapp.forEach(function (nr) { grupper[nr].forEach(function (v) { if (!samlet.includes(v)) samlet.push(v); }); });
-  ny.forEach(function (v) { if (!samlet.includes(v)) samlet.push(v); });
-
-  // Den sammenslåtte gruppen tar plassen til den første gamle gruppen
-  const resultat = [];
-  grupper.forEach(function (g, nr) {
-    if (nr === overlapp[0]) resultat.push(samlet);
-    else if (!overlapp.includes(nr)) resultat.push(g);
+  if (overlapp.length !== 1) return grupper.concat([ny]);
+  return grupper.map(function (g) {
+    if (g !== overlapp[0]) return g;
+    return g.concat(ny.filter(function (vare) { return !g.includes(vare); }));
   });
-  return { grupper: resultat, sammenslatt: overlapp.length };
 }
 
 // Setter reglene som brukes i matchingen.
@@ -228,16 +236,19 @@ function harVare(kjokken, navn) {
   return kjokken.some(function (vare) { return likNavn(vare.navn, navn); });
 }
 
-// Har jeg noe som kan erstatte varen? Finner gruppen varen hører til,
-// og ser om noe annet i den samme gruppen ligger i kjøkkenet.
+// Har jeg noe som kan erstatte varen? Ser i alle gruppene varen står
+// i, og finner noe annet fra de samme gruppene i kjøkkenet.
 // Svaret er navnet på erstatningen, eller null.
 function finnErstatning(kjokken, navn) {
-  const gruppe = ingrediensregler.grupper.find(function (g) {
+  const grupper = ingrediensregler.grupper.filter(function (g) {
     return g.some(function (x) { return likNavn(x, navn); });
   });
-  if (!gruppe) return null;
+  if (grupper.length === 0) return null;
   const funnet = kjokken.find(function (vare) {
-    return gruppe.some(function (x) { return likNavn(x, vare.navn); });
+    if (likNavn(vare.navn, navn)) return false; // varen selv er ingen erstatning
+    return grupper.some(function (g) {
+      return g.some(function (x) { return likNavn(x, vare.navn); });
+    });
   });
   return funnet ? funnet.navn : null;
 }

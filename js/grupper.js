@@ -87,11 +87,6 @@ function visGrupperMelding(tekst, medAngre) {
   }, 6000);
 }
 
-// Hvilken gruppe ligger en vare i? Svaret er gruppen, eller undefined.
-function finnGruppe(grupper, navn) {
-  return grupper.find(function (g) { return g.includes(navn); });
-}
-
 // Lager en kopi, så vi kan endre uten å røre originalen (til Angre)
 function kopi(regler) {
   return JSON.parse(JSON.stringify(regler));
@@ -115,12 +110,14 @@ grupperEl.skjemaGruppe.addEventListener('submit', function (event) {
   const foer = hentMineRegler();
   const nye = kopi(foer);
   const svar = leggTilGruppe(nye.grupper, varer, true); // kjokken.js
+  if (svar.finnes) {
+    visGrupperMelding('Du har allerede en gruppe med alle disse: «' + svar.finnes.join(', ') + '».');
+    return;
+  }
   nye.grupper = svar.grupper;
   grupperEl.nyGruppe.value = '';
   lagreGrupper(nye, foer);
-  visGrupperMelding(svar.sammenslatt
-    ? 'Slått sammen med en gruppe du hadde fra før.'
-    : 'Ny gruppe lagt til øverst.', true);
+  visGrupperMelding('Ny gruppe lagt til øverst.', true);
 });
 
 // ----------------------------------------------------------
@@ -155,9 +152,8 @@ grupperEl.side.addEventListener('submit', function (event) {
   if (!navn) { visGrupper(); return; }
 
   const foer = hentMineRegler();
-  const annen = finnGruppe(foer.grupper, navn);
-  if (annen) {
-    visGrupperMelding(navn + ' er allerede i gruppen «' + annen.join(', ') + '».');
+  if (foer.grupper[nr].includes(navn)) {
+    visGrupperMelding(navn + ' er allerede i denne gruppen.');
     return;
   }
   const nye = kopi(foer);
@@ -241,7 +237,7 @@ grupperEl.knappStandard.addEventListener('click', function () {
   const foer = hentMineRegler();
   const nye = kopi(foer);
   standardRegler.grupper.forEach(function (gruppe) {
-    nye.grupper = leggTilGruppe(nye.grupper, gruppe, false).grupper;
+    nye.grupper = leggTilStandardgruppe(nye.grupper, gruppe); // kjokken.js
   });
   standardRegler.basisvarer.forEach(function (b) {
     if (!nye.basisvarer.includes(b)) nye.basisvarer.push(b);
