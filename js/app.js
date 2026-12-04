@@ -219,7 +219,12 @@ function visOppskrift() {
           <div><dt>Oppskriften er til</dt><dd>${o.porsjoner} porsjoner</dd></div>
         </dl>
       </details>
-    </div>`;
+    </div>
+
+    <!-- Vises når noe fra denne oppskriften ligger i Oda-lista -->
+    <a href="#til-oda" id="oda-rad" class="oda-rad" hidden>
+      <span id="oda-rad-tekst"></span><span>Se lista</span>
+    </a>`;
 
   visIngredienser();
   visFane();
@@ -234,16 +239,31 @@ function visIngredienser() {
 
   const kjokken = hentKjokken(); // kjokken.js
 
-  document.getElementById('ingrediensliste').innerHTML = o.ingredienser.map(function (ingrediens) {
+  document.getElementById('ingrediensliste').innerHTML = o.ingredienser.map(function (ingrediens, nr) {
     const mengde = regnOmMengde(ingrediens, o.porsjoner, tilstand.porsjoner);
     // «Har» vises på det du har i kjøkkenet (ikke på basisvarer som salt)
-    const har = !erBasisvare(ingrediens.navn) && harVare(kjokken, ingrediens.navn);
+    const basis = erBasisvare(ingrediens.navn);
+    const har = !basis && harVare(kjokken, ingrediens.navn);
+    // Det du mangler får en «+ Oda»-knapp. Trykk igjen for å ta den ut.
+    let merke = '';
+    if (har) {
+      merke = '<span class="har">Har</span>';
+    } else if (!basis) {
+      const iLista = erIOda(o.id, ingrediens.navn); // oda.js
+      merke = `<button type="button" class="oda-knapp" data-handling="oda" data-nr="${nr}" aria-pressed="${iLista}"
+                 aria-label="${iLista ? 'Ta ' + trygg(ingrediens.navn) + ' ut av Oda-lista' : 'Legg ' + trygg(ingrediens.navn) + ' i Oda-lista'}">${iLista ? '✓ Oda' : '+ Oda'}</button>`;
+    }
     return `<li>
         <span class="ingrediensnavn">${trygg(ingrediens.navn)}</span>
         <span class="mengde">${trygg(mengde)}</span>
-        ${har ? '<span class="har">Har</span>' : ''}
+        ${merke}
       </li>`;
   }).join('');
+
+  // Raden nederst: hvor mange varer fra denne oppskriften er i lista?
+  const antall = hentOda().filter(function (v) { return v.oppskriftId === o.id; }).length;
+  document.getElementById('oda-rad').hidden = antall === 0;
+  document.getElementById('oda-rad-tekst').textContent = antall + (antall === 1 ? ' vare' : ' varer') + ' i Oda-lista';
 }
 
 // Markerer valgt fane. CSS-en bruker data-fane på kolonnen
@@ -434,6 +454,9 @@ function visSideFraAdresse() {
   if (side === 'grupper') {
     visGrupper(); // grupper.js
   }
+  if (side === 'til-oda') {
+    visOda(); // oda.js
+  }
 
   // Husk siste side som ikke er en oppskrift, så tilbake-pila på en
   // oppskrift tar deg dit du kom fra (lista eller «Hva har jeg?»).
@@ -516,15 +539,26 @@ el.oppskrift.addEventListener('click', function (event) {
   if (!knapp) return;
 
   switch (knapp.dataset.handling) {
+    case 'oda': {
+      // Legger i eller tar ut av Oda-lista, med mengden for porsjonene du har valgt
+      const o = tilstand.valgt;
+      const ing = o.ingredienser[Number(knapp.dataset.nr)];
+      if (erIOda(o.id, ing.navn)) fjernFraOda(o.id, ing.navn);
+      else leggIOda(o, ing, tilstand.porsjoner);
+      visIngredienser();
+      break;
+    }
     case 'vis-bilde':
       visHeleBildet(bildeFor(tilstand.valgt).data);
       break;
     case 'faerre':
       tilstand.porsjoner = Math.max(1, tilstand.porsjoner - 1);
+      oppdaterOdaPorsjoner(tilstand.valgt, tilstand.porsjoner); // oda.js
       visIngredienser();
       break;
     case 'flere':
       tilstand.porsjoner = Math.min(50, tilstand.porsjoner + 1);
+      oppdaterOdaPorsjoner(tilstand.valgt, tilstand.porsjoner);
       visIngredienser();
       break;
     case 'fane':

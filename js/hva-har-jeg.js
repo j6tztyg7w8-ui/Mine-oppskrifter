@@ -164,12 +164,19 @@ function visForslag() {
     return;
   }
 
-  // Hvert forslag er en lenke til oppskriften.
+  // Hvert forslag er et kort med en lenke til oppskriften, og en knapp
+  // som legger det som mangler i Oda-lista.
   // Bredden på den grønne stolpen settes direkte i style.
   kjEl.forslag.innerHTML = forslag.map(function (f) {
     const mangler = f.mangler.length ? 'Mangler: ' + f.mangler.join(', ') : 'Du har alt';
+    const alleILista = f.mangler.every(function (navn) { return erIOda(f.oppskrift.id, navn); }); // oda.js
+    const odaKnapp = f.mangler.length === 0 ? '' : `
+        <button type="button" class="oda-knapp bred" data-handling="manglende-i-oda" data-id="${trygg(f.oppskrift.id)}" aria-pressed="${alleILista}">
+          ${alleILista ? '✓ Det som mangler er i Oda-lista' : '+ Legg manglende i Oda-lista'}
+        </button>`;
     return `
-      <a class="forslagskort" href="#oppskrift/${encodeURIComponent(f.oppskrift.id)}">
+      <div class="forslagskort">
+      <a class="forslag-lenke" href="#oppskrift/${encodeURIComponent(f.oppskrift.id)}">
         <span class="forslag-topp">
           <span class="forslag-tittel">${trygg(f.oppskrift.tittel)}</span>
           <span class="prosent">${f.prosent} %</span>
@@ -177,6 +184,21 @@ function visForslag() {
         <span class="stolpe" aria-hidden="true"><span style="width:${f.prosent}%"></span></span>
         <span class="forslag-info">${f.har} av ${f.antall} · ${trygg(mangler)}</span>
         ${f.kanFunke.length ? `<span class="kan-funke">Kan funke: ${trygg(f.kanFunke.join(', '))}</span>` : ''}
-      </a>`;
+      </a>
+      ${odaKnapp}
+      </div>`;
   }).join('');
 }
+
+// «Legg manglende i Oda-lista»
+kjEl.forslag.addEventListener('click', function (event) {
+  const knapp = event.target.closest('[data-handling="manglende-i-oda"]');
+  if (!knapp) return;
+  const oppskrift = tilstand.oppskrifter.find(function (o) { return o.id === knapp.dataset.id; });
+  const forslag = beregnForslag([oppskrift], hentKjokken())[0];
+  const nye = leggManglendeIOda(oppskrift, forslag.mangler); // oda.js
+  visForslag();
+  visKjokkenMelding(nye
+    ? nye + (nye === 1 ? ' vare' : ' varer') + ' lagt i Oda-lista. <a href="#til-oda" class="angre-knapp">Se lista</a>'
+    : 'Det som mangler er allerede i Oda-lista.');
+});
