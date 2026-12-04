@@ -1,0 +1,20 @@
+{
+  "grupper": [
+    ["sorte bønner", "kidneybønner", "hvite bønner", "borlottibønner"],
+    ["kyllingfilet", "kyllinglår", "kyllingbryst"],
+    ["kjøttdeig", "karbonadedeig", "storfedeig"],
+    ["løk", "gul løk", "rødløk", "sjalottløk"],
+    ["laks", "laksefileter", "ørret"],
+    ["rømme", "lettrømme", "crème fraîche", "kesam"],
+    ["matfløte", "kremfløte", "matlagingsfløte"],
+    ["pasta", "spaghetti", "penne", "fusilli", "tagliatelle"],
+    ["ris", "jasminris", "basmatiris"],
+    ["hakkede tomater", "knuste tomater", "passata"],
+    ["grønnsakskraft", "hønsekraft", "kjøttkraft", "buljong"],
+    ["lime", "sitron"],
+    ["parmesan", "grana padano", "revet ost"],
+    ["røde linser", "grønne linser"],
+    ["tortillalefser", "tacolefser", "wraps"]
+  ],
+  "basisvarer": ["salt", "pepper", "olje", "vann"]
+}
