@@ -1,5 +1,9 @@
 /* ==========================================================
    stil.css – utseendet til hele appen
+   ----------------------------------------------------------
+   Fila er skrevet «telefon først»: reglene øverst gjelder alle
+   skjermer. Nederst ligger @media-blokker som justerer for iPad
+   (768 px og bredere) og liggende iPad (1100 px og bredere).
    ========================================================== */
 
 /* Fargene og skriftene fra designet, samlet på ett sted.
@@ -11,19 +15,38 @@
   --tekst: #1C1F1A;
   --dempet: #5B6157;       /* mindre viktig tekst */
   --linje: #E4E6E0;
+  --linje-lys: #EDEFEA;    /* skillelinjer i lister */
+  --kant: #D5D9D0;         /* kant rundt knapper */
   --gronn: #2F6B3F;        /* hovedfargen */
+  --mork-gronn: #1F4D2C;
   --lysgronn: #E3EFE5;
-  --oransje: #8A3E06;      /* «Kan funke» */
+  --oransje: #8A3E06;      /* «Kan funke» (fase 3) */
   --lysoransje: #FCEBDD;
 
   --skrift-overskrift: 'Bricolage Grotesque', system-ui, sans-serif;
   --skrift-tekst: 'DM Sans', system-ui, sans-serif;
+
+  /* Plassen iPhone trenger rundt hakket og hjem-streken.
+     env() gir 0 på skjermer uten slike. */
+  --trygg-topp: env(safe-area-inset-top, 0px);
+  --trygg-bunn: env(safe-area-inset-bottom, 0px);
+
+  /* Høyden på fanelinja nederst på telefon */
+  --meny-hoyde: 64px;
 }
+
+/* ---------- Grunnregler ---------- */
 
 /* box-sizing: border-box gjør at padding regnes med i bredden.
    Det gjør det mye enklere å regne på størrelser. */
 *, *::before, *::after {
   box-sizing: border-box;
+}
+
+/* Elementer med hidden-attributtet skal alltid være skjult,
+   selv om en annen regel sier display:flex. */
+[hidden] {
+  display: none !important;
 }
 
 body {
@@ -35,6 +58,8 @@ body {
   line-height: 1.5;
   /* Hindrer at iPhone gjør teksten større når du snur telefonen */
   -webkit-text-size-adjust: 100%;
+  /* Fjerner den grå blinken iPhone viser når du trykker på lenker */
+  -webkit-tap-highlight-color: transparent;
 }
 
 h1, h2, h3 {
@@ -48,30 +73,847 @@ h1 {
   font-size: 32px;
 }
 
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Tydelig ramme rundt det som har fokus når du bruker tastatur
+   (for eksempel tastatur koblet til iPad). */
+:focus-visible {
+  outline: 3px solid var(--gronn);
+  outline-offset: 2px;
+}
+
+/* Alle ikonene våre er streker, ikke fylte flater. */
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
 .dempet {
   color: var(--dempet);
 }
 
-/* Innholdet på en side.
-   env(safe-area-inset-…) er plassen iPhone trenger rundt hakket
-   og hjem-streken nederst. max() velger den største av to verdier,
-   så vi får minst 20 px luft, men mer der telefonen trenger det. */
-.side {
-  padding-top: max(56px, env(safe-area-inset-top));
-  padding-left: max(20px, env(safe-area-inset-left));
-  padding-right: max(20px, env(safe-area-inset-right));
-  padding-bottom: max(20px, env(safe-area-inset-bottom));
+/* ==========================================================
+   MENYEN – fanelinje nederst på telefon
+   ========================================================== */
+.meny {
+  position: fixed;          /* ligger fast nederst selv når du ruller */
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;              /* over innholdet */
+  display: flex;
+  justify-content: space-around;
+  background: var(--bakgrunn);
+  border-top: 1px solid var(--linje);
+  padding: 6px 8px calc(6px + var(--trygg-bunn));
 }
 
-.side p {
-  margin: 8px 0 0;
+.meny-tittel {
+  display: none; /* vises bare på iPad */
 }
 
-/* iPad: 768 px og bredere. Litt mer luft og større overskrift. */
+.meny a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 72px;
+  min-height: 52px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dempet);
+}
+
+.meny a svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* aria-current="page" settes av app.js på siden du er på */
+.meny a[aria-current="page"] {
+  color: var(--gronn);
+  font-weight: 700;
+}
+
+/* Plass nederst så innholdet ikke havner bak fanelinja */
+.innhold {
+  padding-bottom: calc(var(--meny-hoyde) + var(--trygg-bunn));
+}
+
+/* Når en oppskrift er åpen på telefon: skjul fanelinja */
+.viser-oppskrift .meny {
+  display: none;
+}
+
+.viser-oppskrift .innhold {
+  padding-bottom: 0;
+}
+
+/* ==========================================================
+   ENKLE SIDER (Hva har jeg?, Til Oda, Annet)
+   ========================================================== */
+.enkel-side {
+  padding: calc(56px + var(--trygg-topp) / 2) 20px 24px;
+}
+
+.enkel-side p {
+  margin-top: 8px;
+}
+
+/* ==========================================================
+   OPPSKRIFTSLISTA
+   ========================================================== */
+.liste-kolonne {
+  padding: max(56px, calc(var(--trygg-topp) + 16px)) 20px 16px;
+}
+
+/* På telefon vises enten lista eller oppskriften */
+.viser-oppskrift .liste-kolonne {
+  display: none;
+}
+
+.oppskrift-kolonne {
+  display: none;
+}
+
+.viser-oppskrift .oppskrift-kolonne {
+  display: block;
+}
+
+.sokefelt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  margin-top: 14px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: var(--flate);
+  color: var(--dempet);
+}
+
+.sokefelt svg {
+  width: 20px;
+  height: 20px;
+}
+
+.sokefelt input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 16px; /* minst 16 px, ellers zoomer iPhone inn */
+  color: var(--tekst);
+}
+
+/* Filterknappene ruller sidelengs på telefon.
+   Negativ margin lar dem gå helt ut til kanten av skjermen. */
+.filtre {
+  display: flex;
+  gap: 8px;
+  margin: 14px -20px 0;
+  padding: 0 20px 2px;
+  overflow-x: auto;
+  scrollbar-width: none; /* skjul rullefeltet */
+}
+
+.filtre::-webkit-scrollbar {
+  display: none;
+}
+
+.filterknapp {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--kant);
+  border-radius: 999px;
+  background: var(--bakgrunn);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.filterknapp[aria-pressed="true"] {
+  background: var(--gronn);
+  border-color: var(--gronn);
+  color: #FFFFFF;
+}
+
+.oppskriftsliste {
+  list-style: none;
+  margin: 10px -8px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.listerad {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px;
+  border-radius: 14px;
+}
+
+/* Valgt oppskrift (vises på iPad) */
+.listerad[aria-current="true"] {
+  background: var(--lysgronn);
+}
+
+.miniatyr {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--lysgronn);
+  color: var(--gronn);
+}
+
+.miniatyr svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.8;
+}
+
+.listetekst {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.listetittel {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.listemeta {
+  font-size: 13px;
+  color: var(--dempet);
+}
+
+.tom-melding {
+  padding: 24px 0;
+}
+
+/* ==========================================================
+   OPPSKRIFTEN
+   ========================================================== */
+
+/* Den grønne flaten øverst (bildeplass) */
+.oppskrift-bilde {
+  position: relative;
+  height: calc(170px + var(--trygg-topp));
+  padding-top: var(--trygg-topp);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--lysgronn);
+  color: var(--gronn);
+}
+
+.oppskrift-bilde > svg {
+  width: 44px;
+  height: 44px;
+  stroke-width: 1.6;
+}
+
+.tilbake {
+  position: absolute;
+  top: calc(var(--trygg-topp) + 12px);
+  left: 16px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--bakgrunn);
+  color: var(--tekst);
+}
+
+.tilbake svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.2;
+}
+
+.oppskrift-innhold {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 18px 20px calc(32px + var(--trygg-bunn));
+}
+
+.oppskrift-topp {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.oppskrift-overskrift {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.oppskrift-overskrift h2 {
+  font-size: 26px;
+}
+
+.oppskrift-overskrift p {
+  font-size: 14px;
+}
+
+.oppskrift-verktoy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* «Hold skjermen våken» med bryter */
+.vaken-knapp {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 1px solid var(--kant);
+  border-radius: 14px;
+  background: var(--bakgrunn);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.vaken-knapp svg {
+  width: 22px;
+  height: 22px;
+}
+
+.vaken-tekst {
+  flex: 1;
+}
+
+.vaken-knapp[aria-pressed="true"] {
+  background: var(--gronn);
+  border-color: var(--gronn);
+  color: #FFFFFF;
+}
+
+.vaken-knapp:disabled {
+  cursor: default;
+  color: var(--dempet);
+}
+
+/* Støtter ikke enheten skjermlås, gir ikke bryteren mening */
+.vaken-knapp:disabled .bryter {
+  display: none;
+}
+
+/* Bryteren: en avlang «skinne» med en rund knott */
+.bryter {
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  display: flex;
+  border-radius: 999px;
+  background: #C9CEC4;
+}
+
+.bryter span {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  transition: transform 0.15s;
+}
+
+.vaken-knapp[aria-pressed="true"] .bryter {
+  background: #FFFFFF;
+}
+
+.vaken-knapp[aria-pressed="true"] .bryter span {
+  background: var(--gronn);
+  transform: translateX(18px); /* flytter knotten til høyre */
+}
+
+/* Porsjonsvelgeren */
+.porsjoner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.porsjoner-etikett {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.porsjonsvelger {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.porsjonsvelger button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--kant);
+  border-radius: 999px;
+  background: var(--bakgrunn);
+  font-size: 22px;
+  line-height: 1;
+}
+
+#porsjonstall {
+  min-width: 64px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+/* Fanene Ingredienser / Fremgangsmåte (bare telefon) */
+.faner {
+  display: flex;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--flate);
+}
+
+.faner button {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dempet);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.faner button[aria-pressed="true"] {
+  background: var(--bakgrunn);
+  color: var(--tekst);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+/* På telefon vises bare delen som hører til valgt fane.
+   app.js setter data-fane på kolonnen. */
+.oppskrift-kolonne[data-fane="ingredienser"] .del-steg,
+.oppskrift-kolonne[data-fane="steg"] .del-ingredienser {
+  display: none;
+}
+
+/* Overskriftene over delene trengs bare når fanene er borte (iPad) */
+.del h3 {
+  display: none;
+  font-family: var(--skrift-tekst);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--dempet);
+  margin-bottom: 8px;
+}
+
+.ingrediensliste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ingrediensliste li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--linje-lys);
+}
+
+/* Stor forbokstav i ingrediensnavnet, uten å endre dataene */
+.ingrediensnavn {
+  flex: 1;
+}
+
+.ingrediensnavn::first-letter {
+  text-transform: uppercase;
+}
+
+.mengde {
+  color: var(--dempet);
+  white-space: nowrap; /* «2 boks» skal ikke deles på to linjer */
+}
+
+.stegliste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.stegliste li {
+  display: flex;
+  gap: 14px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.stegnummer {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--gronn);
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* «Om oppskriften» – kan åpnes og lukkes */
+.om-oppskriften {
+  border-top: 1px solid var(--linje-lys);
+  padding-top: 4px;
+  font-size: 14px;
+  color: var(--dempet);
+}
+
+.om-oppskriften summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.om-oppskriften dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.om-oppskriften dl div {
+  display: flex;
+  gap: 6px;
+}
+
+.om-oppskriften dt::after {
+  content: ':';
+}
+
+.om-oppskriften dd {
+  margin: 0;
+}
+
+/* Vises på iPad når ingen oppskrift er valgt */
+.ingen-valgt {
+  height: 100%;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+/* ==========================================================
+   iPAD: 768 px og bredere
+   Sidemeny til venstre, lista i midten, oppskriften til høyre.
+   Hver kolonne ruller for seg.
+   ========================================================== */
 @media (min-width: 768px) {
-  .side {
-    padding-top: max(40px, env(safe-area-inset-top));
-    padding-left: 32px;
-    padding-right: 32px;
+
+  .app {
+    display: flex;
+    height: 100vh;
+    height: 100dvh; /* dvh tar hensyn til Safari-verktøylinjer, der det støttes */
+  }
+
+  /* Smal sidemeny med ikon over tekst (iPad stående) */
+  .meny,
+  .viser-oppskrift .meny {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    width: 92px;
+    flex-shrink: 0;
+    padding: calc(var(--trygg-topp) + 32px) 6px 24px;
+    border-top: 0;
+    border-right: 1px solid var(--linje);
+    background: var(--flate);
+  }
+
+  .meny a {
+    min-width: 0;
+    padding: 8px 4px;
+    border-radius: 12px;
+    text-align: center;
+    color: var(--tekst);
+  }
+
+  .meny a[aria-current="page"] {
+    background: var(--lysgronn);
+    color: var(--mork-gronn);
+  }
+
+  .innhold,
+  .viser-oppskrift .innhold {
+    flex: 1;
+    min-width: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+
+  .side-oppskrifter {
+    display: flex;
+    height: 100%;
+  }
+
+  .enkel-side {
+    height: 100%;
+    overflow-y: auto;
+    padding: calc(var(--trygg-topp) + 40px) 32px 32px;
+  }
+
+  /* Begge kolonnene vises alltid */
+  .liste-kolonne,
+  .viser-oppskrift .liste-kolonne {
+    display: block;
+    width: 300px;
+    flex-shrink: 0;
+    overflow-y: auto;
+    padding: calc(var(--trygg-topp) + 40px) 18px 24px;
+    border-right: 1px solid var(--linje);
+  }
+
+  .liste-kolonne h1 {
+    font-size: 28px;
+  }
+
+  .oppskrift-kolonne,
+  .viser-oppskrift .oppskrift-kolonne {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+  }
+
+  /* Filterknappene brytes over flere linjer i stedet for å rulle */
+  .filtre {
+    flex-wrap: wrap;
+    margin: 12px 0 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .filterknapp {
+    font-size: 13px;
+    padding: 0 12px;
+  }
+
+  .oppskriftsliste {
+    margin: 10px -8px 0;
+    gap: 2px;
+  }
+
+  .miniatyr {
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+  }
+
+  .miniatyr.stor {
+    width: 96px;
+    height: 96px;
+    border-radius: 20px;
+  }
+
+  .listetittel {
+    font-size: 15px;
+  }
+
+  /* Oppskriften */
+  .tilbake {
+    display: none; /* lista er jo synlig ved siden av */
+  }
+
+  .oppskrift-bilde {
+    height: calc(150px + var(--trygg-topp));
+  }
+
+  .oppskrift-innhold {
+    padding: 22px 28px 32px;
+    gap: 22px;
+  }
+
+  .oppskrift-overskrift h2 {
+    font-size: 30px;
+  }
+
+  .oppskrift-overskrift p {
+    font-size: 15px;
+  }
+
+  .oppskrift-verktoy {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .vaken-knapp {
+    width: auto;
+    min-height: 48px;
+    border-radius: 999px;
+    font-size: 15px;
+  }
+
+  .bryter {
+    display: none;
+  }
+
+  .porsjoner-etikett {
+    /* Skjult for øyet, men skjermlesere leser den fortsatt */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .porsjonsvelger {
+    gap: 4px;
+    padding: 2px;
+    border: 1px solid var(--kant);
+    border-radius: 999px;
+  }
+
+  .porsjonsvelger button {
+    border: 0;
+    background: var(--flate);
+    font-size: 20px;
+  }
+
+  #porsjonstall {
+    font-size: 15px;
+  }
+
+  /* Ingen faner på iPad: begge delene vises, med overskrift */
+  .faner {
+    display: none;
+  }
+
+  .oppskrift-kolonne[data-fane] .del-steg,
+  .oppskrift-kolonne[data-fane] .del-ingredienser {
+    display: block;
+  }
+
+  .del h3 {
+    display: block;
+  }
+
+  .oppskrift-deler {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .stegliste li {
+    font-size: 17px;
+    line-height: 1.55;
+  }
+
+  .stegnummer {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* ==========================================================
+   LIGGENDE iPAD: 1100 px og bredere
+   Bred sidemeny med tekst ved siden av ikonet, og ingredienser
+   og fremgangsmåte side om side.
+   ========================================================== */
+@media (min-width: 1100px) {
+
+  .meny,
+  .viser-oppskrift .meny {
+    width: 220px;
+    gap: 4px;
+    padding: calc(var(--trygg-topp) + 40px) 14px 24px;
+  }
+
+  .meny-tittel {
+    display: block;
+    padding: 0 10px 18px;
+    font-family: var(--skrift-overskrift);
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .meny a {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 46px;
+    padding: 0 12px;
+    font-size: 16px;
+    text-align: left;
+  }
+
+  .meny a svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .liste-kolonne,
+  .viser-oppskrift .liste-kolonne {
+    width: 340px;
+  }
+
+  .oppskrift-innhold {
+    padding: 22px 32px 32px;
+  }
+
+  /* To like brede kolonner: ingredienser til venstre, steg til høyre.
+     minmax(0, 1fr) hindrer at lang tekst gjør én kolonne bredere. */
+  .oppskrift-deler {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+    align-items: start;
   }
 }

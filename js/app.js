@@ -1,15 +1,419 @@
 // ==========================================================
-// app.js – logikken i appen
+// app.js – det du ser og trykker på
 // ==========================================================
-// I fase 0 gjør denne fila nesten ingenting. Den er her så
-// strukturen er på plass, og fra fase 1 fyller vi den med
-// kode som viser oppskriftene.
+// Denne fila tegner lista og oppskriften, bytter side når du
+// trykker i menyen, og holder skjermen våken.
+// Funksjonene for data (hentOppskrifter, finnTreff osv.) ligger
+// i oppskrifter.js.
 
-// 'use strict' ber nettleseren være strengere og si fra om vanlige feil,
-// for eksempel hvis vi bruker en variabel vi har glemt å lage.
 'use strict';
 
-// Skriver en melding i nettleserens konsoll. Nyttig for å sjekke at
-// fila faktisk blir lastet. (Konsollen ser du i Safari på Mac via
-// Utvikle-menyen når iPhonen er koblet til.)
-console.log('Oppskriftsbok er lastet.');
+// ----------------------------------------------------------
+// TILSTAND
+// Alt appen må huske mens den er åpen, samlet i ett objekt.
+// Når noe endres, oppdaterer vi tilstanden og tegner på nytt.
+// ----------------------------------------------------------
+const tilstand = {
+  oppskrifter: [],      // alle oppskriftene
+  sok: '',              // teksten i søkefeltet
+  tagg: 'Alle',         // valgt filterknapp
+  valgt: null,          // oppskriften som er åpen (eller null)
+  porsjoner: 0,         // valgt antall porsjoner for den åpne oppskriften
+  fane: 'ingredienser', // telefon: «ingredienser» eller «steg»
+  vaken: false,         // skal skjermen holdes våken?
+  listeRulling: 0       // telefon: hvor langt ned i lista du var
+};
+
+// Snarveier til elementer i index.html vi bruker ofte.
+// getElementById finner elementet med den id-en.
+const el = {
+  sok: document.getElementById('sok'),
+  filtre: document.getElementById('filtre'),
+  liste: document.getElementById('oppskriftsliste'),
+  ingenTreff: document.getElementById('ingen-treff'),
+  oppskrift: document.getElementById('oppskrift')
+};
+
+// Er skjermen så bred at vi bruker iPad-oppsettet?
+// Samme grense som i CSS-en (768 px).
+const iPadBredde = window.matchMedia('(min-width: 768px)');
+
+// ----------------------------------------------------------
+// HJELPEFUNKSJON: trygg tekst
+// Vi lager HTML av tekst fra oppskriftene. Hvis en tittel
+// inneholder tegn som < eller &, kunne nettleseren tro det var
+// HTML-kode. trygg() gjør slike tegn om til ufarlige koder.
+// Dette blir viktig når du importerer oppskrifter i fase 2.
+// ----------------------------------------------------------
+function trygg(tekst) {
+  return String(tekst ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// Ikonet med kniv og gaffel, brukt som bilde i lista og på oppskriften.
+const BESTIKK_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2 0-3.5 2.5-3.5 7H17"/></svg>';
+
+// ----------------------------------------------------------
+// LISTA
+// ----------------------------------------------------------
+
+// Tegner filterknappene: «Alle» + taggene som er i bruk.
+function visFiltre() {
+  const tagger = ['Alle', ...brukteTagger(tilstand.oppskrifter)];
+
+  el.filtre.innerHTML = tagger.map(function (tagg) {
+    // aria-pressed forteller skjermlesere (og CSS-en) hvilken som er valgt
+    const valgt = tagg === tilstand.tagg;
+    return `<button type="button" class="filterknapp" data-tagg="${trygg(tagg)}" aria-pressed="${valgt}">${trygg(tagg)}</button>`;
+  }).join('');
+}
+
+// Tegner oppskriftslista ut fra søk og filter.
+function visListe() {
+  const treff = finnTreff(tilstand.oppskrifter, tilstand.sok, tilstand.tagg);
+  const valgtId = tilstand.valgt ? tilstand.valgt.id : null;
+
+  // map() lager én HTML-bit per oppskrift, join('') setter dem sammen.
+  // Kilden (HelloFresh osv.) vises bevisst ikke her, bare nederst på oppskriften.
+  el.liste.innerHTML = treff.map(function (oppskrift) {
+    const aktiv = oppskrift.id === valgtId ? ' aria-current="true"' : '';
+    return `
+      <li>
+        <a class="listerad" href="#oppskrift/${encodeURIComponent(oppskrift.id)}"${aktiv}>
+          <span class="miniatyr">${BESTIKK_IKON}</span>
+          <span class="listetekst">
+            <span class="listetittel">${trygg(oppskrift.tittel)}</span>
+            <span class="listemeta">${trygg(metaTekst(oppskrift))}</span>
+          </span>
+        </a>
+      </li>`;
+  }).join('');
+
+  // «hidden» skjuler elementet. Meldingen vises bare når lista er tom.
+  el.ingenTreff.hidden = treff.length > 0;
+}
+
+// «35 min · 4 pers»
+function metaTekst(oppskrift) {
+  const deler = [];
+  if (oppskrift.tid_min) deler.push(oppskrift.tid_min + ' min');
+  deler.push(oppskrift.porsjoner + ' pers');
+  return deler.join(' · ');
+}
+
+// ----------------------------------------------------------
+// OPPSKRIFTEN
+// ----------------------------------------------------------
+
+// Tegner hele oppskriftssiden for den valgte oppskriften.
+function visOppskrift() {
+  const o = tilstand.valgt;
+
+  if (!o) {
+    // Ingen valgt. Vises bare på iPad (på telefon er kolonnen skjult).
+    el.oppskrift.innerHTML = `
+      <div class="ingen-valgt">
+        <span class="miniatyr stor">${BESTIKK_IKON}</span>
+        <p class="dempet">Velg en oppskrift i lista.</p>
+      </div>`;
+    return;
+  }
+
+  const undertekst = [o.tid_min ? o.tid_min + ' min' : '', ...o.tagger].filter(Boolean).join(' · ');
+
+  // data-handling på knappene sier hva som skal skje når du trykker.
+  // Se lyttingen på el.oppskrift lenger ned.
+  el.oppskrift.innerHTML = `
+    <div class="oppskrift-bilde">
+      <a href="#oppskrifter" class="tilbake" aria-label="Tilbake til oppskrifter">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </a>
+      ${BESTIKK_IKON}
+    </div>
+
+    <div class="oppskrift-innhold">
+      <header class="oppskrift-topp">
+        <div class="oppskrift-overskrift">
+          <h2>${trygg(o.tittel)}</h2>
+          <p class="dempet">${trygg(undertekst)}</p>
+        </div>
+
+        <div class="oppskrift-verktoy">
+          <button type="button" class="vaken-knapp" data-handling="vaken" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>
+            <span class="vaken-tekst">Hold skjermen våken</span>
+            <span class="bryter" aria-hidden="true"><span></span></span>
+          </button>
+
+          <div class="porsjoner">
+            <span class="porsjoner-etikett">Porsjoner</span>
+            <div class="porsjonsvelger">
+              <button type="button" data-handling="faerre" aria-label="Færre porsjoner">−</button>
+              <span id="porsjonstall" aria-live="polite"></span>
+              <button type="button" data-handling="flere" aria-label="Flere porsjoner">+</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Fanene brukes bare på telefon. På iPad vises begge delene side om side. -->
+      <div class="faner" role="group" aria-label="Vis">
+        <button type="button" data-handling="fane" data-fane="ingredienser">Ingredienser</button>
+        <button type="button" data-handling="fane" data-fane="steg">Fremgangsmåte</button>
+      </div>
+
+      <div class="oppskrift-deler">
+        <section class="del del-ingredienser">
+          <h3>Ingredienser</h3>
+          <ul id="ingrediensliste" class="ingrediensliste"></ul>
+        </section>
+
+        <section class="del del-steg">
+          <h3>Fremgangsmåte</h3>
+          <ol class="stegliste">
+            ${o.steg.map(function (steg, nr) {
+              return `<li><span class="stegnummer">${nr + 1}</span><span>${trygg(steg)}</span></li>`;
+            }).join('')}
+          </ol>
+        </section>
+      </div>
+
+      <details class="om-oppskriften">
+        <summary>Om oppskriften</summary>
+        <dl>
+          ${o.kilde ? `<div><dt>Kilde</dt><dd>${trygg(o.kilde)}</dd></div>` : ''}
+          ${o.lagt_til ? `<div><dt>Lagt til</dt><dd>${trygg(formaterDato(o.lagt_til))}</dd></div>` : ''}
+          <div><dt>Oppskriften er til</dt><dd>${o.porsjoner} porsjoner</dd></div>
+        </dl>
+      </details>
+    </div>`;
+
+  visIngredienser();
+  visFane();
+  visVakenKnapp();
+}
+
+// Tegner bare ingredienslista og porsjonstallet. Kalles når du endrer
+// porsjoner, så resten av siden (og «Om oppskriften») blir stående.
+function visIngredienser() {
+  const o = tilstand.valgt;
+  document.getElementById('porsjonstall').textContent = tilstand.porsjoner + ' pers';
+
+  document.getElementById('ingrediensliste').innerHTML = o.ingredienser.map(function (ingrediens) {
+    const mengde = regnOmMengde(ingrediens, o.porsjoner, tilstand.porsjoner);
+    return `<li><span class="ingrediensnavn">${trygg(ingrediens.navn)}</span><span class="mengde">${trygg(mengde)}</span></li>`;
+  }).join('');
+}
+
+// Markerer valgt fane. CSS-en bruker data-fane på kolonnen
+// til å vise riktig del på telefon.
+function visFane() {
+  el.oppskrift.dataset.fane = tilstand.fane;
+  el.oppskrift.querySelectorAll('.faner button').forEach(function (knapp) {
+    knapp.setAttribute('aria-pressed', knapp.dataset.fane === tilstand.fane);
+  });
+}
+
+// ----------------------------------------------------------
+// HOLD SKJERMEN VÅKEN
+// navigator.wakeLock ber telefonen om å ikke slå av skjermen.
+// Låsen slippes automatisk når du bytter app eller låser
+// telefonen, så vi må be om den på nytt når appen vises igjen.
+// ----------------------------------------------------------
+let skjermlaas = null; // låsen vi har fått, eller null
+
+const vakenStottes = 'wakeLock' in navigator;
+
+async function beOmSkjermlaas() {
+  try {
+    skjermlaas = await navigator.wakeLock.request('screen');
+    // Når telefonen slipper låsen (f.eks. du bytter app), glemmer vi den.
+    skjermlaas.addEventListener('release', function () {
+      skjermlaas = null;
+    });
+  } catch (feil) {
+    // Kan skje hvis batterisparing er på. Vi slår av bryteren igjen.
+    console.warn('Fikk ikke holde skjermen våken:', feil);
+    tilstand.vaken = false;
+    visVakenKnapp();
+  }
+}
+
+async function byttVaken() {
+  tilstand.vaken = !tilstand.vaken;
+  if (tilstand.vaken) {
+    await beOmSkjermlaas();
+  } else if (skjermlaas) {
+    await skjermlaas.release();
+    skjermlaas = null;
+  }
+  visVakenKnapp();
+}
+
+// visibilitychange skjer når appen skjules eller vises igjen.
+document.addEventListener('visibilitychange', function () {
+  if (tilstand.vaken && document.visibilityState === 'visible' && !skjermlaas) {
+    beOmSkjermlaas();
+  }
+});
+
+function visVakenKnapp() {
+  const knapp = el.oppskrift.querySelector('.vaken-knapp');
+  if (!knapp) return;
+  const tekst = knapp.querySelector('.vaken-tekst');
+
+  if (!vakenStottes) {
+    knapp.disabled = true;
+    tekst.textContent = 'Skjermlås støttes ikke her';
+    return;
+  }
+  knapp.setAttribute('aria-pressed', tilstand.vaken);
+  tekst.textContent = tilstand.vaken ? 'Skjermen holdes våken' : 'Hold skjermen våken';
+}
+
+// ----------------------------------------------------------
+// NAVIGERING
+// Hvilken side som vises, styres av adressen etter #:
+//   #oppskrifter               lista
+//   #oppskrift/chili-sin-carne en oppskrift
+//   #hva-har-jeg, #til-oda, #annet
+// Fordelen er at tilbake-sveip og lenker virker av seg selv.
+// ----------------------------------------------------------
+function visSideFraAdresse() {
+  const adresse = decodeURIComponent(location.hash.slice(1)); // fjerner «#»
+  let side = adresse || 'oppskrifter';
+  let nyValgt = null;
+
+  if (side.startsWith('oppskrift/')) {
+    const id = side.slice('oppskrift/'.length);
+    nyValgt = tilstand.oppskrifter.find(function (o) { return o.id === id; }) || null;
+    side = 'oppskrifter';
+  }
+
+  // Vis riktig seksjon og skjul de andre
+  document.querySelectorAll('.side').forEach(function (seksjon) {
+    seksjon.hidden = seksjon.id !== 'side-' + side;
+  });
+  // Ukjent adresse? Vis lista.
+  if (!document.getElementById('side-' + side)) {
+    document.getElementById('side-oppskrifter').hidden = false;
+    side = 'oppskrifter';
+  }
+
+  // Marker aktiv lenke i menyen
+  document.querySelectorAll('.meny a').forEach(function (lenke) {
+    if (lenke.dataset.side === side) {
+      lenke.setAttribute('aria-current', 'page');
+    } else {
+      lenke.removeAttribute('aria-current');
+    }
+  });
+
+  const forrige = tilstand.valgt;
+  const telefon = !iPadBredde.matches;
+
+  // Klassen på <body> lar CSS-en skjule lista og menyen på telefon
+  // mens en oppskrift er åpen.
+  document.body.classList.toggle('viser-oppskrift', nyValgt !== null);
+
+  if (side === 'oppskrifter') {
+    if (nyValgt) {
+      // Telefon: husk hvor langt ned i lista du var før oppskriften åpnes.
+      if (telefon && !forrige) tilstand.listeRulling = window.scrollY;
+      tilstand.valgt = nyValgt;
+    } else if (telefon) {
+      // Telefon: tilbake til lista betyr at oppskriften lukkes.
+      tilstand.valgt = null;
+    }
+    // iPad uten valgt oppskrift i adressen: den forrige blir stående.
+  }
+
+  if (tilstand.valgt !== forrige) {
+    if (tilstand.valgt) {
+      tilstand.porsjoner = tilstand.valgt.porsjoner;
+      tilstand.fane = 'ingredienser';
+    }
+    visOppskrift();
+    visListe(); // oppdaterer markeringen av valgt oppskrift
+    el.oppskrift.scrollTop = 0;
+  }
+
+  // Telefon: øverst på oppskriften, eller tilbake dit du var i lista.
+  if (telefon && side === 'oppskrifter') {
+    window.scrollTo(0, tilstand.valgt ? 0 : tilstand.listeRulling);
+  }
+}
+
+// ----------------------------------------------------------
+// LYTTERE: hva som skjer når du skriver og trykker
+// ----------------------------------------------------------
+
+// «input» skjer for hver bokstav du skriver.
+el.sok.addEventListener('input', function () {
+  tilstand.sok = el.sok.value;
+  visListe();
+});
+
+// Én lytter for alle filterknappene. event.target er det du trykket på,
+// closest() finner knappen selv om du traff teksten inni den.
+el.filtre.addEventListener('click', function (event) {
+  const knapp = event.target.closest('button');
+  if (!knapp) return;
+  tilstand.tagg = knapp.dataset.tagg;
+  visFiltre();
+  visListe();
+});
+
+// Én lytter for alle knappene på oppskriften, styrt av data-handling.
+el.oppskrift.addEventListener('click', function (event) {
+  const knapp = event.target.closest('[data-handling]');
+  if (!knapp) return;
+
+  switch (knapp.dataset.handling) {
+    case 'faerre':
+      tilstand.porsjoner = Math.max(1, tilstand.porsjoner - 1);
+      visIngredienser();
+      break;
+    case 'flere':
+      tilstand.porsjoner = Math.min(50, tilstand.porsjoner + 1);
+      visIngredienser();
+      break;
+    case 'fane':
+      tilstand.fane = knapp.dataset.fane;
+      visFane();
+      break;
+    case 'vaken':
+      byttVaken();
+      break;
+  }
+});
+
+// hashchange skjer når adressen etter # endres (lenke eller tilbake).
+window.addEventListener('hashchange', visSideFraAdresse);
+
+// Bytter du mellom stående og liggende iPad, eller endrer størrelse,
+// tegner vi siden på nytt så riktig oppsett brukes.
+iPadBredde.addEventListener('change', visSideFraAdresse);
+
+// ----------------------------------------------------------
+// OPPSTART
+// ----------------------------------------------------------
+async function start() {
+  try {
+    tilstand.oppskrifter = await hentOppskrifter();
+  } catch (feil) {
+    console.error(feil);
+    el.ingenTreff.textContent = 'Klarte ikke å hente oppskriftene. Sjekk nettet og prøv igjen.';
+    el.ingenTreff.hidden = false;
+    return;
+  }
+  visFiltre();
+  visListe();
+  visOppskrift();
+  visSideFraAdresse();
+}
+
+start();
