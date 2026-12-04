@@ -17,7 +17,7 @@ const tilstand = {
   oppskrifter: [],      // alle oppskriftene
   erEksempler: false,   // true hvis vi viser eksempeldataene
   sok: '',              // teksten i søkefeltet
-  tagg: 'Alle',         // valgt filterknapp
+  tagger: [],           // valgte filterknapper (tom = «Alle»). Alle må passe.
   valgt: null,          // oppskriften som er åpen (eller null)
   porsjoner: 0,         // valgt antall porsjoner for den åpne oppskriften
   fane: 'ingredienser', // telefon: «ingredienser» eller «steg»
@@ -65,20 +65,22 @@ const TIPS_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M
 // LISTA
 // ----------------------------------------------------------
 
-// Tegner filterknappene: «Alle» + taggene som er i bruk.
+// Tegner filterknappene: «Alle» + taggene som er i bruk + «Mye protein»
+// og «Mye fiber» (regnes ut fra næringsinnholdet, naering.js).
+// Du kan velge flere. Da vises oppskrifter som passer ALLE valgte.
 function visFiltre() {
-  const tagger = ['Alle', ...brukteTagger(tilstand.oppskrifter)];
+  const tagger = ['Alle', ...brukteTagger(tilstand.oppskrifter), ...NAERING_MERKER];
 
   el.filtre.innerHTML = tagger.map(function (tagg) {
     // aria-pressed forteller skjermlesere (og CSS-en) hvilken som er valgt
-    const valgt = tagg === tilstand.tagg;
+    const valgt = tagg === 'Alle' ? tilstand.tagger.length === 0 : tilstand.tagger.includes(tagg);
     return `<button type="button" class="filterknapp" data-tagg="${trygg(tagg)}" aria-pressed="${valgt}">${trygg(tagg)}</button>`;
   }).join('');
 }
 
 // Tegner oppskriftslista ut fra søk og filter.
 function visListe() {
-  const treff = finnTreff(tilstand.oppskrifter, tilstand.sok, tilstand.tagg);
+  const treff = finnTreff(tilstand.oppskrifter, tilstand.sok, tilstand.tagger);
   const valgtId = tilstand.valgt ? tilstand.valgt.id : null;
 
   // map() lager én HTML-bit per oppskrift, join('') setter dem sammen.
@@ -402,7 +404,7 @@ function visSideFraAdresse() {
 
   // Marker aktiv lenke i menyen. Undersidene hører til en menylenke:
   // søppelbøtta og gruppene ligger under «Annet», redigering under «Oppskrifter».
-  const UNDERSIDER = { soppelbotte: 'annet', grupper: 'annet', rediger: 'oppskrifter', skjermbilde: 'hva-har-jeg', naering: 'oppskrifter' };
+  const UNDERSIDER = { soppelbotte: 'annet', grupper: 'annet', matlogg: 'annet', rediger: 'oppskrifter', skjermbilde: 'hva-har-jeg', naering: 'oppskrifter' };
   const menySide = UNDERSIDER[side] || side;
   document.querySelectorAll('.meny a').forEach(function (lenke) {
     if (lenke.dataset.side === menySide) {
@@ -472,6 +474,9 @@ function visSideFraAdresse() {
   if (side === 'skjermbilde') {
     visSkjermbilde(); // skjermbilde.js
   }
+  if (side === 'matlogg') {
+    visMatlogg(); // matlogg.js
+  }
   if (side === 'naering') {
     visNaeringSide(naeringId); // naering.js
     window.scrollTo(0, 0);
@@ -507,9 +512,9 @@ function brukNyListe(nyListe, fraIcloud) {
     tilstand.valgt = nyListe.find(function (o) { return o.id === id; }) || null;
   }
   // Valgt filter som ikke lenger finnes? Gå tilbake til «Alle».
-  if (tilstand.tagg !== 'Alle' && !brukteTagger(nyListe).includes(tilstand.tagg)) {
-    tilstand.tagg = 'Alle';
-  }
+  tilstand.tagger = tilstand.tagger.filter(function (tagg) {
+    return NAERING_MERKER.includes(tagg) || brukteTagger(nyListe).includes(tagg);
+  });
 
   visFiltre();
   visListe();
@@ -531,9 +536,21 @@ el.sok.addEventListener('input', function () {
 el.filtre.addEventListener('click', function (event) {
   const knapp = event.target.closest('button');
   if (!knapp) return;
-  tilstand.tagg = knapp.dataset.tagg;
+  const tagg = knapp.dataset.tagg;
+  if (tagg === 'Alle') {
+    tilstand.tagger = [];
+  } else if (tilstand.tagger.includes(tagg)) {
+    tilstand.tagger = tilstand.tagger.filter(function (t) { return t !== tagg; }); // av
+  } else {
+    tilstand.tagger = tilstand.tagger.concat(tagg); // på
+  }
   visFiltre();
   visListe();
+  // «Mye protein»/«Mye fiber» trenger næringstabellen. Er den ikke
+  // lastet ennå, tegnes lista på nytt når den er klar.
+  if (tilstand.tagger.some(function (t) { return NAERING_MERKER.includes(t); }) && !matvarer) {
+    hentMatvarer().then(visListe).catch(function () {});
+  }
 });
 
 // Én lytter for alle knappene på oppskriften, styrt av data-handling.

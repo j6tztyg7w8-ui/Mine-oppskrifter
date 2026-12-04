@@ -374,6 +374,7 @@ annetEl.knappLeggTil.addEventListener('click', async function () {
   if (fra.naering) {
     // Slås sammen med dine, så en retting du ikke har lagret ennå blir med
     localStorage.setItem(NAERING_NOKKEL, JSON.stringify(slaaSammenNaeringValg(hentNaeringValg(), fra.naering)));
+    merkeHuske = new Map(); // naering.js: tallene kan ha endret seg
   }
   ryddBilder(); // bilder.js: sletter bilder til oppskrifter som er borte
 

@@ -378,12 +378,17 @@ function lagId(tittel) {
 
 // Finner oppskriftene som passer søketeksten og valgt tagg.
 // Søket ser både i tittelen og i ingrediensnavnene.
-function finnTreff(oppskrifter, sok, tagg) {
+// tagger er en liste med valgte filtre. Oppskriften må passe alle.
+// «Mye protein» og «Mye fiber» er ikke vanlige tagger, men regnes ut
+// fra næringsinnholdet (naeringMerker i naering.js).
+function finnTreff(oppskrifter, sok, tagger) {
   const ord = sok.trim().toLowerCase();
 
   return oppskrifter.filter(function (oppskrift) {
-    const passerTagg = tagg === 'Alle' || oppskrift.tagger.includes(tagg);
-    if (!passerTagg) return false;
+    const passerTagger = tagger.every(function (tagg) {
+      return NAERING_MERKER.includes(tagg) ? naeringMerker(oppskrift).includes(tagg) : oppskrift.tagger.includes(tagg);
+    });
+    if (!passerTagger) return false;
     if (ord === '') return true;
 
     const iTittel = oppskrift.tittel.toLowerCase().includes(ord);

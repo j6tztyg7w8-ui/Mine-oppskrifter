@@ -124,6 +124,7 @@ async function oppdaterMatvaretabell() {
   matvareLofte = null;
   matvarer = null;
   kallenavn = {};
+  merkeHuske = new Map();
   return tabell.varer.length;
 }
 
@@ -155,6 +156,7 @@ function hentNaeringValg() {
 
 function lagreNaeringValg(valg) {
   localStorage.setItem(NAERING_NOKKEL, JSON.stringify(valg));
+  merkeHuske = new Map(); // tallene kan ha endret seg
   merkUlagret(); // annet.js
 }
 
@@ -368,6 +370,30 @@ function regnUtNaering(oppskrift) {
   };
 }
 
+// ----------------------------------------------------------
+// «MYE PROTEIN» OG «MYE FIBER»
+// Samme grenser som reglene for ernæringspåstander (EU, gjelder i Norge):
+//   Mye protein: minst 20 % av kaloriene kommer fra protein (1 g = 4 kcal)
+//   Mye fiber:   minst 3 g fiber per 100 kcal
+// Grensene er i forhold til kaloriene, så porsjonsstørrelsen spiller ingen rolle.
+// ----------------------------------------------------------
+const NAERING_MERKER = ['Mye protein', 'Mye fiber'];
+let merkeHuske = new Map(); // oppskrift → merker, så lista ikke regner hver gang
+
+function naeringMerker(oppskrift) {
+  if (!matvarer) return [];
+  if (merkeHuske.has(oppskrift)) return merkeHuske.get(oppskrift);
+  const r = regnUtNaering(oppskrift);
+  const n = r.perPorsjon;
+  const merker = [];
+  if (r.med > 0 && n.kcal > 0) {
+    if (n.protein * 4 / n.kcal >= 0.20) merker.push('Mye protein');
+    if (n.fiber / n.kcal * 100 >= 3) merker.push('Mye fiber');
+  }
+  merkeHuske.set(oppskrift, merker);
+  return merker;
+}
+
 // 12,3 → «12», 0,46 → «0,5»
 function rundAv(tall) {
   return tall >= 10 ? String(Math.round(tall)) : String(Math.round(tall * 10) / 10).replace('.', ',');
@@ -404,6 +430,7 @@ function visNaeringKort(oppskrift) {
           <h4>Næring per porsjon</h4>
           <span class="dempet liten">ca.</span>
         </div>
+        ${naeringMerker(oppskrift).length ? '<p class="naering-merker">' + naeringMerker(oppskrift).map(function (m) { return '<span class="naering-merke">' + m + '</span>'; }).join(' ') + '</p>' : ''}
         ${naeringTallHtml(r.perPorsjon)}
         <a class="naering-lenke" href="#naering/${encodeURIComponent(oppskrift.id)}">
           <span>${r.med === r.telles ? 'Regnet ut fra alle ingrediensene' : 'Regnet ut fra ' + r.med + ' av ' + r.telles + ' ingredienser'}</span>
