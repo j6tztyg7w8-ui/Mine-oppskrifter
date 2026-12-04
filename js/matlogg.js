@@ -82,12 +82,25 @@ function dagensSum(logg, dato) {
 // Enhetene du kan velge for det valgte
 function enheterFor(valgt) {
   if (valgt.type === 'oppskrift') {
-    // Med deles_i kan du logge skiver. Porsjonsenheten («brød») står etter.
+    // Skiver først (fra deles_i, eller à 45 g for bakst), så porsjonsenheten
+    // («brød»), og gram når vi vet hva porsjonen veier (naering.js).
     const o = valgt.oppskrift;
     const porsjon = o.porsjonsenhet || 'porsjon';
-    return o.deles_i && o.deles_i.navn !== porsjon ? [o.deles_i.navn, porsjon] : [porsjon];
+    const sk = skiveInfo(o);
+    const liste = sk && sk.navn !== porsjon ? [sk.navn, porsjon] : [porsjon];
+    if (porsjonsvekt(o)) liste.push('g');
+    return liste;
   }
   return ['g'].concat(Object.keys(valgt.matvare.porsjoner || {}));
+}
+
+// Hvor mye av én porsjon er 1 enhet? (1 porsjon = 1, 1 skive = 1/12 …)
+function porsjonsandel(o, enhet) {
+  const v = porsjonsvekt(o); // naering.js
+  if (enhet === 'g') return v ? 1 / v.gram : 0;
+  const sk = skiveInfo(o);
+  if (sk && enhet === sk.navn && enhet !== (o.porsjonsenhet || 'porsjon')) return skiveAndel(sk, v);
+  return 1;
 }
 
 // Gram for mengde + enhet av en matvare
@@ -103,9 +116,9 @@ function lagLoggforing(valgt, mengde, enhet, dato, tid) {
   let hva;
   if (valgt.type === 'oppskrift') {
     n = regnUtNaering(valgt.oppskrift).perPorsjon; // naering.js
-    // «2 skiver» av et brød som deles i 12 = 2/12 porsjon
-    const d = valgt.oppskrift.deles_i;
-    const porsjoner = d && enhet === d.navn ? mengde / d.antall : mengde;
+    // «2 skiver» av et brød som deles i 12 = 2/12 porsjon.
+    // «90 g» av et brød på 900 g = 1/10 porsjon.
+    const porsjoner = mengde * porsjonsandel(valgt.oppskrift, enhet);
     n = { kcal: n.kcal * porsjoner, protein: n.protein * porsjoner, karbo: n.karbo * porsjoner, fiber: n.fiber * porsjoner };
     hva = valgt.oppskrift.tittel;
   } else {
@@ -242,7 +255,12 @@ function visLoggSkjema() {
     <div class="logg-felt">
       <label><span>Mengde</span><input name="mengde" type="number" inputmode="decimal" min="0" step="any" value="${mengde}" required></label>
       <label><span>Enhet</span><select name="enhet">${enheter.map(function (e) {
-        const per = loggValgt.type === 'matvare' && e !== 'g' ? ' (' + rundAv(loggValgt.matvare.porsjoner[e]) + ' g)' : '';
+        let per = '';
+        if (loggValgt.type === 'matvare' && e !== 'g') per = ' (' + rundAv(loggValgt.matvare.porsjoner[e]) + ' g)';
+        if (loggValgt.type === 'oppskrift' && e !== 'g') {
+          const v = porsjonsvekt(loggValgt.oppskrift);
+          if (v) per = ' (ca. ' + Math.round(v.gram * porsjonsandel(loggValgt.oppskrift, e)) + ' g)';
+        }
         return `<option value="${trygg(e)}"${e === enhet ? ' selected' : ''}>${trygg(flertall(e, 2))}${per}</option>`;
       }).join('')}</select></label>
       <label><span>Klokka</span><input name="tid" type="time" value="${lokalTid(new Date())}" required></label>
@@ -413,7 +431,7 @@ document.getElementById('knapp-lagre-matlogg').addEventListener('click', async f
     try {
       await lagreMedSnarvei(tekst, MATLOGG_FILNAVN);
       localStorage.removeItem('matloggUlagret');
-      visLoggMelding('Snarveien «Lagre fra appen» lagrer nå ' + MATLOGG_FILNAVN + ' i iCloud og sender deg tilbake hit.');
+      visLoggMelding('Snarveien «Lagre matlogg» lagrer nå ' + MATLOGG_FILNAVN + ' i iCloud og sender deg tilbake hit.');
     } catch (feil) {
       visLoggMelding('Fikk ikke kopiert loggen til snarveien: ' + feil.message);
     }
@@ -484,7 +502,7 @@ loggEl.filvelger.addEventListener('change', async function () {
   slaaInnMatlogg(await fil.text());
 });
 
-// Fila fra snarveien «Hent til appen» ligger på utklippstavlen
+// Fila fra snarveien «Hent matlogg» ligger på utklippstavlen
 knappLimInnMatlogg.addEventListener('click', async function () {
   let tekst;
   try {

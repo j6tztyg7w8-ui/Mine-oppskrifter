@@ -114,7 +114,7 @@ async function lagreIIcloud(visTekst) {
     try {
       await lagreMedSnarvei(tekst, FILNAVN);
       merkLagret();
-      visTekst('Snarveien «Lagre fra appen» lagrer nå ' + FILNAVN + ' i iCloud og sender deg tilbake hit.');
+      visTekst('Snarveien «Lagre oppskrifter» lagrer nå ' + FILNAVN + ' i iCloud og sender deg tilbake hit.');
     } catch (feil) {
       visTekst('Fikk ikke kopiert fila til snarveien: ' + feil.message);
     }
@@ -450,7 +450,7 @@ annetEl.filvelger.addEventListener('change', async function () {
   if (feil) visMelding('Kunne ikke lese «' + fil.name + '». ' + feil, 'feil');
 });
 
-// Fila fra snarveien «Hent til appen» ligger på utklippstavlen
+// Fila fra snarveien «Hent oppskrifter» ligger på utklippstavlen
 annetEl.knappLimInnFil.addEventListener('click', async function () {
   let tekst;
   try {

@@ -2,28 +2,27 @@
 // snarveier.js – lagre og hente i iCloud DIREKTE med snarveier
 // ==========================================================
 // «Direkte» er standard (kan byttes under Annet › Lagring i iCloud),
-// så du slipper delingsmenyen. Appen gjør dette:
+// så du slipper delingsmenyen. Fire faste snarveier, én per fil og
+// retning, slik som i treningsappen. Ingen Snarvei-inndata.
 //
-// LAGRE: kopierer innholdet i fila til utklippstavlen, og starter
-//   snarveien «Lagre fra appen» med filnavnet (oppskrifter.json eller
-//   matlogg.json). Snarveien lagrer utklippet som en fil med det navnet.
-//   Du kan ikke velge feil snarvei, for appen velger den selv.
+// LAGRE: appen kopierer innholdet i fila til utklippstavlen og starter
+//   «Lagre oppskrifter» eller «Lagre matlogg». Snarveien lagrer
+//   utklippet som oppskrifter.json / matlogg.json i mappen din, og
+//   åpner appen igjen med webapp://.
 //
-// HENTE: starter snarveien «Hent til appen» med filnavnet. Snarveien
-//   kopierer fila til utklippstavlen. Når du er tilbake i appen,
-//   trykker du «Lim inn fila fra iCloud».
+// HENTE: appen starter «Hent oppskrifter» eller «Hent matlogg».
+//   Snarveien kopierer teksten i fila til utklippstavlen og åpner
+//   appen igjen. Da trykker du «Lim inn fila fra iCloud».
 //
-// Begge snarveiene slutter med å åpne
-// webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/, som tar deg
-// rett tilbake til appen på hjem-skjermen.
-//
-// Snarveiene startes med en shortcuts://-lenke. Oppskrift på
-// snarveiene står i SNARVEIER.md.
+// Oppskrift på snarveiene står i SNARVEIER.md.
 
 'use strict';
 
-const SNARVEI_LAGRE = 'Lagre fra appen';
-const SNARVEI_HENT = 'Hent til appen';
+// Navnet på snarveien for hver fil
+const SNARVEIER = {
+  lagre: { 'oppskrifter.json': 'Lagre oppskrifter', 'matlogg.json': 'Lagre matlogg' },
+  hent: { 'oppskrifter.json': 'Hent oppskrifter', 'matlogg.json': 'Hent matlogg' }
+};
 const ICLOUD_MATE_NOKKEL = 'icloudMate'; // 'deling' = delingsmenyen, ellers Direkte
 
 // Bruker vi snarveiene direkte? Det er standard. Bare hvis du har
@@ -32,21 +31,20 @@ function brukerSnarveier() {
   return localStorage.getItem(ICLOUD_MATE_NOKKEL) !== 'deling';
 }
 
-// Starter en snarvei og gir den filnavnet som inndata
-function kjorSnarvei(navn, filnavn) {
-  location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(navn) +
-    '&input=text&text=' + encodeURIComponent(filnavn);
+// Starter en snarvei
+function kjorSnarvei(navn) {
+  location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(navn);
 }
 
 // Lagrer tekst som filnavn i iCloud
 async function lagreMedSnarvei(tekst, filnavn) {
   await kopier(tekst); // oda.js
-  kjorSnarvei(SNARVEI_LAGRE, filnavn);
+  kjorSnarvei(SNARVEIER.lagre[filnavn]);
 }
 
 // Ber snarveien legge fila på utklippstavlen
 function hentMedSnarvei(filnavn) {
-  kjorSnarvei(SNARVEI_HENT, filnavn);
+  kjorSnarvei(SNARVEIER.hent[filnavn]);
 }
 
 // Leser utklippstavlen. iPhonen spør først om lov («Lim inn»).
@@ -64,10 +62,10 @@ async function lesUtklipp() {
 function visIcloudMate() {
   const direkte = brukerSnarveier();
   const tekster = {
-    'beskr-backup': direkte ? 'Direkte med snarveien «Lagre fra appen»' : 'Oppskrifter og kjøkken, med snarveien «Lagre oppskrifter»',
-    'beskr-importer': direkte ? 'Direkte med snarveien «Hent til appen»' : 'Velg oppskrifter.json i Filer',
-    'beskr-lagre-matlogg': direkte ? 'Direkte med snarveien «Lagre fra appen»' : 'Med snarveien «Lagre matlogg»',
-    'beskr-hent-matlogg': direkte ? 'Direkte med snarveien «Hent til appen». Slås sammen med loggen her.' : 'Velg matlogg.json i Filer. Slås sammen med loggen her.'
+    'beskr-backup': direkte ? 'Oppskrifter og kjøkken, med snarveien «Lagre oppskrifter»' : 'Del fila (f.eks. «Arkiver i Filer»)',
+    'beskr-importer': direkte ? 'Med snarveien «Hent oppskrifter»' : 'Velg oppskrifter.json i Filer',
+    'beskr-lagre-matlogg': direkte ? 'Med snarveien «Lagre matlogg»' : 'Del fila (f.eks. «Arkiver i Filer»)',
+    'beskr-hent-matlogg': direkte ? 'Med snarveien «Hent matlogg». Slås sammen med loggen her.' : 'Velg matlogg.json i Filer. Slås sammen med loggen her.'
   };
   Object.keys(tekster).forEach(function (id) {
     const el = document.getElementById(id);
