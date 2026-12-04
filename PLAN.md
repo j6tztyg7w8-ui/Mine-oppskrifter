@@ -94,6 +94,8 @@ Samme format som skanneren lager:
 ```
 Basisvarer telles aldri med i matchingen.
 
+`data/ingrediensgrupper.json` er standardlista. Første gang appen starter, kopieres den til din egen liste (`"samlet": true`). Etter det brukes bare din liste, som lagres lokalt og i fila i iCloud. Samme vare står aldri i to grupper: overlapper en ny gruppe en gammel, slås de sammen.
+
 ### Fila i iCloud (`oppskrifter.json`)
 ```json
 {
@@ -103,7 +105,7 @@ Basisvarer telles aldri med i matchingen.
   "oppskrifter": [ … ],
   "kjokken": [ … ],
   "soppelbotte": [ { "oppskrift": { … }, "slettet": "2026-12-04T18:30:00.000Z" } ],
-  "regler": { "grupper": [ [ … ] ], "basisvarer": [ … ], "skjulte": [ … ] }
+  "regler": { "grupper": [ [ … ] ], "basisvarer": [ … ], "samlet": true }
 }
 ```
 `soppelbotte` og `regler` kom med i fase 4 (versjon 2).
@@ -153,7 +155,7 @@ skap: sorte bønner, hakkede tomater, ris
 - Slett oppskrift: den havner i en søppelbøtte under «Annet» og kan legges tilbake. Etter 30 dager forsvinner den for godt.
 - Søppelbøtta og slettinger følger med fila i iCloud, så en slettet oppskrift ikke kommer tilbake ved neste henting.
 - Hver oppskrift får `"endret"` (tidspunkt). Ved henting fra iCloud vinner det nyeste: redigert, slettet eller lagt tilbake.
-- Egne ingrediensgrupper og basisvarer, og mulighet til å skjule standardgrupper. Lagres i fila i iCloud under `"regler"`.
+- Én felles liste med ingrediensgrupper og basisvarer: standardlista kopieres inn første gang, og du endrer den fritt (fjern og legg til varer, nye grupper slås sammen med overlappende). Lagres i fila i iCloud under `"regler"`.
 - «Skriv inn ny oppskrift» med det samme skjemaet som redigering.
 
 ### Fase 5: Bilder
