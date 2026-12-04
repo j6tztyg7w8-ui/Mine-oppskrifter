@@ -8,6 +8,7 @@ Les hele denne fila før du begynner på en fase. Den beskriver hva appen skal g
 - **Forklar med teskje:** For hver fil du lager eller endrer, forklar kort hva den gjør, og forklar viktige linjer og variabler. Si hvorfor, ikke bare hva.
 - **Én fase om gangen.** Ikke start på neste fase før jeg sier fra.
 - **Små, tydelige commits** med norske commit-meldinger.
+- **Slå sammen med main** når en fase er ferdig og testet av Claude, uten å spørre først.
 - **Avslutt hver fase med en testliste** jeg kan gå gjennom på iPhone og iPad.
 - **Hold koden enkel:** vanlig HTML, CSS og JavaScript. Ingen rammeverk, ingen byggesteg og ingen npm-pakker i selve appen. Jeg skal kunne åpne filene og forstå dem.
 - All tekst i appen er på norsk bokmål.
