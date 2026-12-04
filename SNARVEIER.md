@@ -83,33 +83,29 @@ Loggen i fila slås sammen med den på enheten. Ingenting slettes, og det som fi
 
 ## Direkte: «Lagre fra appen» og «Hent til appen»
 
-To snarveier som gjelder begge filene. Appen sier selv hvilken fil det gjelder (`oppskrifter.json` eller `matlogg.json`), og sender innholdet via utklippstavlen. Lag dem én gang på hver enhet, og velg **Direkte** under **Annet › Lagring i iCloud**.
+To korte snarveier som gjelder begge filene. Appen sier selv hvilken fil det gjelder (`oppskrifter.json` eller `matlogg.json`), og sender innholdet via utklippstavlen. Til slutt tar snarveien deg tilbake til appen. Lag dem én gang på hver enhet, og velg **Direkte** under **Annet › Lagring i iCloud**.
 
-**Lag «Lagre fra appen»**
+**Lagre fra appen**
 
-1. Åpne **Snarveier** og trykk **+**.
-2. Kall snarveien **Lagre fra appen** (nøyaktig slik, med liten «f» og «a»).
-3. Legg til handlingen **Hent utklipp**.
-4. Legg til handlingen **Angi navn**. Den skal gi **Utklipp** et nytt navn. Trykk på navnefeltet og velg den magiske variabelen **Snarvei-inndata** (her kommer filnavnet fra appen).
-5. Legg til handlingen **Lagre fil**. Den skal lagre **Endret navn** (resultatet fra «Angi navn»). Trykk **›** og:
-   - slå **av** «Spør hvor det skal lagres»
-   - la feltet for filbane være **tomt**
-   - slå **på** «Overskriv hvis filen finnes»
-6. Trykk **Ferdig**.
+1. **Hent utklipp**
+2. **Angi navn** på **Utklipp** til **Snarvei-inndata** (trykk på navnefeltet og velg Snarvei-inndata)
+3. **Lagre fil** – lagre **Endret navn**. Trykk **›**: slå **av** «Spør hvor det skal lagres», la filbanen være **tom**, slå **på** «Overskriv hvis filen finnes»
+4. **Åpne** `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`
+5. (Valgfritt) **Vis varslingen** «Lagret i iCloud.»
 
-Fila havner i **Filer → iCloud Drive → Shortcuts**, akkurat som før.
+**Hent til appen**
 
-**Lag «Hent til appen»**
+1. **Hent fil fra** mappen **Shortcuts** i banen **Snarvei-inndata**
+2. **Kopier Fil til utklipp**
+3. **Åpne** `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`
+4. (Valgfritt) **Vis varslingen** «Fila er kopiert. Trykk «Lim inn fila fra iCloud» i appen.»
 
-1. Trykk **+** og kall snarveien **Hent til appen**.
-2. Legg til handlingen **Hent fil fra mappe** (heter noen ganger **Hent fil**). Velg mappen **Shortcuts** i iCloud Drive, og velg **Snarvei-inndata** som filbane. Slå **av** «Feil hvis ikke funnet» hvis den finnes, eller la den stå.
-3. Legg til handlingen **Kopier til utklipp**. Den skal kopiere **Fil** fra forrige handling.
-4. Trykk **Ferdig**.
+Navnene må være nøyaktig **Lagre fra appen** og **Hent til appen**, for appen starter snarveiene etter navn.
 
 **Slik bruker du det**
 
-- **Lagre:** trykk «Lagre i iCloud» (eller «Lagre matlogg i iCloud»). Snarveier åpner seg og lagrer fila. Gå tilbake til appen med **◀** øverst til venstre, eller sveip.
-- **Hent:** trykk «Hent fra iCloud» (eller «Hent matlogg fra iCloud»). Snarveier legger fila på utklippstavlen. Gå tilbake til appen og trykk **Lim inn fila fra iCloud**. iPhonen spør om appen får lime inn. Trykk **Lim inn**. Oppskrifter får forhåndsvisningen som før, matloggen slås sammen.
+- **Lagre:** trykk «Lagre i iCloud» (eller «Lagre matlogg i iCloud»). Snarveien lagrer fila og sender deg tilbake til appen.
+- **Hent:** trykk «Hent fra iCloud» (eller «Hent matlogg fra iCloud»). Snarveien kopierer fila og sender deg tilbake. Trykk **Lim inn fila fra iCloud**, og **Lim inn** når iPhonen spør. Oppskrifter får forhåndsvisningen som før, matloggen slås sammen.
 
 Godt å vite:
 - Det du hadde på utklippstavlen fra før, blir erstattet.
@@ -117,6 +113,6 @@ Godt å vite:
 - Får du en fil som heter `oppskrifter.json.txt`: slå på «Ikke inkluder filtype» i **Angi navn** hvis den finnes, og si ifra.
 - Delingsmenyen og de gamle snarveiene virker fortsatt. Bytt tilbake til **Delingsmeny** hvis noe ikke virker.
 
-## Hvorfor ikke en snarvei som åpner appen?
+## Tilbake til appen med webapp://
 
-En snarvei åpner lenker i Safari, ikke i appen på hjem-skjermen, og de to har hver sin lagring. Derfor går alt via fila: enten gjennom delingsmenyen, eller via utklippstavlen med **Direkte**. Det er også grunnen til at du selv må gå tilbake til appen etter snarveien.
+En vanlig https-lenke åpner Safari, som har sin egen lagring. Lenken `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/` åpner i stedet appen på hjem-skjermen. Derfor kan snarveiene ta deg rett tilbake. Selve fila går likevel via utklippstavlen, for en snarvei kan ikke skrive rett inn i appen.

@@ -13,6 +13,10 @@
 //   kopierer fila til utklippstavlen. Når du er tilbake i appen,
 //   trykker du «Lim inn fila fra iCloud».
 //
+// Begge snarveiene slutter med å åpne
+// webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/, som tar deg
+// rett tilbake til appen på hjem-skjermen.
+//
 // Snarveiene startes med en shortcuts://-lenke. Oppskrift på
 // snarveiene står i SNARVEIER.md.
 

@@ -35,7 +35,7 @@ En personlig oppskriftsbok som webapp for iPhone og iPad. Den lagres på hjem-sk
   - *Lagre i iCloud:* Appen lager fila og åpner delingsmenyen med `navigator.share({ files })`. Der velger jeg snarveien «Lagre oppskrifter», som lagrer fila i iCloud og overskriver den gamle.
   - *Hent fra iCloud:* Appen åpner Filer (`<input type="file">`), og jeg velger fila. Oppskrifter slås sammen (ingenting slettes), kjøkkenlista erstattes.
   - Appen husker om noe er endret siden sist jeg lagret, og minner meg på det.
-  - *Hvorfor ikke `#data=` via snarvei?* En snarvei åpner lenker i Safari, ikke i appen på hjem-skjermen, og de to har hver sin lagring. Derfor brukes fil og delingsmeny begge veier.
+  - *Hvorfor ikke `#data=` via snarvei?* En vanlig lenke åpner Safari, som har sin egen lagring. (Senere funnet: `webapp://` åpner appen på hjem-skjermen, se «Direkte lagring» under.)
 - **Ny oppskrift fra skanneren:** Skanneren (en Claude-artefakt) kan åpne appen med `#ny=<URL-kodet oppskrift-JSON>`. Appen viser oppskriften og spør om den skal legges til.
 
 ### Design
@@ -223,11 +223,10 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - **En vare kan stå i flere grupper.** Grupper du lager selv, slås ikke lenger sammen. Gresk yoghurt kan være i gruppe med mascarpone og i en annen med vanlig yoghurt. Da kan gresk yoghurt erstatte begge, men mascarpone og vanlig yoghurt regnes ikke som like. Har en gruppe alle varene fra før, lages det ingen ny.
   - «Hent standardlista på nytt»: en standardgruppe som deler varer med nøyaktig én av gruppene dine, fyller på den. Ellers blir den en egen gruppe.
 - **Del-knapp** på oppskriften, ved siden av Rediger. Deler oppskriften som tekst via delingsmenyen: tittel, porsjoner (det antallet du har valgt), tid, ingredienser, fremgangsmåte, tips og kilde. Ingenting annet fra appen blir med. Uten delingsmeny kopieres teksten.
-- **Direkte lagring med snarveier** (valg under Annet › Lagring i iCloud, gjelder per enhet). Appen kopierer fila til utklippstavlen og starter `shortcuts://run-shortcut?name=Lagre fra appen&input=text&text=<filnavn>`. «Hent til appen» legger fila på utklippstavlen, og appen leser den med knappen «Lim inn fila fra iCloud». Delingsmenyen er fortsatt standard. Oppskrift i `SNARVEIER.md`.
+- **Direkte lagring med snarveier** (valg under Annet › Lagring i iCloud, gjelder per enhet). Appen kopierer fila til utklippstavlen og starter `shortcuts://run-shortcut?name=Lagre fra appen&input=text&text=<filnavn>`. «Hent til appen» legger fila på utklippstavlen, og appen leser den med knappen «Lim inn fila fra iCloud». Begge snarveiene slutter med `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`, som åpner appen på hjem-skjermen igjen (samme mønster som i treningsappen). Delingsmenyen er fortsatt standard. Oppskrift i `SNARVEIER.md`.
 
 ## Ideer for senere
 - **Grupper per oppskrift?** Hvis «flere grupper» ikke er nok (en erstatning som bare passer i én rett).
-- **Snarveien går tilbake til appen av seg selv.** Går ikke nå: en snarvei kan ikke åpne appen fra hjemskjermen, bare Safari. Bør undersøkes på nytt om iOS endrer dette.
 - **OCR:** bedre lesing av skjermbilder (i bakhodet).
 
 ## Eksterne deler som ikke bygges i repoet

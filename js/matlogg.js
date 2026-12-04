@@ -404,7 +404,7 @@ document.getElementById('knapp-lagre-matlogg').addEventListener('click', async f
     try {
       await lagreMedSnarvei(tekst, MATLOGG_FILNAVN);
       localStorage.removeItem('matloggUlagret');
-      visLoggMelding('Snarveien «Lagre fra appen» lagrer nå ' + MATLOGG_FILNAVN + ' i iCloud. Gå tilbake hit når den er ferdig.');
+      visLoggMelding('Snarveien «Lagre fra appen» lagrer nå ' + MATLOGG_FILNAVN + ' i iCloud og sender deg tilbake hit.');
     } catch (feil) {
       visLoggMelding('Fikk ikke kopiert loggen til snarveien: ' + feil.message);
     }
@@ -437,7 +437,7 @@ document.getElementById('knapp-hent-matlogg').addEventListener('click', function
   if (brukerSnarveier()) {
     hentMedSnarvei(MATLOGG_FILNAVN);
     knappLimInnMatlogg.hidden = false;
-    visLoggMelding('Når snarveien er ferdig: gå tilbake hit og trykk «Lim inn fila fra iCloud».');
+    visLoggMelding('Snarveien kopierer fila og sender deg tilbake hit. Trykk så «Lim inn fila fra iCloud».');
     return;
   }
   loggEl.filvelger.value = '';

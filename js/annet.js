@@ -114,7 +114,7 @@ async function lagreIIcloud(visTekst) {
     try {
       await lagreMedSnarvei(tekst, FILNAVN);
       merkLagret();
-      visTekst('Snarveien «Lagre fra appen» lagrer nå ' + FILNAVN + ' i iCloud. Gå tilbake hit når den er ferdig.');
+      visTekst('Snarveien «Lagre fra appen» lagrer nå ' + FILNAVN + ' i iCloud og sender deg tilbake hit.');
     } catch (feil) {
       visTekst('Fikk ikke kopiert fila til snarveien: ' + feil.message);
     }
@@ -434,7 +434,7 @@ annetEl.knappImporter.addEventListener('click', function () {
   if (brukerSnarveier()) {
     hentMedSnarvei(FILNAVN);
     annetEl.knappLimInnFil.hidden = false;
-    visMelding('Når snarveien er ferdig: gå tilbake hit og trykk «Lim inn fila fra iCloud».', 'ok');
+    visMelding('Snarveien kopierer fila og sender deg tilbake hit. Trykk så «Lim inn fila fra iCloud».', 'ok');
     return;
   }
   annetEl.filvelger.value = ''; // så samme fil kan velges to ganger på rad
