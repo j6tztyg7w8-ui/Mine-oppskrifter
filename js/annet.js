@@ -3,9 +3,10 @@
 // ==========================================================
 // Her ligger alt som har med iCloud-fila, innliming og
 // utseende (lys/mørk) å gjøre. Fila bruker funksjoner fra
-// oppskrifter.js (tolkJson, validerOppskrifter, slaaSammen),
-// kjokken.js (hentKjokken, validerKjokken), hva-har-jeg.js
-// (brukNyttKjokken) og app.js (tilstand, brukNyListe, trygg).
+// oppskrifter.js (tolkJson, validerOppskrifter, synkroniser,
+// søppelbøtta), kjokken.js (hentKjokken, validerKjokken, reglene),
+// hva-har-jeg.js (brukNyttKjokken), soppelbotte.js
+// (visSoppelAntall) og app.js (tilstand, brukNyListe, trygg).
 
 'use strict';
 
@@ -32,7 +33,7 @@ const annetEl = {
 };
 
 // Det som vises i forhåndsvisningen og venter på at du trykker på knappen.
-let ventende = { oppskrifter: [], kjokken: null, fraFil: false };
+let ventende = null;
 
 // Navnet på fila i iCloud
 const FILNAVN = 'oppskrifter.json';
@@ -52,6 +53,7 @@ function visAnnet() {
   }
   visUlagret();
   visTemaValg();
+  visSoppelAntall(); // soppelbotte.js
 }
 
 // Viser en melding under iCloud-knappene. type kan være 'ok' eller 'feil'.
@@ -85,18 +87,20 @@ function visUlagret() {
 
 // ----------------------------------------------------------
 // LAGRE I iCLOUD
-// Lager fila oppskrifter.json med oppskrifter og kjøkken, og åpner
+// Lager fila oppskrifter.json med alt du har, og åpner
 // delingsmenyen. Der velger du snarveien «Lagre oppskrifter».
 // visTekst er en funksjon som viser resultatet der du trykket.
 // ----------------------------------------------------------
 async function lagreIIcloud(visTekst) {
   const innhold = {
     app: 'oppskriftsbok',
-    versjon: 1,
+    versjon: 2,
     lagret: new Date().toISOString(),
     // Eksempeloppskriftene er ikke dine, så de lagres ikke
     oppskrifter: tilstand.erEksempler ? [] : tilstand.oppskrifter,
-    kjokken: hentKjokken()
+    kjokken: hentKjokken(),
+    soppelbotte: hentSoppel(),
+    regler: hentMineRegler()
   };
   // null, 2 gir pent innrykk, så fila er lett å lese
   const fil = new File([JSON.stringify(innhold, null, 2)], FILNAVN, { type: 'application/json' });
@@ -141,7 +145,6 @@ function behandleTekst(tekst, fraFil) {
 
   // Er dette hele fila fra iCloud (med kjøkken)?
   const erHeleFila = data && !Array.isArray(data) && Array.isArray(data.kjokken);
-  const kjokken = erHeleFila ? validerKjokken(data.kjokken) : null;
 
   // Fila kan ha null oppskrifter (bare kjøkken). Da hopper vi over sjekken.
   let resultat = { oppskrifter: [], feil: [], advarsler: [] };
@@ -150,55 +153,110 @@ function behandleTekst(tekst, fraFil) {
     resultat = validerOppskrifter(data);
   }
 
-  if (resultat.oppskrifter.length === 0 && !kjokken) {
+  if (resultat.oppskrifter.length === 0 && !erHeleFila) {
     return 'Fant ingen oppskrifter som kunne legges til.\n' + resultat.feil.join('\n');
   }
 
+  // En oppskrift du limer inn er den nyeste versjonen, så den skal vinne
+  // over en eldre versjon du har (eller har i søppelbøtta).
+  if (!erHeleFila) {
+    resultat.oppskrifter.forEach(function (o) { o.endret = naa(); });
+  }
+
+  const fra = {
+    oppskrifter: resultat.oppskrifter,
+    kjokken: erHeleFila ? validerKjokken(data.kjokken) : null,
+    soppel: erHeleFila ? validerSoppel(data.soppelbotte) : [],
+    // Eldre filer (versjon 1) har ikke regler. Da beholder vi dine.
+    regler: erHeleFila && data.regler ? ryddRegler(data.regler) : null
+  };
+
   // Oppskrifter med feil hoppes over. Vi viser hvorfor sammen med advarslene.
   const merknader = resultat.feil.map(function (f) { return 'Hoppet over – ' + f; }).concat(resultat.advarsler);
-  visForhandsvisning(resultat.oppskrifter, kjokken, merknader, fraFil);
+  visForhandsvisning(fra, merknader, fraFil);
   return null;
 }
 
-// Viser hva som skal legges til, og venter på at du trykker på knappen.
-function visForhandsvisning(oppskrifter, kjokken, merknader, fraFil) {
-  ventende = { oppskrifter: oppskrifter, kjokken: kjokken, fraFil: fraFil };
+// Rydder søppelbøtta fra fila: hver oppskrift sjekkes, og datoen må være gyldig.
+function validerSoppel(liste) {
+  const ryddet = [];
+  (Array.isArray(liste) ? liste : []).forEach(function (s) {
+    if (!s || typeof s.slettet !== 'string' || isNaN(Date.parse(s.slettet))) return;
+    const svar = validerEn(s.oppskrift);
+    if (svar.feil.length === 0) ryddet.push({ oppskrift: svar.oppskrift, slettet: s.slettet });
+  });
+  return ryddSoppel(ryddet);
+}
 
-  // Hvilke finnes fra før? (Eksempeloppskriftene teller ikke.)
-  const eksisterendeId = tilstand.erEksempler ? [] : tilstand.oppskrifter.map(function (o) { return o.id; });
-  const finnes = oppskrifter.filter(function (o) { return eksisterendeId.includes(o.id); }).length;
-  const nye = oppskrifter.length - finnes;
+// Er det du har her helt likt det som er i fila? Da trenger du ikke
+// lagre i iCloud igjen, og prikken i menyen kan forsvinne.
+// Vi sammenligner hver oppskrift (id + tidspunkt) i resultatet med fila.
+function fileneErLike(svar, fra) {
+  const iFila = new Map();
+  fra.oppskrifter.forEach(function (o) { iFila.set(o.id, 'aktiv ' + sistEndret(o)); });
+  fra.soppel.forEach(function (s) { iFila.set(s.oppskrift.id, 'soppel ' + s.slettet); });
 
+  const antall = svar.aktive.length + svar.soppel.length;
+  return antall === iFila.size &&
+    svar.aktive.every(function (o) { return iFila.get(o.id) === 'aktiv ' + sistEndret(o); }) &&
+    svar.soppel.every(function (s) { return iFila.get(s.oppskrift.id) === 'soppel ' + s.slettet; });
+}
+
+// Viser hva som vil skje, og venter på at du trykker på knappen.
+// fra = { oppskrifter, kjokken, soppel, regler } fra fila eller innlimingen.
+function visForhandsvisning(fra, merknader, fraFil) {
+  // Synkroniserer allerede nå, så vi kan vise nøyaktig hva som endres.
+  // Eksempeloppskriftene teller ikke.
+  const lokale = tilstand.erEksempler ? [] : tilstand.oppskrifter;
+  const svar = synkroniser(lokale, hentSoppel(), fra.oppskrifter, fra.soppel);
+  ventende = { fra: fra, svar: svar, fraFil: fraFil };
+
+  const erHeleFila = fra.kjokken !== null;
+  const oppskrifter = fra.oppskrifter;
   let html = '';
 
-  if (kjokken) {
-    // Hele fila fra iCloud
+  if (erHeleFila) {
     annetEl.forhandsvisTittel.textContent = 'Hente fra iCloud?';
     annetEl.knappLeggTil.textContent = 'Hent';
-    let tekst = oppskrifter.length === 0 ? 'Ingen oppskrifter i fila' : nye + ' nye oppskrifter';
-    if (oppskrifter.length && finnes) tekst += ' og ' + finnes + ' som finnes fra før og blir oppdatert';
-    html += `<p>${trygg(tekst)}.</p>`;
-    html += `<p>Kjøkkenet: ${kjokken.length} varer. De erstatter de ${hentKjokken().length} varene du har nå.</p>`;
+
+    const deler = [];
+    if (svar.nye) deler.push(svar.nye + ' nye');
+    if (svar.oppdatert) deler.push(svar.oppdatert + ' oppdatert');
+    if (svar.gjenopprettet) deler.push(svar.gjenopprettet + ' lagt tilbake fra søppelbøtta');
+    if (svar.slettet) deler.push(svar.slettet + ' flyttet til søppelbøtta');
+    html += deler.length
+      ? `<p>Oppskrifter: ${trygg(deler.join(', '))}.</p>`
+      : '<p>Oppskriftene er like som her. Ingen endringer.</p>';
+    html += `<p>Kjøkkenet: ${fra.kjokken.length} varer. De erstatter de ${hentKjokken().length} varene du har nå.</p>`;
+    if (fra.regler) {
+      html += `<p>Ingrediensgrupper: ${fra.regler.grupper.length} egne grupper og ${fra.regler.basisvarer.length} egne basisvarer.</p>`;
+    }
+    html += '<p class="dempet liten">Har samme oppskrift blitt endret både her og i fila, vinner den som ble endret sist.</p>';
   } else if (oppskrifter.length === 1) {
     const o = oppskrifter[0];
     annetEl.forhandsvisTittel.textContent = 'Legge til oppskriften?';
     annetEl.knappLeggTil.textContent = 'Legg til';
-    const deler = [];
-    if (o.tid_min) deler.push(o.tid_min + ' min');
-    deler.push(o.porsjoner + ' pers');
-    deler.push(o.ingredienser.length + ' ingredienser');
-    deler.push(o.steg.length + ' steg');
+    const info = [];
+    if (o.tid_min) info.push(o.tid_min + ' min');
+    info.push(o.porsjoner + ' pers');
+    info.push(o.ingredienser.length + ' ingredienser');
+    info.push(o.steg.length + ' steg');
+    if (o.tips.length) info.push(o.tips.length + ' tips');
+    let merke = '';
+    if (svar.oppdatert) merke = '<span class="merke">Finnes fra før og blir erstattet</span>';
+    if (svar.gjenopprettet) merke = '<span class="merke">Lå i søppelbøtta og blir lagt tilbake</span>';
     html += `
       <div class="forhandsvis-kort">
         <strong>${trygg(o.tittel)}</strong>
-        <span class="dempet">${trygg(deler.join(' · '))}</span>
+        <span class="dempet">${trygg(info.join(' · '))}</span>
         ${o.kilde ? `<span class="dempet">Kilde: ${trygg(o.kilde)}</span>` : ''}
-        ${finnes ? '<span class="merke">Finnes fra før og blir erstattet</span>' : ''}
+        ${merke}
       </div>`;
   } else {
     annetEl.forhandsvisTittel.textContent = 'Legge til ' + oppskrifter.length + ' oppskrifter?';
     annetEl.knappLeggTil.textContent = 'Legg til';
-    let oppsummering = nye + ' nye';
+    let oppsummering = svar.nye + ' nye';
+    const finnes = svar.oppdatert + svar.gjenopprettet;
     if (finnes) oppsummering += ' og ' + finnes + ' som finnes fra før og blir oppdatert';
     html += `<p>${trygg(oppsummering)}.</p>`;
   }
@@ -228,35 +286,46 @@ function visForhandsvisning(oppskrifter, kjokken, merknader, fraFil) {
 
 // «Legg til» / «Hent» i forhåndsvisningen
 annetEl.knappLeggTil.addEventListener('click', function () {
-  const { oppskrifter, kjokken, fraFil } = ventende; // henter ut feltene fra objektet
+  if (!ventende) return;
+  const { fra, svar, fraFil } = ventende; // henter ut feltene fra objektet
+  const erHeleFila = fra.kjokken !== null;
+
+  // Er alt her nå akkurat som i fila? Da er iCloud à jour.
+  const likFila = fraFil && erHeleFila && fileneErLike(svar, fra) &&
+    (fra.regler !== null || hentMineRegler().grupper.length + hentMineRegler().basisvarer.length === 0);
+
+  // Ser du eksemplene, og fila har ingen oppskrifter? Da beholder vi eksemplene.
+  if (!(tilstand.erEksempler && svar.aktive.length === 0)) {
+    brukNyListe(svar.aktive, true); // app.js: lagrer og tegner
+  }
+  lagreSoppel(svar.soppel);
+  if (fra.regler) lagreMineRegler(fra.regler); // kjokken.js
+  if (erHeleFila) brukNyttKjokken(fra.kjokken, true); // hva-har-jeg.js
+
+  // Prikken i menyen: borte hvis alt er likt fila, ellers på
+  if (likFila) {
+    merkLagret();
+  } else if (svar.nye || svar.oppdatert || svar.gjenopprettet || svar.slettet || !erHeleFila) {
+    merkUlagret();
+  }
+
   const deler = [];
-
-  if (oppskrifter.length > 0) {
-    const utgangspunkt = tilstand.erEksempler ? [] : tilstand.oppskrifter;
-    // Hadde du oppskrifter her som ikke er i fila? Da er ikke iCloud à jour.
-    const filId = oppskrifter.map(function (o) { return o.id; });
-    const bareHer = utgangspunkt.some(function (o) { return !filId.includes(o.id); });
-
-    const svar = slaaSammen(utgangspunkt, oppskrifter);
-    brukNyListe(svar.liste, fraFil && kjokken && !bareHer); // lagrer og tegner (app.js)
-    if (svar.antallNye) deler.push(svar.antallNye + ' oppskrifter lagt til');
-    if (svar.antallOppdatert) deler.push(svar.antallOppdatert + ' oppdatert');
-  }
-
-  if (kjokken) {
-    brukNyttKjokken(kjokken, true); // hva-har-jeg.js
-    deler.push('kjøkkenet hentet (' + kjokken.length + ' varer)');
-  }
+  if (svar.nye) deler.push(svar.nye + (svar.nye === 1 ? ' oppskrift' : ' oppskrifter') + ' lagt til');
+  if (svar.oppdatert) deler.push(svar.oppdatert + ' oppdatert');
+  if (svar.gjenopprettet) deler.push(svar.gjenopprettet + ' lagt tilbake');
+  if (svar.slettet) deler.push(svar.slettet + ' flyttet til søppelbøtta');
+  if (erHeleFila) deler.push('kjøkkenet hentet (' + fra.kjokken.length + ' varer)');
+  if (fra.regler) deler.push('ingrediensgruppene hentet');
 
   annetEl.dialogForhandsvis.close();
-  visMelding('Ferdig: ' + deler.join(', ') + '.', 'ok');
+  visMelding('Ferdig: ' + (deler.length ? deler.join(', ') : 'ingen endringer') + '.', 'ok');
   visAnnet();
 
   // Én oppskrift limt inn? Åpne den med en gang.
-  if (!kjokken && oppskrifter.length === 1) {
-    location.hash = '#oppskrift/' + encodeURIComponent(oppskrifter[0].id);
+  if (!erHeleFila && fra.oppskrifter.length === 1) {
+    location.hash = '#oppskrift/' + encodeURIComponent(fra.oppskrifter[0].id);
   }
-  ventende = { oppskrifter: [], kjokken: null, fraFil: false };
+  ventende = null;
 });
 
 // Alle knapper med data-lukk lukker vinduet de ligger i.
