@@ -58,6 +58,9 @@ function trygg(tekst) {
 // Ikonet med kniv og gaffel, brukt som bilde i lista og på oppskriften.
 const BESTIKK_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2 0-3.5 2.5-3.5 7H17"/></svg>';
 
+// Lyspære-ikonet for tips
+const TIPS_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg>';
+
 // ----------------------------------------------------------
 // LISTA
 // ----------------------------------------------------------
@@ -130,8 +133,12 @@ function visOppskrift() {
   // Se lyttingen på el.oppskrift lenger ned.
   el.oppskrift.innerHTML = `
     <div class="oppskrift-bilde">
-      <a href="#oppskrifter" class="tilbake" aria-label="Tilbake til oppskrifter">
+      <a href="#oppskrifter" class="tilbake" aria-label="Tilbake">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </a>
+      <a href="#rediger/${encodeURIComponent(o.id)}" class="rediger-knapp" aria-label="Rediger oppskriften">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+        <span>Rediger</span>
       </a>
       ${BESTIKK_IKON}
     </div>
@@ -180,6 +187,14 @@ function visOppskrift() {
               return `<li><span class="stegnummer">${nr + 1}</span><span>${trygg(steg)}</span></li>`;
             }).join('')}
           </ol>
+
+          ${o.tips.length ? `
+          <div class="tips">
+            <h4>${TIPS_IKON} Tips</h4>
+            <ul>
+              ${o.tips.map(function (tips) { return '<li>' + trygg(tips) + '</li>'; }).join('')}
+            </ul>
+          </div>` : ''}
         </section>
       </div>
 
@@ -322,6 +337,16 @@ function visSideFraAdresse() {
     side = 'oppskrifter';
   }
 
+  // #rediger/<id> redigerer en oppskrift, #ny-oppskrift lager en ny.
+  // Begge bruker samme side og skjema (rediger.js).
+  let redigerId = null;
+  if (side.startsWith('rediger/')) {
+    redigerId = side.slice('rediger/'.length);
+    side = 'rediger';
+  } else if (side === 'ny-oppskrift') {
+    side = 'rediger';
+  }
+
   // Vis riktig seksjon og skjul de andre
   document.querySelectorAll('.side').forEach(function (seksjon) {
     seksjon.hidden = seksjon.id !== 'side-' + side;
@@ -332,9 +357,12 @@ function visSideFraAdresse() {
     side = 'oppskrifter';
   }
 
-  // Marker aktiv lenke i menyen
+  // Marker aktiv lenke i menyen. Undersidene hører til en menylenke:
+  // søppelbøtta og gruppene ligger under «Annet», redigering under «Oppskrifter».
+  const UNDERSIDER = { soppelbotte: 'annet', grupper: 'annet', rediger: 'oppskrifter' };
+  const menySide = UNDERSIDER[side] || side;
   document.querySelectorAll('.meny a').forEach(function (lenke) {
-    if (lenke.dataset.side === side) {
+    if (lenke.dataset.side === menySide) {
       lenke.setAttribute('aria-current', 'page');
     } else {
       lenke.removeAttribute('aria-current');
@@ -347,6 +375,8 @@ function visSideFraAdresse() {
   // Klassen på <body> lar CSS-en skjule lista og menyen på telefon
   // mens en oppskrift er åpen.
   document.body.classList.toggle('viser-oppskrift', nyValgt !== null);
+  // Mens du redigerer, skjules fanelinja på telefon (mer plass til skjemaet)
+  document.body.classList.toggle('redigerer', side === 'rediger');
 
   if (nyValgt) {
     // Telefon: husk hvor langt ned i lista du var før oppskriften åpnes.
@@ -381,10 +411,21 @@ function visSideFraAdresse() {
   if (side === 'hva-har-jeg') {
     visKjokken(); // ligger i hva-har-jeg.js
   }
+  if (side === 'rediger') {
+    visRedigering(redigerId); // rediger.js (null betyr ny oppskrift)
+    window.scrollTo(0, 0);
+  }
+  if (side === 'soppelbotte') {
+    visSoppel(); // soppelbotte.js
+  }
+  if (side === 'grupper') {
+    visGrupper(); // grupper.js
+  }
 
   // Husk siste side som ikke er en oppskrift, så tilbake-pila på en
   // oppskrift tar deg dit du kom fra (lista eller «Hva har jeg?»).
-  if (!nyValgt) {
+  // Redigeringssiden huskes ikke: etter lagring skal pila ikke gå dit.
+  if (!nyValgt && side !== 'rediger') {
     tilstand.forrigeSide = side;
   }
   const tilbake = el.oppskrift.querySelector('.tilbake');
@@ -480,6 +521,7 @@ async function start() {
     tilstand.oppskrifter = svar.oppskrifter;
     tilstand.erEksempler = svar.erEksempler;
     await hentIngrediensregler(); // kjokken.js
+    lagreSoppel(ryddSoppel(hentSoppel())); // fjerner det som er eldre enn 30 dager
   } catch (feil) {
     console.error(feil);
     el.ingenTreff.textContent = 'Klarte ikke å hente oppskriftene. Sjekk nettet og prøv igjen.';

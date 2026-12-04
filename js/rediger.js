@@ -1,0 +1,304 @@
+// ==========================================================
+// rediger.js – redigere en oppskrift, eller skrive inn en ny
+// ==========================================================
+// Skjemaet tegnes på nytt hver gang du åpner det. Når du
+// trykker «Lagre», leses alle feltene, oppskriften sjekkes med
+// validerEn() fra oppskrifter.js, og lista lagres.
+// Herfra kan du også flytte oppskriften til søppelbøtta.
+
+'use strict';
+
+const redigerSide = document.getElementById('side-rediger');
+
+// Oppskriften som redigeres (null betyr at du lager en ny)
+let redigeres = null;
+
+// Små ikoner
+const FJERN_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+
+// ----------------------------------------------------------
+// TEGNE SKJEMAET
+// ----------------------------------------------------------
+function visRedigering(id) {
+  redigeres = id ? tilstand.oppskrifter.find(function (o) { return o.id === id; }) || null : null;
+
+  // Fant ikke oppskriften? (f.eks. slettet på en annen enhet)
+  if (id && !redigeres) {
+    redigerSide.innerHTML = `
+      <h1>Fant ikke oppskriften</h1>
+      <p class="dempet">Den kan være slettet. <a href="#oppskrifter" class="lenke">Tilbake til oppskriftene</a></p>`;
+    return;
+  }
+
+  // En ny oppskrift starter med noen tomme rader å fylle i
+  const o = redigeres || {
+    tittel: '', porsjoner: 4, tid_min: null, tagger: [], kilde: '',
+    ingredienser: [{}, {}, {}], steg: ['', ''], tips: []
+  };
+
+  redigerSide.innerHTML = `
+    <form id="rediger-skjema" class="rediger" novalidate>
+      <h1>${redigeres ? 'Rediger oppskrift' : 'Ny oppskrift'}</h1>
+      <p id="rediger-feil" class="melding feil" role="alert" hidden></p>
+
+      <label class="felt">
+        <span class="felt-navn">Tittel</span>
+        <input name="tittel" type="text" value="${trygg(o.tittel)}" autocomplete="off" autocapitalize="sentences">
+      </label>
+
+      <div class="felt-rad">
+        <label class="felt">
+          <span class="felt-navn">Porsjoner</span>
+          <input name="porsjoner" type="text" inputmode="numeric" value="${trygg(o.porsjoner)}">
+        </label>
+        <label class="felt">
+          <span class="felt-navn">Tid (minutter)</span>
+          <input name="tid_min" type="text" inputmode="numeric" value="${trygg(o.tid_min ?? '')}">
+        </label>
+      </div>
+
+      <fieldset class="felt">
+        <legend class="felt-navn">Tagger</legend>
+        <div class="rediger-tagger">
+          ${TAGGER.map(function (tagg) {
+            return `<button type="button" class="filterknapp" data-handling="tagg" data-tagg="${trygg(tagg)}" aria-pressed="${o.tagger.includes(tagg)}">${trygg(tagg)}</button>`;
+          }).join('')}
+        </div>
+      </fieldset>
+
+      <fieldset class="felt">
+        <legend class="felt-navn">Ingredienser</legend>
+        <p class="dempet liten">Mengde kan være tom, for eksempel for «salt etter smak». Du kan skrive 1,5 eller 1/2.</p>
+        <div id="rediger-ingredienser" class="rader">
+          ${o.ingredienser.map(ingrediensRad).join('')}
+        </div>
+        <button type="button" class="legg-til-knapp" data-handling="ny-ingrediens">+ Ingrediens</button>
+      </fieldset>
+
+      <fieldset class="felt">
+        <legend class="felt-navn">Fremgangsmåte</legend>
+        <div id="rediger-steg" class="rader">
+          ${o.steg.map(function (tekst) { return tekstRad(tekst, 'steg'); }).join('')}
+        </div>
+        <button type="button" class="legg-til-knapp" data-handling="nytt-steg">+ Steg</button>
+      </fieldset>
+
+      <fieldset class="felt">
+        <legend class="felt-navn">${TIPS_IKON} Tips</legend>
+        <p class="dempet liten">Ting som ikke er steg: «smaker bedre dagen etter», «kan fryses».</p>
+        <div id="rediger-tips" class="rader">
+          ${o.tips.map(function (tekst) { return tekstRad(tekst, 'tips'); }).join('')}
+        </div>
+        <button type="button" class="legg-til-knapp" data-handling="nytt-tips">+ Tips</button>
+      </fieldset>
+
+      <label class="felt">
+        <span class="felt-navn">Kilde</span>
+        <input name="kilde" type="text" value="${trygg(o.kilde)}" placeholder="F.eks. HelloFresh eller Mormor" autocomplete="off">
+      </label>
+
+      <!-- Knappene ligger fast nederst på skjermen mens du ruller -->
+      <div class="rediger-knapper">
+        <button type="button" class="knapp sekundaer" data-handling="avbryt">Avbryt</button>
+        <button type="submit" class="knapp">Lagre</button>
+      </div>
+
+      ${redigeres && !tilstand.erEksempler ? '<button type="button" class="knapp fare" data-handling="slett">Flytt til søppelbøtta</button>' : ''}
+    </form>`;
+
+  nummererSteg();
+  redigerSide.querySelectorAll('textarea').forEach(tilpassHoyde);
+}
+
+// Én rad for en ingrediens: mengde, enhet, navn og en fjern-knapp.
+// Mengden vises med komma (1,5), slik du ville skrevet den.
+function ingrediensRad(ing) {
+  const mengde = ing.mengde === null || ing.mengde === undefined ? '' : String(ing.mengde).replace('.', ',');
+  return `
+    <div class="ingrediens-rad">
+      <input data-felt="mengde" type="text" inputmode="decimal" value="${trygg(mengde)}" placeholder="Mengde" aria-label="Mengde">
+      <input data-felt="enhet" type="text" value="${trygg(ing.enhet || '')}" placeholder="Enhet" aria-label="Enhet" autocapitalize="off">
+      <input data-felt="navn" type="text" value="${trygg(ing.navn || '')}" placeholder="Ingrediens" aria-label="Ingrediens" autocapitalize="off">
+      <button type="button" class="fjern-rad" data-handling="fjern-rad" aria-label="Fjern ingrediensen">${FJERN_IKON}</button>
+    </div>`;
+}
+
+// Én rad for et steg eller et tips: et tekstfelt og en fjern-knapp.
+function tekstRad(tekst, type) {
+  const merke = type === 'steg' ? '<span class="stegnummer"></span>' : `<span class="tips-merke">${TIPS_IKON}</span>`;
+  const navn = type === 'steg' ? 'Steg' : 'Tips';
+  return `
+    <div class="tekst-rad" data-type="${type}">
+      ${merke}
+      <textarea data-felt="tekst" rows="2" aria-label="${navn}" autocapitalize="sentences">${trygg(tekst)}</textarea>
+      <button type="button" class="fjern-rad" data-handling="fjern-rad" aria-label="Fjern ${navn.toLowerCase()}et">${FJERN_IKON}</button>
+    </div>`;
+}
+
+// Setter riktige tall (1, 2, 3 …) foran stegene etter at du har lagt
+// til eller fjernet et.
+function nummererSteg() {
+  redigerSide.querySelectorAll('#rediger-steg .stegnummer').forEach(function (merke, nr) {
+    merke.textContent = nr + 1;
+  });
+}
+
+// Gjør tekstfeltet akkurat høyt nok til teksten, så du slipper å rulle i det.
+function tilpassHoyde(felt) {
+  felt.style.height = 'auto';
+  felt.style.height = felt.scrollHeight + 'px';
+}
+
+// Legger til en ny rad nederst og setter markøren i den.
+// insertAdjacentHTML('beforeend', …) legger HTML-en til sist i elementet.
+function leggTilRad(beholderId, html) {
+  const beholder = document.getElementById(beholderId);
+  beholder.insertAdjacentHTML('beforeend', html);
+  nummererSteg();
+  const felt = beholder.lastElementChild.querySelector('input, textarea');
+  felt.focus();
+}
+
+// ----------------------------------------------------------
+// LESE SKJEMAET
+// Gjør feltene om til en «rå» oppskrift, som så sjekkes av
+// validerEn() akkurat som en oppskrift fra skanneren.
+// ----------------------------------------------------------
+function lesSkjema(skjema) {
+  const verdi = function (navn) { return skjema.elements[navn].value; };
+
+  const ingredienser = [];
+  skjema.querySelectorAll('.ingrediens-rad').forEach(function (rad) {
+    const mengde = rad.querySelector('[data-felt="mengde"]').value.trim();
+    const enhet = rad.querySelector('[data-felt="enhet"]').value.trim();
+    const navn = rad.querySelector('[data-felt="navn"]').value.trim();
+    if (!mengde && !enhet && !navn) return; // helt tomme rader hoppes over
+    ingredienser.push({ mengde: mengde === '' ? null : mengde, enhet: enhet, navn: navn });
+  });
+
+  const tekster = function (type) {
+    return Array.from(skjema.querySelectorAll('.tekst-rad[data-type="' + type + '"] textarea'))
+      .map(function (felt) { return felt.value.trim(); })
+      .filter(Boolean);
+  };
+
+  const tagger = Array.from(skjema.querySelectorAll('[data-handling="tagg"][aria-pressed="true"]'))
+    .map(function (knapp) { return knapp.dataset.tagg; });
+
+  return {
+    id: redigeres ? redigeres.id : '',
+    tittel: verdi('tittel'),
+    porsjoner: verdi('porsjoner'),
+    tid_min: verdi('tid_min'),
+    ingredienser: ingredienser,
+    steg: tekster('steg'),
+    tips: tekster('tips'),
+    tagger: tagger,
+    kilde: verdi('kilde'),
+    lagt_til: redigeres ? redigeres.lagt_til : iDag()
+  };
+}
+
+// Lager en id som ikke er brukt fra før: «pannekaker», «pannekaker-2» …
+// Sjekker også søppelbøtta, så en ny oppskrift ikke kolliderer med en slettet.
+function ledigId(tittel) {
+  const opptatt = tilstand.oppskrifter.map(function (o) { return o.id; })
+    .concat(hentSoppel().map(function (s) { return s.oppskrift.id; }));
+  const grunn = lagId(tittel);
+  let id = grunn;
+  let nr = 2;
+  while (opptatt.includes(id)) {
+    id = grunn + '-' + nr;
+    nr++;
+  }
+  return id;
+}
+
+// ----------------------------------------------------------
+// HANDLINGER
+// ----------------------------------------------------------
+
+// Lagre
+redigerSide.addEventListener('submit', function (event) {
+  event.preventDefault();
+  const skjema = event.target;
+  const raa = lesSkjema(skjema);
+  if (!redigeres && raa.tittel.trim()) raa.id = ledigId(raa.tittel);
+
+  const svar = validerEn(raa);
+  const feilboks = document.getElementById('rediger-feil');
+  if (svar.feil.length > 0) {
+    feilboks.textContent = 'Kan ikke lagre ennå:\n' + svar.feil.join('\n');
+    feilboks.hidden = false;
+    feilboks.scrollIntoView({ block: 'center' });
+    return;
+  }
+
+  const oppskrift = svar.oppskrift;
+  oppskrift.endret = naa(); // tidsstempel, så nyeste versjon vinner ved henting
+
+  // Ser du eksempeloppskriftene? Da forsvinner de, akkurat som når du
+  // limer inn en oppskrift. Bare den du lagrer nå blir med.
+  const liste = tilstand.erEksempler ? [] : tilstand.oppskrifter.slice();
+  const plass = liste.findIndex(function (o) { return o.id === oppskrift.id; });
+  if (plass >= 0) {
+    liste[plass] = oppskrift;
+  } else {
+    liste.unshift(oppskrift); // nye oppskrifter øverst i lista
+  }
+
+  brukNyListe(liste); // app.js: lagrer, merker ulagret og tegner på nytt
+  location.hash = '#oppskrift/' + encodeURIComponent(oppskrift.id);
+});
+
+// Alle knappene i skjemaet, styrt av data-handling
+redigerSide.addEventListener('click', function (event) {
+  const knapp = event.target.closest('[data-handling]');
+  if (!knapp) return;
+
+  switch (knapp.dataset.handling) {
+    case 'tagg':
+      knapp.setAttribute('aria-pressed', knapp.getAttribute('aria-pressed') !== 'true');
+      break;
+    case 'ny-ingrediens':
+      leggTilRad('rediger-ingredienser', ingrediensRad({}));
+      break;
+    case 'nytt-steg':
+      leggTilRad('rediger-steg', tekstRad('', 'steg'));
+      break;
+    case 'nytt-tips':
+      leggTilRad('rediger-tips', tekstRad('', 'tips'));
+      break;
+    case 'fjern-rad':
+      knapp.parentElement.remove();
+      nummererSteg();
+      break;
+    case 'avbryt':
+      location.hash = redigeres ? '#oppskrift/' + encodeURIComponent(redigeres.id) : '#oppskrifter';
+      break;
+    case 'slett':
+      flyttTilSoppel(redigeres);
+      break;
+  }
+});
+
+// Tekstfeltene vokser mens du skriver
+redigerSide.addEventListener('input', function (event) {
+  if (event.target.tagName === 'TEXTAREA') tilpassHoyde(event.target);
+});
+
+// ----------------------------------------------------------
+// SLETTE: flytter oppskriften til søppelbøtta
+// confirm() viser et enkelt ja/nei-spørsmål fra nettleseren.
+// ----------------------------------------------------------
+function flyttTilSoppel(oppskrift) {
+  if (!confirm('Flytte «' + oppskrift.tittel + '» til søppelbøtta? Du kan legge den tilbake i 30 dager.')) return;
+
+  const soppel = hentSoppel();
+  soppel.push({ oppskrift: oppskrift, slettet: naa() });
+  lagreSoppel(soppel);
+
+  const liste = tilstand.oppskrifter.filter(function (o) { return o.id !== oppskrift.id; });
+  brukNyListe(liste); // app.js
+  location.hash = '#oppskrifter';
+}
