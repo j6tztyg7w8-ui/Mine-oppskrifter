@@ -10,8 +10,9 @@ Se [PLAN.md](PLAN.md) for hva appen skal gjøre og i hvilken rekkefølge den byg
 |---|---|
 | `index.html` | Selve siden. Det er denne nettleseren åpner. |
 | `css/stil.css` | Utseendet: farger, skrift og oppsett. |
-| `js/app.js` | Logikken: det som skjer når du trykker på ting. |
-| `data/` | Eksempeldata. Ingen personlige data her, repoet er offentlig. |
+| `js/oppskrifter.js` | Data: henter oppskrifter, søker og regner om mengder. |
+| `js/app.js` | Det du ser og trykker på: lista, oppskriften, menyen og skjermlåsen. |
+| `data/eksempel-oppskrifter.json` | Seks eksempeloppskrifter. Vises når du ikke har importert egne. Ingen personlige data her, repoet er offentlig. |
 | `manifest.json` | Forteller telefonen navn, ikon og at appen skal åpnes i fullskjerm. |
 | `ikoner/` | Ikonene på hjem-skjermen. |
 
