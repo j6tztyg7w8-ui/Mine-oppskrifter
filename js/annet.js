@@ -94,14 +94,15 @@ function visUlagret() {
 async function lagreIIcloud(visTekst) {
   const innhold = {
     app: 'oppskriftsbok',
-    versjon: 3,
+    versjon: 4,
     lagret: new Date().toISOString(),
     // Eksempeloppskriftene er ikke dine, så de lagres ikke
     oppskrifter: tilstand.erEksempler ? [] : tilstand.oppskrifter,
     kjokken: hentKjokken(),
     soppelbotte: hentSoppel(),
     regler: hentMineRegler(),
-    bilder: bilderTilFila()
+    bilder: bilderTilFila(),
+    oda: { liste: hentOda(), lenke: hentOdaLenke() } // oda.js
   };
   // null, 2 gir pent innrykk, så fila er lett å lese
   const fil = new File([JSON.stringify(innhold, null, 2)], FILNAVN, { type: 'application/json' });
@@ -191,7 +192,11 @@ function behandleTekst(tekst, fraFil) {
     // Eldre filer (versjon 1) har ikke regler. Da beholder vi dine.
     regler: erHeleFila && data.regler ? ryddRegler(data.regler) : null,
     // Bildene (fra versjon 3): bare det som faktisk ser ut som bilder
-    bilder: erHeleFila && data.bilder && typeof data.bilder === 'object' ? data.bilder : {}
+    bilder: erHeleFila && data.bilder && typeof data.bilder === 'object' ? data.bilder : {},
+    // Oda-lista og lenken (fra versjon 4)
+    oda: erHeleFila && data.oda && typeof data.oda === 'object'
+      ? { liste: validerOda(data.oda.liste), lenke: typeof data.oda.lenke === 'string' && /^https:\/\//.test(data.oda.lenke) ? data.oda.lenke : '' }
+      : null
   };
 
   // Oppskrifter med feil hoppes over. Vi viser hvorfor sammen med advarslene.
@@ -253,6 +258,7 @@ function visForhandsvisning(fra, merknader, fraFil) {
     html += `<p>Kjøkkenet: ${fra.kjokken.length} varer. De erstatter de ${hentKjokken().length} varene du har nå.</p>`;
     const antallBilder = Object.values(fra.bilder).filter(erBildeData).length;
     if (antallBilder) html += `<p>Bilder: ${antallBilder}.</p>`;
+    if (fra.oda) html += `<p>Oda-lista: ${fra.oda.liste.length} varer. De erstatter de ${hentOda().length} du har nå.</p>`;
     if (fra.regler) {
       html += `<p>Ingrediensgrupper: ${fra.regler.grupper.length} grupper og ${fra.regler.basisvarer.length} basisvarer. De erstatter dine.</p>`;
     }
@@ -352,6 +358,10 @@ annetEl.knappLeggTil.addEventListener('click', async function () {
   lagreSoppel(svar.soppel);
   if (fra.regler) lagreMineRegler(fra.regler); // kjokken.js
   if (erHeleFila) brukNyttKjokken(fra.kjokken, true); // hva-har-jeg.js
+  if (fra.oda) {
+    lagreOda(fra.oda.liste); // oda.js
+    if (fra.oda.lenke) localStorage.setItem(ODA_LENKE_NOKKEL, fra.oda.lenke);
+  }
   ryddBilder(); // bilder.js: sletter bilder til oppskrifter som er borte
 
   // Prikken i menyen: borte hvis alt er likt fila, ellers på
