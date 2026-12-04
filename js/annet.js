@@ -94,7 +94,7 @@ function visUlagret() {
 async function lagreIIcloud(visTekst) {
   const innhold = {
     app: 'oppskriftsbok',
-    versjon: 4,
+    versjon: 5,
     lagret: new Date().toISOString(),
     // Eksempeloppskriftene er ikke dine, så de lagres ikke
     oppskrifter: tilstand.erEksempler ? [] : tilstand.oppskrifter,
@@ -102,7 +102,8 @@ async function lagreIIcloud(visTekst) {
     soppelbotte: hentSoppel(),
     regler: hentMineRegler(),
     bilder: bilderTilFila(),
-    oda: { liste: hentOda(), lenke: hentOdaLenke() } // oda.js
+    oda: { liste: hentOda(), lenke: hentOdaLenke() }, // oda.js
+    naering: hentNaeringValg() // naering.js: matvarer og vekter du har rettet
   };
   // null, 2 gir pent innrykk, så fila er lett å lese
   const fil = new File([JSON.stringify(innhold, null, 2)], FILNAVN, { type: 'application/json' });
@@ -196,6 +197,10 @@ function behandleTekst(tekst, fraFil) {
     // Oda-lista og lenken (fra versjon 4)
     oda: erHeleFila && data.oda && typeof data.oda === 'object'
       ? { liste: validerOda(data.oda.liste), lenke: typeof data.oda.lenke === 'string' && /^https:\/\//.test(data.oda.lenke) ? data.oda.lenke : '' }
+      : null,
+    // Rettingene dine for næringsinnhold (fra versjon 5)
+    naering: erHeleFila && data.naering && typeof data.naering === 'object'
+      ? validerNaeringValg(data.naering)
       : null
   };
 
@@ -259,6 +264,10 @@ function visForhandsvisning(fra, merknader, fraFil) {
     const antallBilder = Object.values(fra.bilder).filter(erBildeData).length;
     if (antallBilder) html += `<p>Bilder: ${antallBilder}.</p>`;
     if (fra.oda) html += `<p>Oda-lista: ${fra.oda.liste.length} varer. De erstatter de ${hentOda().length} du har nå.</p>`;
+    if (fra.naering) {
+      const antall = Object.keys(fra.naering.koblinger).length + Object.keys(fra.naering.vekter).length;
+      if (antall) html += `<p>Næringsinnhold: ${antall} ${antall === 1 ? 'retting' : 'rettinger'} av matvarer og vekter.</p>`;
+    }
     if (fra.regler) {
       html += `<p>Ingrediensgrupper: ${fra.regler.grupper.length} grupper og ${fra.regler.basisvarer.length} basisvarer. De erstatter dine.</p>`;
     }
@@ -361,6 +370,10 @@ annetEl.knappLeggTil.addEventListener('click', async function () {
   if (fra.oda) {
     lagreOda(fra.oda.liste); // oda.js
     if (fra.oda.lenke) localStorage.setItem(ODA_LENKE_NOKKEL, fra.oda.lenke);
+  }
+  if (fra.naering) {
+    // Slås sammen med dine, så en retting du ikke har lagret ennå blir med
+    localStorage.setItem(NAERING_NOKKEL, JSON.stringify(slaaSammenNaeringValg(hentNaeringValg(), fra.naering)));
   }
   ryddBilder(); // bilder.js: sletter bilder til oppskrifter som er borte
 
