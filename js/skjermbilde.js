@@ -87,13 +87,28 @@ function tolkLinje(tekst) {
 
 // Rydder teksten fra Tesseract: fjerner punkttegn og avkrysningsbokser
 // foran, tomme linjer, overskrifter og linjer uten bokstaver.
+// Vanlige ord der Tesseract leser «ø» som «g» eller «e»
+const OE_RETTINGER = [
+  [/fr[gq]\b/g, 'frø'], [/\bl[ge]k\b/g, 'løk'], [/hvitl[ge]k/g, 'hvitløk'], [/b[ge]nne/g, 'bønne'],
+  [/\br[ge]d\b/g, 'rød'], [/\bt[ge]rr/g, 'tørr'], [/\bsm[ge]r\b/g, 'smør'], [/r[ge]mme/g, 'rømme'], [/fl[ge]te/g, 'fløte']
+];
+
+// Punkttegn foran en linje. Tesseract leser «•» som alt mulig:
+// «e», «eo», ««», «*», eller et tall («6 400 g» der 6 egentlig er •).
+const PUNKT = /^(?:[^0-9a-zæøåA-ZÆØÅ½¼¾\s]+\s*|[eoø©®]{1,2}\s+(?=[\dTIl|½¼¾])|\d\s+(?=\d{2,}\s*[a-zæøå]))/i;
+
 function ryddTekst(tekst) {
-  return tekst.split('\n')
+  const linjer = tekst.split('\n')
     .map(function (linje) {
-      return linje
-        // Alt foran første bokstav eller tall: punkttegn, avkrysningsbokser,
-        // og tegn Tesseract tror punkttegn er («, +, *)
+      linje = linje.trim();
+      const punkt = PUNKT.test(linje);
+      linje = linje
+        .replace(PUNKT, '')
         .replace(/^[^0-9a-zæøåA-ZÆØÅ½¼¾]+/, '')
+        // «1» lest som «T», «I» eller «l»: «Tts salt» → «1 ts salt»
+        .replace(/^[TIl|]\s?(?=(ts|ss|dl|kg|g|stk)\b)/, '1 ')
+        // «0, 5» → «0,5»
+        .replace(/(\d)([,.])\s+(\d)/g, '$1$2$3')
         // Knapper som står ved siden av ingrediensen («+ Oda», «Legg til»)
         .replace(/\s*[+]?\s*(oda|legg til|handle)\s*$/i, '')
         // Tesseract leser ofte «dl» som «di», «d!» eller «då»
@@ -101,8 +116,11 @@ function ryddTekst(tekst) {
         // Mellomrom mellom tall og enhet: «3dl» → «3 dl»
         .replace(/(\d)(dl|cl|ml|kg|g|ss|ts|stk)\b/gi, '$1 $2')
         .replace(/\s+/g, ' ').trim();
+      OE_RETTINGER.forEach(function (r) { linje = linje.replace(r[0], r[1]); });
+      return { tekst: linje, punkt: punkt };
     })
-    .filter(function (linje) {
+    .filter(function (l) {
+      const linje = l.tekst;
       if ((linje.match(/[a-zæøå]/gi) || []).length < 2) return false;
       // Rot: må ha minst ett ord med tre bokstaver
       if (!/[a-zæøå]{3}/i.test(linje)) return false;
@@ -113,6 +131,19 @@ function ryddTekst(tekst) {
       if (/porsjoner|\d\s*pers\b|hold skjermen|skjermen våken/i.test(linje)) return false;
       return true;
     });
+
+  // Er lista en punktliste? Da er en linje UTEN punkt fortsettelsen
+  // av linja over («100 g sammalt hvete eller sammalt» + «rug»).
+  const medPunkt = linjer.filter(function (l) { return l.punkt; }).length;
+  const ut = [];
+  linjer.forEach(function (l) {
+    if (medPunkt >= 2 && medPunkt >= linjer.length / 2 && !l.punkt && ut.length) {
+      ut[ut.length - 1] += ' ' + l.tekst;
+    } else {
+      ut.push(l.tekst);
+    }
+  });
+  return ut;
 }
 
 // Små bilder forstørres til dobbel størrelse før de leses.
