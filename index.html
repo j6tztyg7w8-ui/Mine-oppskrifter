@@ -11,7 +11,28 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Oppskrifter">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+  <!-- Fargen på statuslinja. Riktig farge settes av skriptet under. -->
   <meta name="theme-color" content="#FFFFFF">
+  <!-- Forteller nettleseren at siden har både lyst og mørkt utseende -->
+  <meta name="color-scheme" content="light dark">
+
+  <!-- TEMA (lys/mørk)
+       Dette lille skriptet ligger her øverst, før CSS-en, så riktig
+       tema er på plass før noe tegnes. Ellers kunne skjermen blinke
+       hvitt et øyeblikk når du åpner appen i mørk modus.
+       Valget lagres i localStorage som «auto», «lys» eller «mork». -->
+  <script>
+    function brukTema() {
+      const valg = localStorage.getItem('tema') || 'auto';
+      const systemetErMorkt = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const mork = valg === 'mork' || (valg === 'auto' && systemetErMorkt);
+      // data-tema på <html> styrer fargene i CSS-en
+      document.documentElement.dataset.tema = mork ? 'mork' : 'lys';
+      document.querySelector('meta[name="theme-color"]').content = mork ? '#000000' : '#FFFFFF';
+    }
+    brukTema();
+  </script>
 
   <!-- Ikonet iPhone bruker på hjem-skjermen -->
   <link rel="apple-touch-icon" href="ikoner/apple-touch-icon.png">
@@ -92,16 +113,92 @@
         <p class="dempet">Her samles det du må kjøpe. Kommer i fase 4.</p>
       </section>
 
+      <!-- SIDE: ANNET
+           Knappene her styres av js/annet.js -->
       <section id="side-annet" class="side enkel-side" hidden>
         <h1>Annet</h1>
-        <p class="dempet">Import, backup og innstillinger. Kommer i fase 2.</p>
+
+        <div class="gruppe">
+          <h2 class="gruppe-tittel">Oppskrifter</h2>
+          <p id="antall-info" class="dempet"></p>
+
+          <div class="radknapper">
+            <button type="button" id="knapp-importer" class="radknapp">
+              <span class="radikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span>
+              <span class="radtekst">
+                <span class="radtittel">Importer oppskrifter</span>
+                <span class="radbeskrivelse">Velg oppskrifter.json fra Filer</span>
+              </span>
+            </button>
+
+            <button type="button" id="knapp-lim-inn" class="radknapp">
+              <span class="radikon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg></span>
+              <span class="radtekst">
+                <span class="radtittel">Lim inn oppskrift</span>
+                <span class="radbeskrivelse">Fra oppskriftsskanneren</span>
+              </span>
+            </button>
+
+            <button type="button" id="knapp-backup" class="radknapp">
+              <span class="radikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span>
+              <span class="radtekst">
+                <span class="radtittel">Del backup</span>
+                <span class="radbeskrivelse">Lagre alle oppskriftene i iCloud</span>
+              </span>
+            </button>
+          </div>
+
+          <!-- Usynlig filvelger. «Importer oppskrifter» trykker på den for deg. -->
+          <input type="file" id="filvelger" accept=".json,application/json" hidden>
+
+          <!-- role="status" gjør at skjermlesere leser opp meldingen -->
+          <p id="annet-melding" class="melding" role="status" hidden></p>
+        </div>
+
+        <div class="gruppe">
+          <h2 class="gruppe-tittel">Utseende</h2>
+          <div id="tema-valg" class="segment" role="group" aria-label="Utseende">
+            <button type="button" data-tema="auto">Automatisk</button>
+            <button type="button" data-tema="lys">Lys</button>
+            <button type="button" data-tema="mork">Mørk</button>
+          </div>
+          <p class="dempet liten">Automatisk følger innstillingen på iPhonen eller iPaden.</p>
+        </div>
       </section>
     </main>
   </div>
+
+  <!-- DIALOG: Lim inn oppskrift
+       <dialog> er et innebygd vindu som legger seg over siden. -->
+  <dialog id="dialog-lim-inn" class="dialog" aria-labelledby="lim-inn-tittel">
+    <div class="dialog-innhold">
+      <h2 id="lim-inn-tittel">Lim inn oppskrift</h2>
+      <label for="lim-inn-tekst" class="dempet">Lim inn teksten du kopierte fra oppskriftsskanneren.</label>
+      <textarea id="lim-inn-tekst" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <p id="lim-inn-feil" class="melding feil" role="alert" hidden></p>
+      <div class="dialog-knapper">
+        <button type="button" class="knapp sekundaer" data-lukk>Avbryt</button>
+        <button type="button" id="knapp-lim-inn-fortsett" class="knapp">Fortsett</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- DIALOG: Forhåndsvisning før oppskrifter legges til -->
+  <dialog id="dialog-forhandsvis" class="dialog" aria-labelledby="forhandsvis-tittel">
+    <div class="dialog-innhold">
+      <h2 id="forhandsvis-tittel">Legge til?</h2>
+      <div id="forhandsvis-innhold"></div>
+      <div class="dialog-knapper">
+        <button type="button" class="knapp sekundaer" data-lukk>Avbryt</button>
+        <button type="button" id="knapp-legg-til" class="knapp">Legg til</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- Rekkefølgen er viktig: app.js bruker funksjoner fra oppskrifter.js.
        defer: scriptene kjøres først når hele siden er lest inn. -->
   <script src="js/oppskrifter.js" defer></script>
   <script src="js/app.js" defer></script>
+  <script src="js/annet.js" defer></script>
 </body>
 </html>

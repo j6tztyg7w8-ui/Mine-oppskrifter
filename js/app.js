@@ -15,6 +15,7 @@
 // ----------------------------------------------------------
 const tilstand = {
   oppskrifter: [],      // alle oppskriftene
+  erEksempler: false,   // true hvis vi viser eksempeldataene
   sok: '',              // teksten i søkefeltet
   tagg: 'Alle',         // valgt filterknapp
   valgt: null,          // oppskriften som er åpen (eller null)
@@ -283,7 +284,26 @@ function visVakenKnapp() {
 // Fordelen er at tilbake-sveip og lenker virker av seg selv.
 // ----------------------------------------------------------
 function visSideFraAdresse() {
-  const adresse = decodeURIComponent(location.hash.slice(1)); // fjerner «#»
+  const raa = location.hash.slice(1); // fjerner «#»
+
+  // #ny=<oppskrift> kommer fra oppskriftsskanneren.
+  // Vi fjerner den fra adressen med history.replaceState (så den ikke
+  // dukker opp igjen hvis du laster siden på nytt), og viser oppskriften.
+  if (raa.startsWith('ny=')) {
+    history.replaceState(null, '', location.pathname + location.search + '#oppskrifter');
+    taImotNyOppskrift(raa.slice('ny='.length)); // ligger i annet.js
+    visSideFraAdresse();
+    return;
+  }
+
+  // decodeURIComponent gjør %C3%B8 om til «ø». try/catch i tilfelle
+  // adressen er ødelagt.
+  let adresse = raa;
+  try {
+    adresse = decodeURIComponent(raa);
+  } catch (feil) {
+    adresse = '';
+  }
   let side = adresse || 'oppskrifter';
   let nyValgt = null;
 
@@ -345,6 +365,35 @@ function visSideFraAdresse() {
   if (telefon && side === 'oppskrifter') {
     window.scrollTo(0, tilstand.valgt ? 0 : tilstand.listeRulling);
   }
+
+  if (side === 'annet') {
+    visAnnet(); // ligger i annet.js
+  }
+}
+
+// ----------------------------------------------------------
+// NYE OPPSKRIFTER
+// Kalles fra annet.js når oppskrifter er importert eller limt inn.
+// Lagrer lista og tegner alt på nytt.
+// ----------------------------------------------------------
+function brukNyListe(nyListe) {
+  tilstand.oppskrifter = nyListe;
+  tilstand.erEksempler = false;
+  lagreOppskrifter(nyListe);
+
+  // Finnes den åpne oppskriften fortsatt? Bruk den nye versjonen.
+  if (tilstand.valgt) {
+    const id = tilstand.valgt.id;
+    tilstand.valgt = nyListe.find(function (o) { return o.id === id; }) || null;
+  }
+  // Valgt filter som ikke lenger finnes? Gå tilbake til «Alle».
+  if (tilstand.tagg !== 'Alle' && !brukteTagger(nyListe).includes(tilstand.tagg)) {
+    tilstand.tagg = 'Alle';
+  }
+
+  visFiltre();
+  visListe();
+  visOppskrift();
 }
 
 // ----------------------------------------------------------
@@ -403,7 +452,9 @@ iPadBredde.addEventListener('change', visSideFraAdresse);
 // ----------------------------------------------------------
 async function start() {
   try {
-    tilstand.oppskrifter = await hentOppskrifter();
+    const svar = await hentOppskrifter();
+    tilstand.oppskrifter = svar.oppskrifter;
+    tilstand.erEksempler = svar.erEksempler;
   } catch (feil) {
     console.error(feil);
     el.ingenTreff.textContent = 'Klarte ikke å hente oppskriftene. Sjekk nettet og prøv igjen.';
