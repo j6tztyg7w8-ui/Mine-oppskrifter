@@ -85,17 +85,19 @@ Loggen i fila slås sammen med den på enheten. Ingenting slettes, og det som fi
 
 To korte snarveier som gjelder begge filene. Appen sier selv hvilken fil det gjelder (`oppskrifter.json` eller `matlogg.json`), og sender innholdet via utklippstavlen. Til slutt tar snarveien deg tilbake til appen. Lag dem én gang på hver enhet, og velg **Direkte** under **Annet › Lagring i iCloud**.
 
+Begge filene ligger i **én mappe du velger selv** i Filer (for eksempel en oppskriftsmappe i iCloud Drive). Velg den samme mappen i begge snarveiene. Appen bryr seg ikke om hvor mappen er.
+
 **Lagre fra appen**
 
 1. **Hent utklipp**
 2. **Angi navn** på **Utklipp** til **Snarvei-inndata** (trykk på navnefeltet og velg Snarvei-inndata)
-3. **Lagre fil** – lagre **Endret navn**. Trykk **›**: slå **av** «Spør hvor det skal lagres», la filbanen være **tom**, slå **på** «Overskriv hvis filen finnes»
+3. **Lagre fil** – lagre **Endret navn** til **mappen din** (trykk på mappenavnet og velg den). Trykk **›**: slå **av** «Spør hvor det skal lagres», la filbanen være **tom**, slå **på** «Overskriv hvis filen finnes»
 4. **Åpne** `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`
 5. (Valgfritt) **Vis varslingen** «Lagret i iCloud.»
 
 **Hent til appen**
 
-1. **Hent fil fra** mappen **Shortcuts** i banen **Snarvei-inndata** (henter `oppskrifter.json` eller `matlogg.json` fra iCloud Drive › Shortcuts, der «Lagre fra appen» la den)
+1. **Hent fil fra** **mappen din** (den samme som i «Lagre fra appen») i banen **Snarvei-inndata**. Den henter `oppskrifter.json` eller `matlogg.json` fra akkurat den mappen.
 2. **Hent teksten fra Fil** (så utklippet blir ren tekst som appen kan lese)
 3. **Kopier Tekst til utklipp**
 4. **Åpne** `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`
@@ -112,7 +114,8 @@ Godt å vite:
 - Det du hadde på utklippstavlen fra før, blir erstattet.
 - Første gang spør iOS kanskje om lov til å åpne Snarveier, eller om snarveien får lagre i iCloud Drive. Svar **Tillat alltid**.
 - Får du en fil som heter `oppskrifter.json.txt`: slå på «Ikke inkluder filtype» i **Angi navn** hvis den finnes, og si ifra.
-- Delingsmenyen og de gamle snarveiene virker fortsatt. Bytt tilbake til **Delingsmeny** hvis noe ikke virker.
+- Bytter du mappe, flytter du de gamle filene dit én gang i Filer (eller lagrer på nytt fra enheten med det nyeste).
+- Delingsmenyen og de gamle snarveiene virker fortsatt, men de lagrer i Shortcuts-mappen. Bytt tilbake til **Delingsmeny** hvis noe ikke virker.
 
 ## Tilbake til appen med webapp://
 
