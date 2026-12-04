@@ -177,7 +177,9 @@ skap: sorte bønner, hakkede tomater, ris
 - Linjene kan redigeres, og hver merkes Har, Kan funke eller Mangler.
 - «Legg manglende i Til Oda» og «Lagre som oppskrift».
 - Tesseract lastes fra cdn.jsdelivr.net først når siden brukes (ca. 10 MB første gang, så tar nettleseren vare på det). Teksten leses på enheten; bildet sendes ingen steder.
-- Bildet forstørres og gjøres grått før det leses. Vanlige lesefeil rettes: punkttegn foran linjen, og «di»/«då» etter et tall blir «dl».
+- Små bilder forstørres før de leses (ikke gråtone: da ble «ø» lest som «e»). Vanlige lesefeil rettes: punkttegn foran linjen, «di»/«d!» etter et tall blir «dl», og «+ Oda»-knapper fjernes.
+- Mengden kan stå foran («1 løk») eller bak («Gul løk, finhakket 1», som på Matprat). Statuslinja, «Porsjoner» og overskrifter hoppes over.
+- Varer sammenlignes uten det etter komma eller i parentes: «Gul løk, finhakket» regnes som løk.
 
 ### Fase 8: Næringsinnhold
 - GitHub Action som henter Matvaretabellen 1. januar og 1. juli og lagrer `data/matvarer.json`.
