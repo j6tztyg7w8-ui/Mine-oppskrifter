@@ -100,15 +100,17 @@ Basisvarer telles aldri med i matchingen.
 ```json
 {
   "app": "oppskriftsbok",
-  "versjon": 1,
+  "versjon": 3,
   "lagret": "2026-12-04T18:30:00.000Z",
   "oppskrifter": [ … ],
   "kjokken": [ … ],
   "soppelbotte": [ { "oppskrift": { … }, "slettet": "2026-12-04T18:30:00.000Z" } ],
-  "regler": { "grupper": [ [ … ] ], "basisvarer": [ … ], "samlet": true }
+  "regler": { "grupper": [ [ … ] ], "basisvarer": [ … ], "samlet": true },
+  "bilder": { "chili-sin-carne": "data:image/jpeg;base64,…" }
 }
 ```
-`soppelbotte` og `regler` kom med i fase 4 (versjon 2).
+`soppelbotte` og `regler` kom med i fase 4 (versjon 2), `bilder` i fase 5 (versjon 3).
+En oppskrift med bilde har feltet `"bilde": "<tidspunkt>"`, som sier hvilken versjon av bildet som hører til. Selve bildet ligger i IndexedDB (maks 1200 px, JPEG) og i `bilder` i fila.
 Appen godtar også en ren liste med oppskrifter `[ … ]` og én enkelt oppskrift `{ … }`.
 
 ### Oda-liste (kopieres til utklippstavla)
@@ -182,6 +184,10 @@ skap: sorte bønner, hakkede tomater, ris
 ### Fase 9: Matlogg
 - Logg oppskrifter (per porsjon) og varer (gram eller lagret enhet, for eksempel «1 beger skyr = 160 g»).
 - Favoritter og dagsoversikt over protein, karbohydrater og fiber.
+
+## Ideer for senere
+- **Samme vare i flere grupper?** Nå kan en vare bare stå i én gruppe, og grupper som overlapper slås sammen. Men noen erstatninger gjelder bare i enkelte retter, for eksempel gresk yoghurt i stedet for mascarpone i tiramisu. Kanskje trengs grupper per oppskrift, eller at en vare kan stå i flere grupper.
+- **Snarveier som henter og lagrer automatisk** når jeg trykker «Lagre» eller «Hent». Hindringen: en snarvei kan ikke åpne appen fra hjemskjermen. Den åpner Safari, som har sin egen lagring. Henting krever derfor fortsatt at jeg velger fila. Bør undersøkes på nytt om iOS endrer dette.
 
 ## Eksterne deler som ikke bygges i repoet
 - **Oppskriftsskanneren:** https://claude.ai/artifact/Te5wemJ897PHJ8yGzXj7dL. Den lager oppskrift-JSON fra bilder.

@@ -12,6 +12,7 @@ Se [PLAN.md](PLAN.md) for hva appen skal gjøre og i hvilken rekkefølge den byg
 | `css/stil.css` | Utseendet: farger, skrift og oppsett. |
 | `js/oppskrifter.js` | Data: henter oppskrifter, søker og regner om mengder. |
 | `js/kjokken.js` | Data: kjøkkenlista og utregningen av hva du kan lage. |
+| `js/bilder.js` | Bildene: krymper dem og lagrer dem i nettleserens database (IndexedDB). |
 | `js/app.js` | Det du ser og trykker på: lista, oppskriften, menyen og skjermlåsen. |
 | `js/hva-har-jeg.js` | Siden «Hva har jeg?»: kjøkkenet og forslagene. |
 | `js/rediger.js` | Skjemaet for å redigere en oppskrift eller skrive inn en ny. |
