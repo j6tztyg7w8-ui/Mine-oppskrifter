@@ -1,41 +1,27 @@
 // ==========================================================
-// snarveier.js – lagre og hente i iCloud DIREKTE med snarveier
+// snarveier.js – lagre og hente i iCloud med snarveier
 // ==========================================================
-// «Direkte» er standard (kan byttes under Annet › Lagring i iCloud),
-// så du slipper delingsmenyen. Fire faste snarveier, én per fil og
-// retning, slik som i treningsappen. Ingen Snarvei-inndata.
+// LAGRE (ingen delingsmeny): i ett og samme trykk kopierer appen
+//   JSON-en til utklippstavla med navigator.clipboard.writeText, og
+//   åpner så shortcuts://run-shortcut?name=<snarvei>&input=clipboard.
+//   Snarveiene: «Lagre oppskrifter», «Lagre kjøkken», «Lagre matlogg».
 //
-// LAGRE: appen kopierer innholdet i fila til utklippstavlen og starter
-//   «Lagre oppskrifter» eller «Lagre matlogg». Snarveien lagrer
-//   utklippet som oppskrifter.json / matlogg.json i mappen din, og
-//   åpner appen igjen med webapp://.
-//
-// HENTE: appen starter «Hent oppskrifter» eller «Hent matlogg».
-//   Snarveien kopierer teksten i fila til utklippstavlen og åpner
-//   appen igjen. Da trykker du «Lim inn fila fra iCloud».
+// HENTE: appen åpner «Hent oppskrifter» eller «Hent matlogg».
+//   Snarveien kopierer teksten i fila og åpner appen igjen. Da
+//   trykker du «Lim inn fila fra iCloud». Du kan også velge fila i Filer.
 //
 // Oppskrift på snarveiene står i SNARVEIER.md.
 
 'use strict';
 
-// Navnet på snarveien for hver fil
-const SNARVEIER = {
-  lagre: { 'oppskrifter.json': 'Lagre oppskrifter', 'matlogg.json': 'Lagre matlogg' },
-  hent: { 'oppskrifter.json': 'Hent oppskrifter', 'matlogg.json': 'Hent matlogg' }
-};
-const ICLOUD_MATE_NOKKEL = 'icloudMate'; // 'deling' = delingsmenyen, ellers Direkte
-
-// Bruker vi snarveiene direkte? Det er standard. Bare hvis du har
-// valgt «Delingsmeny», brukes delingsmenyen.
-function brukerSnarveier() {
-  return localStorage.getItem(ICLOUD_MATE_NOKKEL) !== 'deling';
-}
+const SNARVEI_HENT = { 'oppskrifter.json': 'Hent oppskrifter', 'matlogg.json': 'Hent matlogg' };
 
 // Starter en snarvei. Viser også en lenke nederst på skjermen,
 // i tilfelle iPhonen ikke åpner Snarveier av seg selv. Et trykk
 // rett på en lenke virker alltid.
-function kjorSnarvei(navn) {
-  const adresse = 'shortcuts://run-shortcut?name=' + encodeURIComponent(navn);
+// medUtklipp = true gir snarveien utklippstavla som inndata.
+function kjorSnarvei(navn, medUtklipp) {
+  const adresse = 'shortcuts://run-shortcut?name=' + encodeURIComponent(navn) + (medUtklipp ? '&input=clipboard' : '');
   visSnarveiLenke(navn, adresse);
   location.href = adresse;
 }
@@ -64,15 +50,20 @@ document.addEventListener('visibilitychange', function () {
   if (boks && document.visibilityState === 'visible') boks.hidden = true;
 });
 
-// Lagrer tekst som filnavn i iCloud
-async function lagreMedSnarvei(tekst, filnavn) {
-  await kopier(tekst); // oda.js
-  kjorSnarvei(SNARVEIER.lagre[filnavn]);
+// LAGRE: kopierer teksten til utklippstavla og åpner snarveien.
+// Må kalles rett fra et trykk, uten venting før (ellers nekter
+// iPhonen å skrive til utklippstavla).
+async function lagreViaSnarvei(tekst, snarvei) {
+  if (!navigator.clipboard || !navigator.clipboard.writeText) {
+    throw new Error('Appen får ikke skrive til utklippstavla her.');
+  }
+  await navigator.clipboard.writeText(tekst);
+  kjorSnarvei(snarvei, true);
 }
 
-// Ber snarveien legge fila på utklippstavlen
+// HENTE: ber snarveien legge fila på utklippstavla
 function hentMedSnarvei(filnavn) {
-  kjorSnarvei(SNARVEIER.hent[filnavn]);
+  kjorSnarvei(SNARVEI_HENT[filnavn], false);
 }
 
 // Leser utklippstavlen. iPhonen spør først om lov («Lim inn»).
@@ -82,36 +73,3 @@ async function lesUtklipp() {
   }
   return navigator.clipboard.readText();
 }
-
-// ----------------------------------------------------------
-// VALGET: Delingsmeny eller Direkte
-// Tekstene på knappene endres etter hva du har valgt.
-// ----------------------------------------------------------
-function visIcloudMate() {
-  const direkte = brukerSnarveier();
-  const tekster = {
-    'beskr-backup': direkte ? 'Oppskrifter og kjøkken, med snarveien «Lagre oppskrifter»' : 'Del fila (f.eks. «Arkiver i Filer»)',
-    'beskr-importer': direkte ? 'Med snarveien «Hent oppskrifter»' : 'Velg oppskrifter.json i Filer',
-    'beskr-lagre-matlogg': direkte ? 'Med snarveien «Lagre matlogg»' : 'Del fila (f.eks. «Arkiver i Filer»)',
-    'beskr-hent-matlogg': direkte ? 'Med snarveien «Hent matlogg». Slås sammen med loggen her.' : 'Velg matlogg.json i Filer. Slås sammen med loggen her.'
-  };
-  Object.keys(tekster).forEach(function (id) {
-    const el = document.getElementById(id);
-    if (el) el.textContent = tekster[id];
-  });
-  document.querySelectorAll('#icloud-mate button').forEach(function (knapp) {
-    knapp.setAttribute('aria-pressed', (knapp.dataset.mate === 'snarvei') === direkte);
-  });
-}
-
-document.getElementById('icloud-mate').addEventListener('click', function (event) {
-  const knapp = event.target.closest('button');
-  if (!knapp) return;
-  if (knapp.dataset.mate === 'deling') localStorage.setItem(ICLOUD_MATE_NOKKEL, 'deling');
-  else localStorage.removeItem(ICLOUD_MATE_NOKKEL);
-  // Venter en «Lim inn»-knapp fra forrige gang? Den hører til den gamle måten.
-  document.querySelectorAll('.lim-inn-fil').forEach(function (k) { k.hidden = true; });
-  visIcloudMate();
-});
-
-visIcloudMate();

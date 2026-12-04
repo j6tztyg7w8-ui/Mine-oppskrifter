@@ -142,9 +142,23 @@ kjEl.melding.addEventListener('click', function (event) {
   kjEl.melding.hidden = true;
 });
 
-// «Lagre i iCloud» øverst på siden. Selve lagringen ligger i annet.js.
-kjEl.knappLagre.addEventListener('click', function () {
-  lagreIIcloud(function (tekst) { visKjokkenMelding(trygg(tekst)); });
+// «Lagre i iCloud» øverst på siden: kjøkkenet alene, med snarveien
+// «Lagre kjøkken» (snarveier.js). Ingen delingsmeny.
+// (Kjøkkenet er også med i oppskrifter.json.)
+kjEl.knappLagre.addEventListener('click', async function () {
+  const innhold = {
+    app: 'oppskriftsbok',
+    type: 'kjokken',
+    versjon: 5,
+    lagret: new Date().toISOString(),
+    kjokken: hentKjokken()
+  };
+  try {
+    await lagreViaSnarvei(JSON.stringify(innhold, null, 2), 'Lagre kjøkken');
+    visKjokkenMelding('Kopiert. Snarveien «Lagre kjøkken» lagrer nå kjøkkenet i iCloud.');
+  } catch (feil) {
+    visKjokkenMelding(trygg('Fikk ikke kopiert til utklippstavla: ' + feil.message));
+  }
 });
 
 // ----------------------------------------------------------

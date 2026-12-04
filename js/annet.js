@@ -88,8 +88,9 @@ function visUlagret() {
 
 // ----------------------------------------------------------
 // LAGRE I iCLOUD
-// Lager fila oppskrifter.json med alt du har, og åpner
-// delingsmenyen. Der velger du snarveien «Lagre oppskrifter».
+// Lager innholdet i oppskrifter.json med alt du har, kopierer det
+// til utklippstavla og åpner snarveien «Lagre oppskrifter»
+// (snarveier.js). Ingen delingsmeny.
 // visTekst er en funksjon som viser resultatet der du trykket.
 // ----------------------------------------------------------
 async function lagreIIcloud(visTekst) {
@@ -107,43 +108,12 @@ async function lagreIIcloud(visTekst) {
     naering: hentNaeringValg() // naering.js: matvarer og vekter du har rettet
   };
   // null, 2 gir pent innrykk, så fila er lett å lese
-  const tekst = JSON.stringify(innhold, null, 2);
-
-  // «Direkte»: snarveien lagrer fila uten delingsmenyen (snarveier.js)
-  if (brukerSnarveier()) {
-    try {
-      await lagreMedSnarvei(tekst, FILNAVN);
-      merkLagret();
-      visTekst('Snarveien «Lagre oppskrifter» lagrer nå ' + FILNAVN + ' i iCloud og sender deg tilbake hit.');
-    } catch (feil) {
-      visTekst('Fikk ikke kopiert fila til snarveien: ' + feil.message);
-    }
-    return;
-  }
-
-  const fil = new File([tekst], FILNAVN, { type: 'application/json' });
-
-  // canShare sjekker om enheten kan dele filer
-  if (navigator.canShare && navigator.canShare({ files: [fil] })) {
-    try {
-      await navigator.share({ files: [fil] });
-      merkLagret();
-      visTekst('Sendt til delingsmenyen. Valgte du «Lagre oppskrifter», ligger alt nå i iCloud.');
-    } catch (feil) {
-      // AbortError betyr at du lukket delingsmenyen. Det er ikke en feil.
-      if (feil.name !== 'AbortError') {
-        visTekst('Klarte ikke å dele fila: ' + feil.message);
-      }
-    }
-  } else {
-    // Reserveløsning (for eksempel på Mac): last ned fila i stedet
-    const lenke = document.createElement('a');
-    lenke.href = URL.createObjectURL(fil);
-    lenke.download = FILNAVN;
-    lenke.click();
-    URL.revokeObjectURL(lenke.href);
+  try {
+    await lagreViaSnarvei(JSON.stringify(innhold, null, 2), 'Lagre oppskrifter');
     merkLagret();
-    visTekst('Deling støttes ikke her, så fila ble lastet ned i stedet.');
+    visTekst('Kopiert. Snarveien «Lagre oppskrifter» lagrer nå ' + FILNAVN + ' i iCloud.');
+  } catch (feil) {
+    visTekst('Fikk ikke kopiert til utklippstavla: ' + feil.message);
   }
 }
 
@@ -173,6 +143,19 @@ function behandleTekst(tekst, fraFil) {
   const tolket = tolkJson(tekst);
   if (tolket.feil) return tolket.feil;
   const data = tolket.data;
+
+  // Bare kjøkkenet (fra «Lagre kjøkken»)? Da endres bare kjøkkenet,
+  // og oppskriftene dine blir ikke rørt.
+  if (data && !Array.isArray(data) && Array.isArray(data.kjokken) && !Array.isArray(data.oppskrifter)) {
+    const kjokken = validerKjokken(data.kjokken);
+    ventende = { kunKjokken: kjokken };
+    annetEl.forhandsvisTittel.textContent = 'Hente kjøkkenet?';
+    annetEl.knappLeggTil.textContent = 'Hent';
+    annetEl.forhandsvisInnhold.innerHTML = '<p>Kjøkkenet: ' + kjokken.length + ' varer. De erstatter de ' +
+      hentKjokken().length + ' varene du har nå. Oppskriftene endres ikke.</p>';
+    annetEl.dialogForhandsvis.showModal();
+    return null;
+  }
 
   // Er dette hele fila fra iCloud (med kjøkken)?
   const erHeleFila = data && !Array.isArray(data) && Array.isArray(data.kjokken);
@@ -362,6 +345,14 @@ async function hentBilderFraFila(svar, bilder) {
 // «Legg til» / «Hent» i forhåndsvisningen
 annetEl.knappLeggTil.addEventListener('click', async function () {
   if (!ventende) return;
+  if (ventende.kunKjokken) {
+    brukNyttKjokken(ventende.kunKjokken, true); // hva-har-jeg.js
+    ventende = null;
+    annetEl.dialogForhandsvis.close();
+    visMelding('Ferdig: kjøkkenet er hentet.', 'ok');
+    visAnnet();
+    return;
+  }
   const { fra, svar, fraFil } = ventende; // henter ut feltene fra objektet
   ventende = null; // hindrer at to trykk legger til to ganger
   const erHeleFila = fra.kjokken !== null;
@@ -430,13 +421,14 @@ document.querySelectorAll('[data-lukk]').forEach(function (knapp) {
 // HENT FRA iCLOUD (fil fra Filer)
 // ----------------------------------------------------------
 annetEl.knappImporter.addEventListener('click', function () {
-  // «Direkte»: snarveien legger fila på utklippstavlen (snarveier.js)
-  if (brukerSnarveier()) {
-    hentMedSnarvei(FILNAVN);
-    annetEl.knappLimInnFil.hidden = false;
-    visMelding('Snarveien kopierer fila og sender deg tilbake hit. Trykk så «Lim inn fila fra iCloud».', 'ok');
-    return;
-  }
+  // Snarveien legger fila på utklippstavla (snarveier.js)
+  hentMedSnarvei(FILNAVN);
+  annetEl.knappLimInnFil.hidden = false;
+  visMelding('Snarveien kopierer fila og sender deg tilbake hit. Trykk så «Lim inn fila fra iCloud».', 'ok');
+});
+
+// «Velg fila i Filer» i stedet for snarveien
+document.getElementById('knapp-velg-fil').addEventListener('click', function () {
   annetEl.filvelger.value = ''; // så samme fil kan velges to ganger på rad
   annetEl.filvelger.click();    // åpner Filer
 });

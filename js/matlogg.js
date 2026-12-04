@@ -419,54 +419,31 @@ loggEl.skjema.addEventListener('submit', function (event) {
 
 // ----------------------------------------------------------
 // ICLOUD: matlogg.json
-// «Lagre matlogg i iCloud» deler fila. Snarveien «Lagre matlogg»
-// lagrer den i iCloud Drive. «Hent matlogg» slår sammen fila med
-// loggen her (ingenting slettes, like loggføringer telles én gang).
+// «Lagre matlogg i iCloud» kopierer loggen til utklippstavla og åpner
+// snarveien «Lagre matlogg» (snarveier.js). «Hent matlogg» slår
+// sammen fila med loggen her (ingenting slettes, like loggføringer
+// telles én gang).
 // ----------------------------------------------------------
 document.getElementById('knapp-lagre-matlogg').addEventListener('click', async function () {
-  const tekst = JSON.stringify(hentMatlogg(), null, 2);
-
-  // «Direkte»: snarveien lagrer fila uten delingsmenyen (snarveier.js)
-  if (brukerSnarveier()) {
-    try {
-      await lagreMedSnarvei(tekst, MATLOGG_FILNAVN);
-      localStorage.removeItem('matloggUlagret');
-      visLoggMelding('Snarveien «Lagre matlogg» lagrer nå ' + MATLOGG_FILNAVN + ' i iCloud og sender deg tilbake hit.');
-    } catch (feil) {
-      visLoggMelding('Fikk ikke kopiert loggen til snarveien: ' + feil.message);
-    }
-    return;
-  }
-
-  const fil = new File([tekst], MATLOGG_FILNAVN, { type: 'application/json' });
-  if (navigator.canShare && navigator.canShare({ files: [fil] })) {
-    try {
-      await navigator.share({ files: [fil] });
-      localStorage.removeItem('matloggUlagret');
-      visLoggMelding('Sendt til delingsmenyen. Valgte du «Lagre matlogg», ligger loggen nå i iCloud.');
-    } catch (feil) {
-      if (feil.name !== 'AbortError') visLoggMelding('Klarte ikke å dele fila: ' + feil.message);
-    }
-  } else {
-    const lenke = document.createElement('a');
-    lenke.href = URL.createObjectURL(fil);
-    lenke.download = MATLOGG_FILNAVN;
-    lenke.click();
-    URL.revokeObjectURL(lenke.href);
+  try {
+    await lagreViaSnarvei(JSON.stringify(hentMatlogg(), null, 2), 'Lagre matlogg');
     localStorage.removeItem('matloggUlagret');
-    visLoggMelding('Deling støttes ikke her, så fila ble lastet ned i stedet.');
+    visLoggMelding('Kopiert. Snarveien «Lagre matlogg» lagrer nå ' + MATLOGG_FILNAVN + ' i iCloud.');
+  } catch (feil) {
+    visLoggMelding('Fikk ikke kopiert til utklippstavla: ' + feil.message);
   }
 });
 
 const knappLimInnMatlogg = document.getElementById('knapp-lim-inn-matlogg');
 
 document.getElementById('knapp-hent-matlogg').addEventListener('click', function () {
-  if (brukerSnarveier()) {
-    hentMedSnarvei(MATLOGG_FILNAVN);
-    knappLimInnMatlogg.hidden = false;
-    visLoggMelding('Snarveien kopierer fila og sender deg tilbake hit. Trykk så «Lim inn fila fra iCloud».');
-    return;
-  }
+  hentMedSnarvei(MATLOGG_FILNAVN); // snarveier.js
+  knappLimInnMatlogg.hidden = false;
+  visLoggMelding('Snarveien kopierer fila og sender deg tilbake hit. Trykk så «Lim inn fila fra iCloud».');
+});
+
+// «Velg fila i Filer» i stedet for snarveien
+document.getElementById('knapp-velg-matlogg-fil').addEventListener('click', function () {
   loggEl.filvelger.value = '';
   loggEl.filvelger.click();
 });

@@ -32,7 +32,7 @@ En personlig oppskriftsbok som webapp for iPhone og iPad. Den lagres på hjem-sk
 ### Lagring
 - Appen lagrer data lokalt med `localStorage`.
 - **Én felles fil i iCloud:** Oppskrifter, kjøkkenlista (og senere søppelbøtta) ligger i én fil, `oppskrifter.json`, i iCloud Drive (se formatet under).
-  - *Lagre i iCloud:* Appen lager fila og åpner delingsmenyen med `navigator.share({ files })`. Der velger jeg snarveien «Lagre oppskrifter», som lagrer fila i iCloud og overskriver den gamle.
+  - *Lagre i iCloud:* (Endret senere, se «Lagring med snarveier, uten delingsmeny».) Først åpnet appen delingsmenyen med `navigator.share({ files })`. Nå kopierer den JSON-en til utklippstavla og åpner snarveien «Lagre oppskrifter» direkte.
   - *Hent fra iCloud:* Appen åpner Filer (`<input type="file">`), og jeg velger fila. Oppskrifter slås sammen (ingenting slettes), kjøkkenlista erstattes.
   - Appen husker om noe er endret siden sist jeg lagret, og minner meg på det.
   - *Hvorfor ikke `#data=` via snarvei?* En vanlig lenke åpner Safari, som har sin egen lagring. (Senere funnet: `webapp://` åpner appen på hjem-skjermen, se «Direkte lagring» under.)
@@ -213,7 +213,7 @@ skap: sorte bønner, hakkede tomater, ris
 - Dagsoversikt med sum for kcal, protein, karbohydrater og fiber, og piler for å bla mellom dager. Slett med ×, med «Angre».
 - «Logg igjen» (de siste 8 ulike) fungerer som favoritter: ett trykk logger samme mengde på nytt.
 - Loggen er personlig og lagres for seg selv: localStorage `matlogg` og fila `matlogg.json`, **ikke** i `oppskrifter.json`.
-- «Lagre matlogg i iCloud» deler `matlogg.json` via delingsmenyen til snarveien «Lagre matlogg» (se SNARVEIER.md). «Hent matlogg fra iCloud» slår fila sammen med loggen på enheten (ingenting slettes; like loggføringer telles én gang).
+- «Lagre matlogg i iCloud» kopierer `matlogg.json` til utklippstavla og åpner snarveien «Lagre matlogg» (se SNARVEIER.md). «Hent matlogg fra iCloud» slår fila sammen med loggen på enheten (ingenting slettes; like loggføringer telles én gang).
 
 Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 ```json
@@ -237,7 +237,13 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - **En vare kan stå i flere grupper.** Grupper du lager selv, slås ikke lenger sammen. Gresk yoghurt kan være i gruppe med mascarpone og i en annen med vanlig yoghurt. Da kan gresk yoghurt erstatte begge, men mascarpone og vanlig yoghurt regnes ikke som like. Har en gruppe alle varene fra før, lages det ingen ny.
   - «Hent standardlista på nytt»: en standardgruppe som deler varer med nøyaktig én av gruppene dine, fyller på den. Ellers blir den en egen gruppe.
 - **Del-knapp** på oppskriften, ved siden av Rediger. Deler oppskriften som tekst via delingsmenyen: tittel, porsjoner (det antallet du har valgt), tid, ingredienser, fremgangsmåte, tips og kilde. Ingenting annet fra appen blir med. Uten delingsmeny kopieres teksten.
-- **Direkte lagring med snarveier** (standard, kan byttes til «Delingsmeny» under Annet › Lagring i iCloud, gjelder per enhet). Fire faste snarveier uten Snarvei-inndata, som i treningsappen: «Lagre oppskrifter», «Hent oppskrifter», «Lagre matlogg», «Hent matlogg». Appen starter dem med `shortcuts://run-shortcut?name=…`. Lagre: appen kopierer fila til utklippstavlen, snarveien lagrer den i mappen du har valgt. Hent: snarveien kopierer teksten i fila, og appen leser den med «Lim inn fila fra iCloud». Alle snarveiene slutter med `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`, som åpner appen på hjem-skjermen igjen. Oppskrift i `SNARVEIER.md`.
+- **Lagring med snarveier, uten delingsmeny.** Alle «Lagre i iCloud»-knappene gjør dette i ett og samme trykk: kopierer JSON-en til utklippstavla med `navigator.clipboard.writeText`, og åpner så `shortcuts://run-shortcut?name=<snarveinavn>&input=clipboard`.
+  - «Lagre i iCloud» under Annet → **Lagre oppskrifter** (`oppskrifter.json`, alt: oppskrifter, kjøkken, grupper, bilder, Oda, næring)
+  - «Lagre i iCloud» på Hva har jeg? → **Lagre kjøkken** (`kjokken.json`: `{ app, type: "kjokken", versjon, lagret, kjokken }`)
+  - «Lagre matlogg i iCloud» → **Lagre matlogg** (`matlogg.json`)
+  - Henting: **Hent oppskrifter** / **Hent matlogg** kopierer teksten i fila, og appen leser den med «Lim inn fila fra iCloud». Eller «Velg … i Filer».
+  - En fil med bare kjøkken endrer bare kjøkkenet. Oppskriftene røres ikke.
+  - Snarveiene slutter med `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`, som åpner appen på hjem-skjermen igjen. Oppskrift i `SNARVEIER.md`.
 
 ### Alltid nyeste versjon
 - `sw.js` (service worker): med nett hentes alltid nyeste versjon av appens filer, uten nett brukes kopien fra sist. Hindrer at appen på hjem-skjermen blander gamle og nye filer.
