@@ -1,6 +1,6 @@
 # Snarveier
 
-Appen har ingen server, så iCloud-lagringen går via Snarveier-appen på iPhone og iPad. Alt (oppskrifter og kjøkken) ligger i **én fil**, `oppskrifter.json`, og du trenger bare **én snarvei**.
+Appen har ingen server, så iCloud-lagringen går via Snarveier-appen på iPhone og iPad. Oppskrifter og kjøkken ligger i `oppskrifter.json` (snarveien **Lagre oppskrifter**). Matloggen er personlig og ligger for seg selv i `matlogg.json` (snarveien **Lagre matlogg**).
 
 Navnene på knapper og menyer kan variere litt mellom iOS-versjoner. Ser noe annerledes ut, se etter noe som ligner.
 
@@ -43,6 +43,39 @@ Har du endret noe uten å lagre, får **Annet** i menyen en oransje prikk.
 Oppskriftene slås sammen: ingenting slettes, og oppskrifter med samme id blir oppdatert. Kjøkkenlista erstattes av den i fila.
 
 **Tips:** Lagre på den ene enheten før du henter på den andre. Ellers kan du hente en gammel kjøkkenliste.
+
+## Lagre matlogg
+
+Brukes av «Lagre matlogg i iCloud» (under **Annet › Personlig › Matlogg**). Matloggen er personlig og ligger derfor i en egen fil, `matlogg.json`, med en egen snarvei. Den lages nesten likt som «Lagre oppskrifter».
+
+**Lag snarveien**
+
+1. Åpne **Snarveier** og trykk **+** øverst til høyre.
+2. Trykk på navnet øverst og gi snarveien navnet **Lagre matlogg**.
+3. Trykk på **ⓘ** (eller navnet → **Detaljer**) og slå på **Vis i delingsark**. Trykk **Ferdig**.
+4. Øverst i snarveien står det nå «Motta **Alle** fra **Delingsark**». Trykk på **Alle** og velg bare **Filer**.
+5. Søk etter handlingen **Lagre fil** og legg den til. Den skal lagre **Snarvei-inndata**.
+6. Trykk på pila **›** i handlingen og:
+   - slå **av** «Spør hvor det skal lagres»
+   - skriv `matlogg.json` i feltet for undermappe/filbane
+   - slå **på** «Overskriv hvis filen finnes»
+7. Trykk **Ferdig**.
+
+Fila havner i **Filer → iCloud Drive → Shortcuts → matlogg.json**, ved siden av `oppskrifter.json`.
+
+**Lagre**
+
+1. **Annet → Matlogg → Lagre matlogg i iCloud**.
+2. Velg **Lagre matlogg** i delingsmenyen. (Ser du den ikke, rull til bunnen og trykk **Rediger handlinger** for å legge den til.)
+
+Pass på å velge **Lagre matlogg** og ikke **Lagre oppskrifter**. Velger du feil, overskriver matloggen oppskriftsfila. (Skjer det, lagrer du oppskriftene på nytt med «Lagre i iCloud».)
+
+**Hente (på den andre enheten)**
+
+1. **Annet → Matlogg → Hent matlogg fra iCloud**.
+2. Velg **iCloud Drive → Shortcuts → matlogg.json**.
+
+Loggen i fila slås sammen med den på enheten. Ingenting slettes, og det som finnes begge steder, telles én gang.
 
 ## Hvorfor ikke en snarvei som åpner appen?
 
