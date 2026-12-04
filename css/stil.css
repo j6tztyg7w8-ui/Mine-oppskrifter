@@ -2942,3 +2942,39 @@ p.naering-kort {
 .naering-del {
   margin: 8px 0 0;
 }
+
+/* «Åpnet ikke Snarveier seg?» med en lenke som kjører snarveien */
+.snarvei-reserve {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--trygg-bunn) + 84px);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 12px 12px 12px 16px;
+  border-radius: 16px;
+  background: var(--tekst);
+  color: var(--bakgrunn);
+  font-size: 15px;
+}
+
+.snarvei-reserve span {
+  flex: 1 1 140px;
+}
+
+.snarvei-reserve .knapp {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.snarvei-reserve .ikonknapp {
+  color: var(--bakgrunn);
+}
+
+.snarvei-reserve[hidden] {
+  display: none;
+}

@@ -31,10 +31,38 @@ function brukerSnarveier() {
   return localStorage.getItem(ICLOUD_MATE_NOKKEL) !== 'deling';
 }
 
-// Starter en snarvei
+// Starter en snarvei. Viser også en lenke nederst på skjermen,
+// i tilfelle iPhonen ikke åpner Snarveier av seg selv. Et trykk
+// rett på en lenke virker alltid.
 function kjorSnarvei(navn) {
-  location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(navn);
+  const adresse = 'shortcuts://run-shortcut?name=' + encodeURIComponent(navn);
+  visSnarveiLenke(navn, adresse);
+  location.href = adresse;
 }
+
+function visSnarveiLenke(navn, adresse) {
+  let boks = document.getElementById('snarvei-reserve');
+  if (!boks) {
+    boks = document.createElement('div');
+    boks.id = 'snarvei-reserve';
+    boks.className = 'snarvei-reserve';
+    boks.setAttribute('role', 'status');
+    document.body.appendChild(boks);
+    boks.addEventListener('click', function (event) {
+      if (event.target.closest('[data-lukk-reserve]')) boks.hidden = true;
+    });
+  }
+  boks.innerHTML = '<span>Åpnet ikke Snarveier seg?</span>' +
+    '<a class="knapp" href="' + adresse + '">Kjør «' + trygg(navn) + '»</a>' +
+    '<button type="button" class="ikonknapp" data-lukk-reserve aria-label="Lukk">' + ODA_KRYSS + '</button>';
+  boks.hidden = false;
+}
+
+// Kommer du tilbake fra Snarveier, trengs ikke lenken lenger
+document.addEventListener('visibilitychange', function () {
+  const boks = document.getElementById('snarvei-reserve');
+  if (boks && document.visibilityState === 'visible') boks.hidden = true;
+});
 
 // Lagrer tekst som filnavn i iCloud
 async function lagreMedSnarvei(tekst, filnavn) {
