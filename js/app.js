@@ -22,7 +22,8 @@ const tilstand = {
   porsjoner: 0,         // valgt antall porsjoner for den åpne oppskriften
   fane: 'ingredienser', // telefon: «ingredienser» eller «steg»
   vaken: false,         // skal skjermen holdes våken?
-  listeRulling: 0       // telefon: hvor langt ned i lista du var
+  listeRulling: 0,      // telefon: hvor langt ned i lista du var
+  forrigeSide: 'oppskrifter' // hvor tilbake-pila på en oppskrift går
 };
 
 // Snarveier til elementer i index.html vi bruker ofte.
@@ -203,9 +204,17 @@ function visIngredienser() {
   const o = tilstand.valgt;
   document.getElementById('porsjonstall').textContent = tilstand.porsjoner + ' pers';
 
+  const kjokken = hentKjokken(); // kjokken.js
+
   document.getElementById('ingrediensliste').innerHTML = o.ingredienser.map(function (ingrediens) {
     const mengde = regnOmMengde(ingrediens, o.porsjoner, tilstand.porsjoner);
-    return `<li><span class="ingrediensnavn">${trygg(ingrediens.navn)}</span><span class="mengde">${trygg(mengde)}</span></li>`;
+    // «Har» vises på det du har i kjøkkenet (ikke på basisvarer som salt)
+    const har = !erBasisvare(ingrediens.navn) && harVare(kjokken, ingrediens.navn);
+    return `<li>
+        <span class="ingrediensnavn">${trygg(ingrediens.navn)}</span>
+        <span class="mengde">${trygg(mengde)}</span>
+        ${har ? '<span class="har">Har</span>' : ''}
+      </li>`;
   }).join('');
 }
 
@@ -339,17 +348,17 @@ function visSideFraAdresse() {
   // mens en oppskrift er åpen.
   document.body.classList.toggle('viser-oppskrift', nyValgt !== null);
 
-  if (side === 'oppskrifter') {
-    if (nyValgt) {
-      // Telefon: husk hvor langt ned i lista du var før oppskriften åpnes.
-      if (telefon && !forrige) tilstand.listeRulling = window.scrollY;
-      tilstand.valgt = nyValgt;
-    } else if (telefon) {
-      // Telefon: tilbake til lista betyr at oppskriften lukkes.
-      tilstand.valgt = null;
+  if (nyValgt) {
+    // Telefon: husk hvor langt ned i lista du var før oppskriften åpnes.
+    if (telefon && !forrige && tilstand.forrigeSide === 'oppskrifter') {
+      tilstand.listeRulling = window.scrollY;
     }
-    // iPad uten valgt oppskrift i adressen: den forrige blir stående.
+    tilstand.valgt = nyValgt;
+  } else if (telefon) {
+    // Telefon: går du fra en oppskrift, lukkes den.
+    tilstand.valgt = null;
   }
+  // iPad uten valgt oppskrift i adressen: den forrige blir stående.
 
   if (tilstand.valgt !== forrige) {
     if (tilstand.valgt) {
@@ -369,17 +378,32 @@ function visSideFraAdresse() {
   if (side === 'annet') {
     visAnnet(); // ligger i annet.js
   }
+  if (side === 'hva-har-jeg') {
+    visKjokken(); // ligger i hva-har-jeg.js
+  }
+
+  // Husk siste side som ikke er en oppskrift, så tilbake-pila på en
+  // oppskrift tar deg dit du kom fra (lista eller «Hva har jeg?»).
+  if (!nyValgt) {
+    tilstand.forrigeSide = side;
+  }
+  const tilbake = el.oppskrift.querySelector('.tilbake');
+  if (tilbake) {
+    tilbake.href = '#' + (tilstand.forrigeSide || 'oppskrifter');
+  }
 }
 
 // ----------------------------------------------------------
 // NYE OPPSKRIFTER
-// Kalles fra annet.js når oppskrifter er importert eller limt inn.
-// Lagrer lista og tegner alt på nytt.
+// Kalles fra annet.js når oppskrifter er hentet eller limt inn.
+// Lagrer lista og tegner alt på nytt. fraIcloud = true betyr at
+// lista nettopp kom fra iCloud, så den trenger ikke lagres dit igjen.
 // ----------------------------------------------------------
-function brukNyListe(nyListe) {
+function brukNyListe(nyListe, fraIcloud) {
   tilstand.oppskrifter = nyListe;
   tilstand.erEksempler = false;
   lagreOppskrifter(nyListe);
+  if (!fraIcloud) merkUlagret(); // annet.js
 
   // Finnes den åpne oppskriften fortsatt? Bruk den nye versjonen.
   if (tilstand.valgt) {
@@ -455,6 +479,7 @@ async function start() {
     const svar = await hentOppskrifter();
     tilstand.oppskrifter = svar.oppskrifter;
     tilstand.erEksempler = svar.erEksempler;
+    await hentIngrediensregler(); // kjokken.js
   } catch (feil) {
     console.error(feil);
     el.ingenTreff.textContent = 'Klarte ikke å hente oppskriftene. Sjekk nettet og prøv igjen.';

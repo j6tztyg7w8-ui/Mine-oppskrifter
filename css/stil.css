@@ -710,6 +710,249 @@ svg {
   gap: 14px;
 }
 
+/* «Har» ved ingredienser du har i kjøkkenet */
+.har {
+  flex-shrink: 0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--lysgronn);
+  color: var(--gronn-tekst);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ==========================================================
+   HVA HAR JEG?
+   På telefon: kjøkkenet øverst og forslagene under.
+   ========================================================== */
+.kjokken-kolonne {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: max(56px, calc(var(--trygg-topp) + 16px)) 20px 8px;
+}
+
+.forslag-kolonne {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px 24px;
+}
+
+/* Overskrift og knapp på samme linje */
+.tittelrad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Liten knapp med kant, f.eks. «Lagre i iCloud» */
+.liten-knapp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--kant);
+  border-radius: 10px;
+  background: var(--bakgrunn);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.liten-knapp svg {
+  width: 20px;
+  height: 20px;
+}
+
+.kjokken-skjema {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.legg-til-rad {
+  display: flex;
+  gap: 8px;
+}
+
+.legg-til-rad input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--flate);
+  color: var(--tekst);
+  font: inherit;
+  font-size: 16px; /* minst 16 px, ellers zoomer iPhone inn */
+  outline: none;
+}
+
+.legg-til-rad input:focus-visible {
+  outline: 3px solid var(--gronn-tekst);
+}
+
+.legg-til-rad .knapp {
+  border-radius: 12px;
+}
+
+/* Meldingen «Fjernet egg. Angre» */
+.angre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 4px 6px 4px 14px;
+  border-radius: 12px;
+  background: var(--tekst);
+  color: var(--bakgrunn);
+  font-size: 15px;
+}
+
+.angre-knapp {
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--bakgrunn);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.kjokken-lister {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vare-seksjon {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.varer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Hver vare er en «pille». Trykk fjerner den. */
+.vare {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px 0 14px;
+  border: 1px solid var(--kant);
+  border-radius: 999px;
+  background: var(--lysgronn);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.vare span::first-letter {
+  text-transform: uppercase;
+}
+
+.vare svg {
+  width: 16px;
+  height: 16px;
+  color: var(--dempet);
+}
+
+.forslag-overskrift {
+  font-size: 22px;
+}
+
+.forslag {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Ett forslag: tittel, prosent, stolpe og hva som mangler */
+.forslagskort {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--linje);
+  border-radius: 14px;
+}
+
+.forslag-topp {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.forslag-tittel {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.prosent {
+  flex-shrink: 0;
+  color: var(--gronn-tekst);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Stolpen: grå bakgrunn med grønn del (bredden settes av JavaScript) */
+.stolpe {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--linje-lys);
+  overflow: hidden;
+}
+
+.stolpe span {
+  display: block;
+  height: 100%;
+  background: var(--gronn);
+}
+
+.forslag-info {
+  font-size: 13px;
+  color: var(--dempet);
+}
+
+.kan-funke {
+  align-self: flex-start;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--lysoransje);
+  color: var(--oransje);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Prikken på «Annet» i menyen når noe ikke er lagret i iCloud */
+.meny a {
+  position: relative;
+}
+
+.meny a.har-varsel::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  right: calc(50% - 20px);
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--oransje);
+}
+
 /* ==========================================================
    ANNET-SIDEN
    ========================================================== */
@@ -990,6 +1233,41 @@ svg {
     padding: calc(var(--trygg-topp) + 40px) 32px 32px;
   }
 
+  /* Hva har jeg? Kjøkkenet til venstre, forslagene til høyre */
+  .side-kjokken {
+    display: flex;
+    height: 100%;
+  }
+
+  .kjokken-kolonne {
+    width: 340px;
+    flex-shrink: 0;
+    overflow-y: auto;
+    padding: calc(var(--trygg-topp) + 40px) 18px 24px;
+    border-right: 1px solid var(--linje);
+  }
+
+  .kjokken-kolonne h1 {
+    font-size: 28px;
+  }
+
+  .forslag-kolonne {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    padding: calc(var(--trygg-topp) + 44px) 24px 28px;
+  }
+
+  .forslag-overskrift {
+    font-size: 28px;
+  }
+
+  /* Prikken sitter i hjørnet av ikonet i sidemenyen */
+  .meny a.har-varsel::after {
+    top: 8px;
+    right: 18px;
+  }
+
   /* Begge kolonnene vises alltid */
   .liste-kolonne,
   .viser-oppskrift .liste-kolonne {
@@ -1184,6 +1462,25 @@ svg {
   .liste-kolonne,
   .viser-oppskrift .liste-kolonne {
     width: 340px;
+  }
+
+  .kjokken-kolonne {
+    width: 380px;
+  }
+
+  /* To kolonner med forslag på liggende iPad */
+  .forslag {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px;
+  }
+
+  /* Prikken i den brede sidemenyen: ved enden av teksten */
+  .meny a.har-varsel::after {
+    top: 50%;
+    right: 14px;
+    margin-top: -4px;
   }
 
   .oppskrift-innhold {
