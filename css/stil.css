@@ -2928,3 +2928,17 @@ p.naering-kort {
   width: 100%;
   margin-top: 12px;
 }
+
+/* Porsjonsenhet og «Deles i» i redigeringen: tre felt på rad */
+.rediger .felt-rad:has(input[name="porsjonsenhet"]) {
+  grid-template-columns: 1.2fr 0.8fr 1fr;
+}
+
+.rediger-hint {
+  margin-top: -6px;
+}
+
+/* «1 skive: 180 kcal …» under næringstallene */
+.naering-del {
+  margin: 8px 0 0;
+}

@@ -116,7 +116,7 @@ function miniatyr(oppskrift) {
 function metaTekst(oppskrift) {
   const deler = [];
   if (oppskrift.tid_min) deler.push(oppskrift.tid_min + ' min');
-  deler.push(oppskrift.porsjoner + ' pers');
+  deler.push(porsjonTekst(oppskrift, oppskrift.porsjoner)); // oppskrifter.js
   return deler.join(' · ');
 }
 
@@ -179,7 +179,7 @@ function visOppskrift() {
           </button>
 
           <div class="porsjoner">
-            <span class="porsjoner-etikett">Porsjoner</span>
+            <span class="porsjoner-etikett">${trygg(porsjonEtikett(o))}</span>
             <div class="porsjonsvelger">
               <button type="button" data-handling="faerre" aria-label="Færre porsjoner">−</button>
               <span id="porsjonstall" aria-live="polite"></span>
@@ -226,7 +226,8 @@ function visOppskrift() {
         <dl>
           ${o.kilde ? `<div><dt>Kilde</dt><dd>${trygg(o.kilde)}</dd></div>` : ''}
           ${o.lagt_til ? `<div><dt>Lagt til</dt><dd>${trygg(formaterDato(o.lagt_til))}</dd></div>` : ''}
-          <div><dt>Oppskriften er til</dt><dd>${o.porsjoner} porsjoner</dd></div>
+          <div><dt>Oppskriften er til</dt><dd>${trygg(porsjonTekst(o, o.porsjoner, true))}</dd></div>
+          ${o.deles_i ? `<div><dt>Deles i</dt><dd>${trygg(delesITekst(o, 1))}${o.porsjonsenhet ? ' per ' + trygg(o.porsjonsenhet) : ' per porsjon'}</dd></div>` : ''}
         </dl>
       </details>
     </div>
@@ -246,7 +247,7 @@ function visOppskrift() {
 // porsjoner, så resten av siden (og «Om oppskriften») blir stående.
 function visIngredienser() {
   const o = tilstand.valgt;
-  document.getElementById('porsjonstall').textContent = tilstand.porsjoner + ' pers';
+  document.getElementById('porsjonstall').textContent = porsjonTekst(o, tilstand.porsjoner);
 
   const kjokken = hentKjokken(); // kjokken.js
 

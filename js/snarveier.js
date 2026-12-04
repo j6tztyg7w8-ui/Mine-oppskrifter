@@ -1,8 +1,8 @@
 // ==========================================================
 // snarveier.js – lagre og hente i iCloud DIREKTE med snarveier
 // ==========================================================
-// Velger du «Direkte» under Annet › Lagring i iCloud, slipper du
-// delingsmenyen. Appen gjør dette:
+// «Direkte» er standard (kan byttes under Annet › Lagring i iCloud),
+// så du slipper delingsmenyen. Appen gjør dette:
 //
 // LAGRE: kopierer innholdet i fila til utklippstavlen, og starter
 //   snarveien «Lagre fra appen» med filnavnet (oppskrifter.json eller
@@ -24,11 +24,12 @@
 
 const SNARVEI_LAGRE = 'Lagre fra appen';
 const SNARVEI_HENT = 'Hent til appen';
-const ICLOUD_MATE_NOKKEL = 'icloudMate'; // 'snarvei' eller ingenting (= delingsmenyen)
+const ICLOUD_MATE_NOKKEL = 'icloudMate'; // 'deling' = delingsmenyen, ellers Direkte
 
-// Har du valgt «Direkte»?
+// Bruker vi snarveiene direkte? Det er standard. Bare hvis du har
+// valgt «Delingsmeny», brukes delingsmenyen.
 function brukerSnarveier() {
-  return localStorage.getItem(ICLOUD_MATE_NOKKEL) === 'snarvei';
+  return localStorage.getItem(ICLOUD_MATE_NOKKEL) !== 'deling';
 }
 
 // Starter en snarvei og gir den filnavnet som inndata
@@ -80,7 +81,7 @@ function visIcloudMate() {
 document.getElementById('icloud-mate').addEventListener('click', function (event) {
   const knapp = event.target.closest('button');
   if (!knapp) return;
-  if (knapp.dataset.mate === 'snarvei') localStorage.setItem(ICLOUD_MATE_NOKKEL, 'snarvei');
+  if (knapp.dataset.mate === 'deling') localStorage.setItem(ICLOUD_MATE_NOKKEL, 'deling');
   else localStorage.removeItem(ICLOUD_MATE_NOKKEL);
   // Venter en «Lim inn»-knapp fra forrige gang? Den hører til den gamle måten.
   document.querySelectorAll('.lim-inn-fil').forEach(function (k) { k.hidden = true; });

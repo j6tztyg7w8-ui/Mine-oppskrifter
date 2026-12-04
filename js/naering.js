@@ -427,11 +427,12 @@ function visNaeringKort(oppskrift) {
     kort.innerHTML = `
       <section class="naering-kort">
         <div class="naering-topp">
-          <h4>Næring per porsjon</h4>
+          <h4>Næring per ${trygg(oppskrift.porsjonsenhet || 'porsjon')}</h4>
           <span class="dempet liten">ca.</span>
         </div>
         ${naeringMerker(oppskrift).length ? '<p class="naering-merker">' + naeringMerker(oppskrift).map(function (m) { return '<span class="naering-merke">' + m + '</span>'; }).join(' ') + '</p>' : ''}
         ${naeringTallHtml(r.perPorsjon)}
+        ${oppskrift.deles_i ? '<p class="dempet liten naering-del">1 ' + trygg(oppskrift.deles_i.navn) + ': ' + Math.round(r.perPorsjon.kcal / oppskrift.deles_i.antall) + ' kcal · ' + rundAv(r.perPorsjon.protein / oppskrift.deles_i.antall) + ' g protein · ' + rundAv(r.perPorsjon.fiber / oppskrift.deles_i.antall) + ' g fiber</p>' : ''}
         <a class="naering-lenke" href="#naering/${encodeURIComponent(oppskrift.id)}">
           <span>${r.med === r.telles ? 'Regnet ut fra alle ingrediensene' : 'Regnet ut fra ' + r.med + ' av ' + r.telles + ' ingredienser'}</span>
           ${PIL_IKON}

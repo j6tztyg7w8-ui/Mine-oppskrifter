@@ -81,7 +81,12 @@ function dagensSum(logg, dato) {
 
 // Enhetene du kan velge for det valgte
 function enheterFor(valgt) {
-  if (valgt.type === 'oppskrift') return ['porsjon'];
+  if (valgt.type === 'oppskrift') {
+    // Med deles_i kan du logge skiver. Porsjonsenheten («brød») står etter.
+    const o = valgt.oppskrift;
+    const porsjon = o.porsjonsenhet || 'porsjon';
+    return o.deles_i && o.deles_i.navn !== porsjon ? [o.deles_i.navn, porsjon] : [porsjon];
+  }
   return ['g'].concat(Object.keys(valgt.matvare.porsjoner || {}));
 }
 
@@ -98,7 +103,10 @@ function lagLoggforing(valgt, mengde, enhet, dato, tid) {
   let hva;
   if (valgt.type === 'oppskrift') {
     n = regnUtNaering(valgt.oppskrift).perPorsjon; // naering.js
-    n = { kcal: n.kcal * mengde, protein: n.protein * mengde, karbo: n.karbo * mengde, fiber: n.fiber * mengde };
+    // «2 skiver» av et brød som deles i 12 = 2/12 porsjon
+    const d = valgt.oppskrift.deles_i;
+    const porsjoner = d && enhet === d.navn ? mengde / d.antall : mengde;
+    n = { kcal: n.kcal * porsjoner, protein: n.protein * porsjoner, karbo: n.karbo * porsjoner, fiber: n.fiber * porsjoner };
     hva = valgt.oppskrift.tittel;
   } else {
     const gram = gramForMatvare(valgt.matvare, mengde, enhet);
@@ -166,9 +174,9 @@ function visMatlogg() {
   visMatloggAntall();
 }
 
-// «1 porsjon», «1,5 dl», «150 g»
+// «1 porsjon», «1,5 dl», «150 g», «2 skiver»
 function mengdeTekst(l) {
-  return String(l.mengde).replace('.', ',') + ' ' + l.enhet;
+  return String(l.mengde).replace('.', ',') + ' ' + flertall(l.enhet, l.mengde); // oppskrifter.js
 }
 
 // «Logg igjen»: det du har logget sist, med ett trykk. Fungerer som
@@ -223,8 +231,9 @@ function visLoggSkjema() {
   if (!loggValgt) { loggEl.skjema.hidden = true; loggEl.skjema.innerHTML = ''; return; }
   if (loggValgt.type === 'egen') { visEgetSkjema(); return; }
   const enheter = enheterFor(loggValgt);
-  // Standard: 1 av første mål (1 beger, 1 stk), eller 100 g
-  const enhet = enheter.length > 1 ? enheter[1] : enheter[0];
+  // Standard: 1 av første mål (1 beger, 1 stk), eller 100 g.
+  // For en oppskrift: den første enheten (1 skive, eller 1 porsjon).
+  const enhet = loggValgt.type === 'oppskrift' || enheter.length === 1 ? enheter[0] : enheter[1];
   const mengde = enhet === 'g' ? 100 : 1;
   const navn = loggValgt.type === 'oppskrift' ? loggValgt.oppskrift.tittel : loggValgt.matvare.navn;
   loggEl.skjema.hidden = false;
@@ -234,7 +243,7 @@ function visLoggSkjema() {
       <label><span>Mengde</span><input name="mengde" type="number" inputmode="decimal" min="0" step="any" value="${mengde}" required></label>
       <label><span>Enhet</span><select name="enhet">${enheter.map(function (e) {
         const per = loggValgt.type === 'matvare' && e !== 'g' ? ' (' + rundAv(loggValgt.matvare.porsjoner[e]) + ' g)' : '';
-        return `<option value="${trygg(e)}"${e === enhet ? ' selected' : ''}>${trygg(e)}${per}</option>`;
+        return `<option value="${trygg(e)}"${e === enhet ? ' selected' : ''}>${trygg(flertall(e, 2))}${per}</option>`;
       }).join('')}</select></label>
       <label><span>Klokka</span><input name="tid" type="time" value="${lokalTid(new Date())}" required></label>
     </div>

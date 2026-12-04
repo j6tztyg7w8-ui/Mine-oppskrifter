@@ -87,6 +87,23 @@ function visRedigering(id) {
         </label>
       </div>
 
+      <!-- Valgfritt: «1 brød» i stedet for «1 porsjon», og at hvert brød deles i 12 skiver -->
+      <div class="felt-rad">
+        <label class="felt">
+          <span class="felt-navn">Porsjonsenhet</span>
+          <input name="porsjonsenhet" type="text" placeholder="porsjoner" value="${trygg(o.porsjonsenhet || '')}" autocomplete="off" autocapitalize="off">
+        </label>
+        <label class="felt">
+          <span class="felt-navn">Deles i</span>
+          <input name="deles_antall" type="text" inputmode="numeric" placeholder="f.eks. 12" value="${trygg(o.deles_i ? o.deles_i.antall : '')}">
+        </label>
+        <label class="felt">
+          <span class="felt-navn">Hva heter delen</span>
+          <input name="deles_navn" type="text" placeholder="skive" value="${trygg(o.deles_i ? o.deles_i.navn : '')}" autocomplete="off" autocapitalize="off">
+        </label>
+      </div>
+      <p class="dempet liten rediger-hint">Valgfritt. For eksempel 1 brød som deles i 12 skiver. Da kan du logge skiver i matloggen.</p>
+
       <fieldset class="felt">
         <legend class="felt-navn">Tagger</legend>
         <div class="rediger-tagger">
@@ -246,7 +263,10 @@ function lesSkjema(skjema) {
     tips: tekster('tips'),
     tagger: tagger,
     kilde: verdi('kilde'),
-    lagt_til: redigeres ? redigeres.lagt_til : iDag()
+    lagt_til: redigeres ? redigeres.lagt_til : iDag(),
+    porsjonsenhet: verdi('porsjonsenhet'),
+    // Tomt hvis begge feltene er tomme. Er bare det ene fylt ut, sier sjekken fra.
+    deles_i: verdi('deles_antall').trim() || verdi('deles_navn').trim() ? { antall: verdi('deles_antall'), navn: verdi('deles_navn') } : null
   };
 }
 
@@ -278,6 +298,10 @@ redigerSide.addEventListener('submit', async function (event) {
   if (!redigeres && raa.tittel.trim()) raa.id = ledigId(raa.tittel);
 
   const svar = validerEn(raa);
+  // Bare halve «Deles i» utfylt? Si fra i stedet for å hoppe over det.
+  if (raa.deles_i && svar.oppskrift && !svar.oppskrift.deles_i) {
+    svar.feil.push('Fyll ut både «Deles i» (minst 2) og «Hva heter delen», eller la begge stå tomme.');
+  }
   const feilboks = document.getElementById('rediger-feil');
   if (svar.feil.length > 0) {
     feilboks.textContent = 'Kan ikke lagre ennå:\n' + svar.feil.join('\n');

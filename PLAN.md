@@ -73,6 +73,17 @@ Samme format som skanneren lager:
 - `id` lages fra tittelen hvis den mangler.
 - `mengde` kan være `null`, for eksempel for «salt etter smak».
 - Tagger velges fra: Vegetar, Kylling, Fisk, Kjøtt, Pasta, Suppe, Under 30 min, Dessert, Bakst.
+- Valgfritt: `porsjonsenhet` og `deles_i`, for eksempel for brød og kaker:
+  ```json
+  "porsjoner": 1,
+  "porsjonsenhet": "brød",
+  "deles_i": { "antall": 12, "navn": "skive" },
+  ```
+  - `porsjonsenhet` vises i porsjonsvelgeren i stedet for «porsjoner» («1 brød», og overskriften «Brød»). Også i lista, i «Om oppskriften», i næringskortet («Næring per brød») og når du deler oppskriften.
+  - `deles_i` gjelder **per porsjon**: 1 brød deles i 12 skiver, 2 brød blir 24 skiver. Næringskortet viser også tallene for 1 skive.
+  - Matloggen bruker `deles_i` når den finnes. Da kan du logge for eksempel «2 skiver». Loggføringen lagres som `"mengde": 2, "enhet": "skive"`, og næringen er 2/12 av ett brød.
+  - Begge kan settes i «Rediger» (Porsjonsenhet, Deles i, Hva heter delen). `deles_i` må ha både antall (minst 2) og navn.
+  - Flertall: ord som slutter på e, får r (skive → skiver, kake → kaker). Andre ord er like (brød).
 
 ### Kjøkkenet mitt
 ```json
@@ -194,7 +205,7 @@ skap: sorte bønner, hakkede tomater, ris
 
 ### Fase 9: Matlogg (endret)
 - Matloggen ligger under **Annet › Personlig › Matlogg** (`#matlogg`), ikke som egen fane i menyen.
-- Logg en oppskrift (i porsjoner) eller en matvare fra Matvaretabellen (i g, eller mål tabellen kjenner, som dl, stk, beger). «Skriv inn selv» for det som ikke står i tabellen (f.eks. skyr naturell): du skriver tallene fra pakken.
+- Logg en oppskrift (i porsjoner, eller i skiver o.l. når oppskriften har `deles_i`) eller en matvare fra Matvaretabellen (i g, eller mål tabellen kjenner, som dl, stk, beger). «Skriv inn selv» for det som ikke står i tabellen (f.eks. skyr naturell): du skriver tallene fra pakken.
 - Hver loggføring lagres med **ferdig utregnet** kcal, protein, karbo og fiber, så loggen ikke endrer seg om oppskriften endres senere.
 - Dagsoversikt med sum for kcal, protein, karbohydrater og fiber, og piler for å bla mellom dager. Slett med ×, med «Angre».
 - «Logg igjen» (de siste 8 ulike) fungerer som favoritter: ett trykk logger samme mengde på nytt.
@@ -223,7 +234,7 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - **En vare kan stå i flere grupper.** Grupper du lager selv, slås ikke lenger sammen. Gresk yoghurt kan være i gruppe med mascarpone og i en annen med vanlig yoghurt. Da kan gresk yoghurt erstatte begge, men mascarpone og vanlig yoghurt regnes ikke som like. Har en gruppe alle varene fra før, lages det ingen ny.
   - «Hent standardlista på nytt»: en standardgruppe som deler varer med nøyaktig én av gruppene dine, fyller på den. Ellers blir den en egen gruppe.
 - **Del-knapp** på oppskriften, ved siden av Rediger. Deler oppskriften som tekst via delingsmenyen: tittel, porsjoner (det antallet du har valgt), tid, ingredienser, fremgangsmåte, tips og kilde. Ingenting annet fra appen blir med. Uten delingsmeny kopieres teksten.
-- **Direkte lagring med snarveier** (valg under Annet › Lagring i iCloud, gjelder per enhet). Appen kopierer fila til utklippstavlen og starter `shortcuts://run-shortcut?name=Lagre fra appen&input=text&text=<filnavn>`. «Hent til appen» legger fila på utklippstavlen, og appen leser den med knappen «Lim inn fila fra iCloud». Begge snarveiene slutter med `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`, som åpner appen på hjem-skjermen igjen (samme mønster som i treningsappen). Delingsmenyen er fortsatt standard. Oppskrift i `SNARVEIER.md`.
+- **Direkte lagring med snarveier** (valg under Annet › Lagring i iCloud, gjelder per enhet). Appen kopierer fila til utklippstavlen og starter `shortcuts://run-shortcut?name=Lagre fra appen&input=text&text=<filnavn>`. «Hent til appen» legger fila på utklippstavlen, og appen leser den med knappen «Lim inn fila fra iCloud». Begge snarveiene slutter med `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`, som åpner appen på hjem-skjermen igjen (samme mønster som i treningsappen). **Direkte er standard**. «Delingsmeny» kan velges under Annet › Lagring i iCloud. Filene ligger i en mappe du velger selv i snarveiene. Oppskrift i `SNARVEIER.md`.
 
 ## Ideer for senere
 - **Grupper per oppskrift?** Hvis «flere grupper» ikke er nok (en erstatning som bare passer i én rett).

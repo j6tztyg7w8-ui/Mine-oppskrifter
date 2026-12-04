@@ -293,7 +293,7 @@ function visForhandsvisning(fra, merknader, fraFil) {
     annetEl.knappLeggTil.textContent = 'Legg til';
     const info = [];
     if (o.tid_min) info.push(o.tid_min + ' min');
-    info.push(o.porsjoner + ' pers');
+    info.push(porsjonTekst(o, o.porsjoner));
     info.push(o.ingredienser.length + ' ingredienser');
     info.push(o.steg.length + ' steg');
     if (o.tips.length) info.push(o.tips.length + ' tips');

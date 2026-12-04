@@ -3,8 +3,8 @@
 Appen har ingen server, så iCloud-lagringen går via Snarveier-appen på iPhone og iPad. Oppskrifter og kjøkken ligger i `oppskrifter.json` (snarveien **Lagre oppskrifter**). Matloggen er personlig og ligger for seg selv i `matlogg.json` (snarveien **Lagre matlogg**).
 
 Det finnes to måter, og du velger under **Annet › Lagring i iCloud**:
-- **Delingsmeny** (standard): appen åpner delingsmenyen, og du velger snarveien **Lagre oppskrifter** eller **Lagre matlogg**. Henting gjør du ved å velge fila i Filer.
-- **Direkte**: appen starter snarveiene **Lagre fra appen** og **Hent til appen** selv. Ingen delingsmeny, og du kan ikke velge feil snarvei. Se [Direkte](#direkte-lagre-fra-appen-og-hent-til-appen) nederst.
+- **Direkte** (standard): appen starter snarveiene **Lagre fra appen** og **Hent til appen** selv. Ingen delingsmeny, og du kan ikke velge feil snarvei. Se [Direkte](#direkte-lagre-fra-appen-og-hent-til-appen) nederst.
+- **Delingsmeny**: appen åpner delingsmenyen, og du velger snarveien **Lagre oppskrifter** eller **Lagre matlogg**. Henting gjør du ved å velge fila i Filer.
 
 Navnene på knapper og menyer kan variere litt mellom iOS-versjoner. Ser noe annerledes ut, se etter noe som ligner.
 
@@ -83,7 +83,7 @@ Loggen i fila slås sammen med den på enheten. Ingenting slettes, og det som fi
 
 ## Direkte: «Lagre fra appen» og «Hent til appen»
 
-To korte snarveier som gjelder begge filene. Appen sier selv hvilken fil det gjelder (`oppskrifter.json` eller `matlogg.json`), og sender innholdet via utklippstavlen. Til slutt tar snarveien deg tilbake til appen. Lag dem én gang på hver enhet, og velg **Direkte** under **Annet › Lagring i iCloud**.
+To korte snarveier som gjelder begge filene. Appen sier selv hvilken fil det gjelder (`oppskrifter.json` eller `matlogg.json`), og sender innholdet via utklippstavlen. Til slutt tar snarveien deg tilbake til appen. Lag dem én gang på hver enhet. **Direkte** er valgt fra start under **Annet › Lagring i iCloud**.
 
 Begge filene ligger i **én mappe du velger selv** i Filer (for eksempel en oppskriftsmappe i iCloud Drive). Velg den samme mappen i begge snarveiene. Appen bryr seg ikke om hvor mappen er.
 

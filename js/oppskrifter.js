@@ -309,6 +309,21 @@ function validerEn(raa) {
   }
   tips = tips.map(function (t) { return t.trim(); }).filter(Boolean);
 
+  // Porsjonsenhet (valgfri): «brød», «kake» … vises i stedet for «porsjoner»
+  const porsjonsenhet = typeof raa.porsjonsenhet === 'string' ? raa.porsjonsenhet.trim().toLowerCase().slice(0, 30) : '';
+
+  // Deles i (valgfri): { antall: 12, navn: 'skive' } = hver porsjon deles i 12 skiver
+  let delesI = null;
+  if (raa.deles_i && typeof raa.deles_i === 'object') {
+    const antall = tilTall(raa.deles_i.antall);
+    const navn = typeof raa.deles_i.navn === 'string' ? raa.deles_i.navn.trim().toLowerCase().slice(0, 30) : '';
+    if (antall !== null && antall >= 2 && navn) {
+      delesI = { antall: antall, navn: navn };
+    } else if (antall !== null || navn) {
+      advarsler.push('«deles_i» trenger både antall (minst 2) og navn, så det ble hoppet over.');
+    }
+  }
+
   // Dato: må se ut som 2026-12-04, ellers brukes dagens dato
   const lagtTil = /^\d{4}-\d{2}-\d{2}$/.test(raa.lagt_til) ? raa.lagt_til : iDag();
 
@@ -324,6 +339,9 @@ function validerEn(raa) {
     kilde: typeof raa.kilde === 'string' ? raa.kilde.trim() : '',
     lagt_til: lagtTil
   };
+  // De valgfrie feltene tas bare med når de finnes
+  if (porsjonsenhet) oppskrift.porsjonsenhet = porsjonsenhet;
+  if (delesI) oppskrift.deles_i = delesI;
   // «endret» tas vare på hvis det finnes (fila fra iCloud har det)
   if (typeof raa.endret === 'string' && !isNaN(Date.parse(raa.endret))) {
     oppskrift.endret = raa.endret;
@@ -424,12 +442,52 @@ function regnOmMengde(ingrediens, fraPorsjoner, tilPorsjoner) {
   return ingrediens.enhet ? tekst + ' ' + ingrediens.enhet : tekst;
 }
 
+// ----------------------------------------------------------
+// PORSJONSENHET OG «DELES I»
+// En oppskrift kan ha porsjonsenhet («brød») og deles_i
+// ({ antall: 12, navn: 'skive' }). deles_i gjelder per porsjon:
+// 1 brød deles i 12 skiver, 2 brød blir 24 skiver.
+// ----------------------------------------------------------
+
+// «skive» → «skiver» når det er flere. Ord som slutter på e, får r
+// (skive, kake, bolle). Andre ord er like i flertall (brød, stk).
+function flertall(ord, antall) {
+  return antall === 1 || !/e$/.test(ord) ? ord : ord + 'r';
+}
+
+// 1.5 → «1,5»
+function tallTekst(tall) {
+  return String(Math.round(tall * 100) / 100).replace('.', ',');
+}
+
+// «4 pers», eller «1 brød» når oppskriften har porsjonsenhet.
+// lang = true gir «4 porsjoner» i stedet for «4 pers».
+function porsjonTekst(o, antall, lang) {
+  if (o.porsjonsenhet) return tallTekst(antall) + ' ' + flertall(o.porsjonsenhet, antall);
+  return tallTekst(antall) + (lang ? (antall === 1 ? ' porsjon' : ' porsjoner') : ' pers');
+}
+
+// «12 skiver» for antall porsjoner, eller '' uten deles_i
+function delesITekst(o, antall) {
+  if (!o.deles_i) return '';
+  const n = o.deles_i.antall * antall;
+  return tallTekst(n) + ' ' + flertall(o.deles_i.navn, n);
+}
+
+// Overskriften over porsjonsvelgeren: «Porsjoner» eller «Brød»
+function porsjonEtikett(o) {
+  if (!o.porsjonsenhet) return 'Porsjoner';
+  const ord = flertall(o.porsjonsenhet, 2);
+  return ord.charAt(0).toUpperCase() + ord.slice(1);
+}
+
 // Oppskriften som ren tekst, til «Del»-knappen. Bare oppskriften:
 // tittel, porsjoner, ingredienser, fremgangsmåte, tips og kilde.
 // Ingenting fra resten av appen (kjøkken, Oda, næring, bilder) blir med.
 function delTekst(o, porsjoner) {
   const linjer = [o.tittel];
-  const om = [porsjoner + (porsjoner === 1 ? ' porsjon' : ' porsjoner')];
+  const om = [porsjonTekst(o, porsjoner, true)];
+  if (o.deles_i) om.push(delesITekst(o, porsjoner));
   if (o.tid_min) om.push(o.tid_min + ' min');
   linjer.push(om.join(' · '), '', 'INGREDIENSER');
   o.ingredienser.forEach(function (ing) {
