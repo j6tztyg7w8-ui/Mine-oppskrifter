@@ -100,17 +100,18 @@ Basisvarer telles aldri med i matchingen.
 ```json
 {
   "app": "oppskriftsbok",
-  "versjon": 4,
+  "versjon": 5,
   "lagret": "2026-12-04T18:30:00.000Z",
   "oppskrifter": [ … ],
   "kjokken": [ … ],
   "soppelbotte": [ { "oppskrift": { … }, "slettet": "2026-12-04T18:30:00.000Z" } ],
   "regler": { "grupper": [ [ … ] ], "basisvarer": [ … ], "samlet": true },
   "bilder": { "chili-sin-carne": "data:image/jpeg;base64,…" },
-  "oda": { "liste": [ { "navn": "rød paprika", "mengde": "1 stk", "oppskrift": "Chili sin carne", "oppskriftId": "chili-sin-carne" } ], "lenke": "https://…" }
+  "oda": { "liste": [ { "navn": "rød paprika", "mengde": "1 stk", "oppskrift": "Chili sin carne", "oppskriftId": "chili-sin-carne" } ], "lenke": "https://…" },
+  "naering": { "koblinger": { "sorte bønner": "06.088" }, "vekter": { "mango|stk": 250 } }
 }
 ```
-`soppelbotte` og `regler` kom med i fase 4 (versjon 2), `bilder` i fase 5 (versjon 3), `oda` i fase 6 (versjon 4).
+`soppelbotte` og `regler` kom med i fase 4 (versjon 2), `bilder` i fase 5 (versjon 3), `oda` i fase 6 (versjon 4), `naering` i fase 8 (versjon 5).
 En oppskrift med bilde har feltet `"bilde": "<tidspunkt>"`, som sier hvilken versjon av bildet som hører til. `"bilde_fokus": [x, y]` (prosent) er punktet som skal være midt i rammen; hele bildet tas vare på og kan vises med et trykk. Selve bildet ligger i IndexedDB (maks 1200 px, JPEG) og i `bilder` i fila.
 Appen godtar også en ren liste med oppskrifter `[ … ]` og én enkelt oppskrift `{ … }`.
 
@@ -186,6 +187,10 @@ skap: sorte bønner, hakkede tomater, ris
 - `data/egne-varer.json` for varer som mangler. Disse overstyrer Matvaretabellen.
 - Omregningstabell fra stk, boks, fedd, ss, ts og dl til gram per vare.
 - Næringsinnhold per porsjon på oppskriftssiden: kcal, protein, karbohydrater og fiber.
+- Gjort: `verktoy/hent-matvarer.mjs` lager `data/matvarer.json` (ca. 320 kB, 60 kB komprimert) med navn, kcal, protein, karbohydrater, fiber, fett og vekten av dl, ss, stk osv. Den lastes først når en oppskrift vises.
+- Gjort: `data/egne-varer.json` har «kallenavn» (rødløk → «Løk, gul», kyllingkraft → «Kjøttbuljong»), vekter (1 laksefilet = 125 g, 1 boks bønner = 240 g avrent) og plass til egne varer.
+- Gjort: Appen finner matvaren selv. Mangler en vekt, brukes et anslag (boks 400 g, fedd 5 g …), merket med *. Oppskriften vises med et kort «Næring per porsjon», og «Slik er det regnet ut» (`#naering/<id>`) lar deg bytte matvare, rette vekten eller ta en ingrediens ut. Rettingene gjelder alle oppskrifter og lagres i fila i iCloud.
+- Ikke gjort ennå: GitHub-jobben som henter tabellen hvert halvår. Fram til den finnes, kjøres skriptet for hånd.
 
 ### Fase 9: Matlogg
 - Logg oppskrifter (per porsjon) og varer (gram eller lagret enhet, for eksempel «1 beger skyr = 160 g»).

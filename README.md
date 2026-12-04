@@ -20,8 +20,12 @@ Se [PLAN.md](PLAN.md) for hva appen skal gjøre og i hvilken rekkefølge den byg
 | `js/grupper.js` | Dine egne ingrediensgrupper og basisvarer. |
 | `js/oda.js` | Handlelista «Til Oda»: varer du mangler, og teksten som kopieres til Oda. |
 | `js/skjermbilde.js` | «Sjekk skjermbilde»: leser en ingrediensliste fra et bilde og sjekker den mot kjøkkenet. |
+| `js/naering.js` | Næringsinnhold per porsjon: finner matvaren, regner om til gram og lar deg rette. |
 | `js/annet.js` | Siden «Annet»: lagre i og hente fra iCloud, lim inn og lys/mørk modus. |
 | `data/ingrediensgrupper.json` | Varer som kan erstatte hverandre («Kan funke»), og basisvarer som ikke telles. |
+| `data/matvarer.json` | Matvaretabellen (Mattilsynet, CC BY 4.0), krympet til det appen trenger. Lages av `verktoy/hent-matvarer.mjs`. |
+| `data/egne-varer.json` | Kallenavn («rødløk» → løk), vekter (1 laksefilet = 125 g) og egne varer som mangler i Matvaretabellen. |
+| `verktoy/hent-matvarer.mjs` | Henter Matvaretabellen på nytt: `node verktoy/hent-matvarer.mjs`. Brukes ikke av appen selv. |
 | `SNARVEIER.md` | Steg for steg: snarveien som lagrer i iCloud. |
 | `data/eksempel-oppskrifter.json` | Seks eksempeloppskrifter. Vises når du ikke har importert egne. Ingen personlige data her, repoet er offentlig. |
 | `manifest.json` | Forteller telefonen navn, ikon og at appen skal åpnes i fullskjerm. |
