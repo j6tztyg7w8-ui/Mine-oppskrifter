@@ -1877,3 +1877,82 @@ legend.felt-navn svg {
 .tekst-rad .fjern-rad {
   margin-top: 2px;
 }
+
+/* ==========================================================
+   FASE 5: BILDER
+   ========================================================== */
+
+/* Bildet øverst på oppskriften fyller hele den grønne flaten.
+   object-fit: cover klipper bildet i stedet for å strekke det. */
+.oppskrift-bilde.har-bilde {
+  padding-top: 0;
+  overflow: hidden;
+}
+
+.hovedbilde {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Knappene oppå bildet må ligge foran det */
+.oppskrift-bilde .tilbake,
+.oppskrift-bilde .rediger-knapp {
+  z-index: 1;
+}
+
+/* Med bilde blir flaten høyere, så bildet får plass */
+.oppskrift-bilde.har-bilde {
+  height: calc(240px + var(--trygg-topp));
+}
+
+/* Det lille bildet i lista */
+.miniatyr {
+  overflow: hidden;
+}
+
+.miniatyr img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Bildefeltet i skjemaet */
+.rediger-bilde {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bilde-forhandsvisning {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 180px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--lysgronn);
+}
+
+.bilde-forhandsvisning img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.bilde-knapper {
+  display: flex;
+  gap: 8px;
+}
+
+@media (min-width: 768px) {
+  .oppskrift-bilde.har-bilde {
+    height: calc(280px + var(--trygg-topp));
+  }
+
+  .bilde-forhandsvisning {
+    height: 240px;
+  }
+}

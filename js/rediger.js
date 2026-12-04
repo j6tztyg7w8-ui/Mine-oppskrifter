@@ -13,6 +13,10 @@ const redigerSide = document.getElementById('side-rediger');
 // Oppskriften som redigeres (null betyr at du lager en ny)
 let redigeres = null;
 
+// Bildet du har valgt i skjemaet, men ikke lagret ennå:
+//   undefined = ikke endret, null = fjernet, tekst = nytt bilde
+let nyttBilde;
+
 // Små ikoner
 const FJERN_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
 
@@ -21,6 +25,7 @@ const FJERN_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10
 // ----------------------------------------------------------
 function visRedigering(id) {
   redigeres = id ? tilstand.oppskrifter.find(function (o) { return o.id === id; }) || null : null;
+  nyttBilde = undefined;
 
   // Fant ikke oppskriften? (f.eks. slettet på en annen enhet)
   if (id && !redigeres) {
@@ -40,6 +45,13 @@ function visRedigering(id) {
     <form id="rediger-skjema" class="rediger" novalidate>
       <h1>${redigeres ? 'Rediger oppskrift' : 'Ny oppskrift'}</h1>
       <p id="rediger-feil" class="melding feil" role="alert" hidden></p>
+
+      <div class="felt">
+        <span class="felt-navn">Bilde</span>
+        <div id="rediger-bilde" class="rediger-bilde"></div>
+        <!-- accept="image/*": iPhone spør om du vil ta bilde eller velge fra biblioteket -->
+        <input id="bildevelger" type="file" accept="image/*" hidden>
+      </div>
 
       <label class="felt">
         <span class="felt-navn">Tittel</span>
@@ -107,7 +119,27 @@ function visRedigering(id) {
     </form>`;
 
   nummererSteg();
+  visBildeFelt();
   redigerSide.querySelectorAll('textarea').forEach(tilpassHoyde);
+}
+
+// Tegner bildefeltet: bildet (eller en tom flate) og knappene.
+function visBildeFelt(tekst) {
+  let data = null;
+  if (typeof nyttBilde === 'string') data = nyttBilde;
+  else if (nyttBilde === undefined && redigeres) {
+    const lagret = bildeFor(redigeres); // bilder.js
+    data = lagret ? lagret.data : null;
+  }
+
+  document.getElementById('rediger-bilde').innerHTML = `
+    <div class="bilde-forhandsvisning">
+      ${data ? `<img src="${data}" alt="">` : `<span class="dempet liten">${trygg(tekst || 'Ingen bilde')}</span>`}
+    </div>
+    <div class="bilde-knapper">
+      <button type="button" class="liten-knapp" data-handling="velg-bilde">${data ? 'Bytt bilde' : 'Legg til bilde'}</button>
+      ${data ? '<button type="button" class="liten-knapp" data-handling="fjern-bilde">Fjern</button>' : ''}
+    </div>`;
 }
 
 // Én rad for en ingrediens: mengde, enhet, navn og en fjern-knapp.
@@ -218,10 +250,11 @@ function ledigId(tittel) {
 // HANDLINGER
 // ----------------------------------------------------------
 
-// Lagre
-redigerSide.addEventListener('submit', function (event) {
+// Lagre. «async» fordi bildet lagres i databasen først.
+redigerSide.addEventListener('submit', async function (event) {
   event.preventDefault();
   const skjema = event.target;
+  const lagreKnapp = skjema.querySelector('button[type="submit"]');
   const raa = lesSkjema(skjema);
   if (!redigeres && raa.tittel.trim()) raa.id = ledigId(raa.tittel);
 
@@ -236,6 +269,25 @@ redigerSide.addEventListener('submit', function (event) {
 
   const oppskrift = svar.oppskrift;
   oppskrift.endret = naa(); // tidsstempel, så nyeste versjon vinner ved henting
+
+  // Bildet. Stempelet i oppskriften sier hvilket bilde som hører til.
+  lagreKnapp.disabled = true; // hindrer at du lagrer to ganger
+  try {
+    if (nyttBilde === undefined) {
+      if (redigeres && redigeres.bilde) oppskrift.bilde = redigeres.bilde; // som før
+    } else if (nyttBilde === null) {
+      await slettBilde(oppskrift.id);
+    } else {
+      oppskrift.bilde = naa();
+      await lagreBilde(oppskrift.id, nyttBilde, oppskrift.bilde);
+    }
+  } catch (feil) {
+    lagreKnapp.disabled = false;
+    feilboks.textContent = 'Klarte ikke å lagre bildet. Det kan være fullt på enheten. (' + feil.message + ')';
+    feilboks.hidden = false;
+    feilboks.scrollIntoView({ block: 'center' });
+    return;
+  }
 
   // Ser du eksempeloppskriftene? Da forsvinner de, akkurat som når du
   // limer inn en oppskrift. Bare den du lagrer nå blir med.
@@ -279,7 +331,30 @@ redigerSide.addEventListener('click', function (event) {
     case 'slett':
       flyttTilSoppel(redigeres);
       break;
+    case 'velg-bilde':
+      document.getElementById('bildevelger').click(); // åpner kamera/bilder
+      break;
+    case 'fjern-bilde':
+      nyttBilde = null;
+      visBildeFelt();
+      break;
   }
+});
+
+// Når du har valgt et bilde: gjør det mindre og vis det i skjemaet.
+// Det lagres først når du trykker «Lagre».
+redigerSide.addEventListener('change', async function (event) {
+  if (event.target.id !== 'bildevelger') return;
+  const fil = event.target.files[0];
+  if (!fil) return;
+  visBildeFelt('Gjør bildet klart …');
+  try {
+    nyttBilde = await bildeFraFil(fil); // bilder.js
+    visBildeFelt();
+  } catch (feil) {
+    visBildeFelt('Klarte ikke å lese bildet. Prøv et annet.');
+  }
+  event.target.value = ''; // så samme bilde kan velges igjen
 });
 
 // Tekstfeltene vokser mens du skriver

@@ -88,7 +88,7 @@ function visListe() {
     return `
       <li>
         <a class="listerad" href="#oppskrift/${encodeURIComponent(oppskrift.id)}"${aktiv}>
-          <span class="miniatyr">${BESTIKK_IKON}</span>
+          ${miniatyr(oppskrift)}
           <span class="listetekst">
             <span class="listetittel">${trygg(oppskrift.tittel)}</span>
             <span class="listemeta">${trygg(metaTekst(oppskrift))}</span>
@@ -99,6 +99,15 @@ function visListe() {
 
   // «hidden» skjuler elementet. Meldingen vises bare når lista er tom.
   el.ingenTreff.hidden = treff.length > 0;
+}
+
+// Det lille bildet i lista: oppskriftens bilde, eller bestikk-ikonet.
+// loading="lazy" henter bildet først når det er i nærheten av skjermen.
+function miniatyr(oppskrift) {
+  const bilde = bildeFor(oppskrift); // bilder.js
+  return bilde
+    ? `<span class="miniatyr"><img src="${bilde.liten}" alt="" loading="lazy"></span>`
+    : `<span class="miniatyr">${BESTIKK_IKON}</span>`;
 }
 
 // «35 min · 4 pers»
@@ -131,8 +140,10 @@ function visOppskrift() {
 
   // data-handling på knappene sier hva som skal skje når du trykker.
   // Se lyttingen på el.oppskrift lenger ned.
+  const bilde = bildeFor(o); // bilder.js
+
   el.oppskrift.innerHTML = `
-    <div class="oppskrift-bilde">
+    <div class="oppskrift-bilde${bilde ? ' har-bilde' : ''}">
       <a href="#oppskrifter" class="tilbake" aria-label="Tilbake">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
       </a>
@@ -140,7 +151,7 @@ function visOppskrift() {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
         <span>Rediger</span>
       </a>
-      ${BESTIKK_IKON}
+      ${bilde ? `<img class="hovedbilde" src="${bilde.data}" alt="">` : BESTIKK_IKON}
     </div>
 
     <div class="oppskrift-innhold">
@@ -521,7 +532,9 @@ async function start() {
     tilstand.oppskrifter = svar.oppskrifter;
     tilstand.erEksempler = svar.erEksempler;
     await hentIngrediensregler(); // kjokken.js
+    await hentAlleBilder();       // bilder.js
     lagreSoppel(ryddSoppel(hentSoppel())); // fjerner det som er eldre enn 30 dager
+    if (!tilstand.erEksempler) ryddBilder(); // og bildene som hørte til dem
   } catch (feil) {
     console.error(feil);
     el.ingenTreff.textContent = 'Klarte ikke å hente oppskriftene. Sjekk nettet og prøv igjen.';
