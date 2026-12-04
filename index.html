@@ -137,6 +137,14 @@
           <div id="kjokken-lister" class="kjokken-lister"></div>
 
           <p class="dempet liten">Trykk på en vare for å fjerne den. Salt, pepper, olje og vann telles alltid som noe du har.</p>
+
+          <a href="#skjermbilde" class="radknapp">
+            <span class="radikon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
+            <span class="radtekst">
+              <span class="radtittel">Sjekk skjermbilde</span>
+              <span class="radbeskrivelse">Har jeg det som trengs i en oppskrift jeg har sett?</span>
+            </span>
+          </a>
         </div>
 
         <div class="forslag-kolonne">
@@ -199,6 +207,50 @@
           <h2 class="gruppe-tittel">Standardlista</h2>
           <p class="dempet liten">Legger til grupper og varer fra appens standardliste som mangler hos deg. Ingenting blir tatt bort, men varer du har fjernet kan komme tilbake.</p>
           <button type="button" id="knapp-standard" class="liten-knapp">Hent standardlista på nytt</button>
+        </div>
+      </section>
+
+      <!-- SIDE: SJEKK SKJERMBILDE (under Hva har jeg?). Styres av js/skjermbilde.js -->
+      <section id="side-skjermbilde" class="side enkel-side" hidden>
+        <a href="#hva-har-jeg" class="tilbake-lenke">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Hva har jeg?
+        </a>
+        <h1>Sjekk skjermbilde</h1>
+
+        <div id="skjerm-melding" class="melding" role="status" hidden></div>
+
+        <!-- 1. Velg bilde. <label> rundt fil-feltet gjør hele flaten trykkbar. -->
+        <div id="skjerm-start" class="skjerm-start">
+          <label class="skjerm-velg">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+            <span class="skjerm-velg-tittel">Velg skjermbilde</span>
+            <span class="dempet">Fra Instagram, en nettside eller hvor som helst. Teksten leses på enheten, uten KI.</span>
+            <input id="skjerm-velger" type="file" accept="image/*" hidden>
+          </label>
+          <p class="tips-boks">Beskjær bildet til bare ingredienslista, så blir resultatet best.</p>
+        </div>
+
+        <!-- 2. Leser bildet -->
+        <div id="skjerm-arbeider" class="skjerm-arbeider" hidden>
+          <img id="skjerm-bilde" alt="Skjermbildet som leses">
+          <p id="skjerm-framdrift" class="dempet" aria-live="polite"></p>
+          <span class="stolpe"><span id="skjerm-stolpe"></span></span>
+        </div>
+
+        <!-- 3. Resultatet -->
+        <div id="skjerm-ferdig" class="skjerm-ferdig" hidden>
+          <div id="skjerm-tall" class="skjerm-tallrad"></div>
+          <p class="dempet liten">Lest fra skjermbildet. Rett en linje ved å trykke på den, og fjern linjer som ikke er ingredienser.</p>
+          <ul id="skjerm-linjer" class="skjerm-linjer"></ul>
+          <button type="button" id="knapp-skjerm-ny-linje" class="legg-til-knapp">+ Linje</button>
+
+          <div class="skjerm-knapper">
+            <button type="button" id="knapp-skjerm-oda" class="knapp stor-knapp">Legg manglende i Til Oda</button>
+            <div class="skjerm-knapper-rad">
+              <button type="button" id="knapp-skjerm-oppskrift" class="knapp sekundaer">Lagre som oppskrift</button>
+              <button type="button" id="knapp-skjerm-nytt" class="knapp sekundaer">Nytt skjermbilde</button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -372,6 +424,7 @@
   <script src="js/soppelbotte.js" defer></script>
   <script src="js/grupper.js" defer></script>
   <script src="js/oda.js" defer></script>
+  <script src="js/skjermbilde.js" defer></script>
   <script src="js/annet.js" defer></script>
 </body>
 </html>

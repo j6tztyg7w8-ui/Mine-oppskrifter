@@ -392,7 +392,7 @@ function visSideFraAdresse() {
 
   // Marker aktiv lenke i menyen. Undersidene hører til en menylenke:
   // søppelbøtta og gruppene ligger under «Annet», redigering under «Oppskrifter».
-  const UNDERSIDER = { soppelbotte: 'annet', grupper: 'annet', rediger: 'oppskrifter' };
+  const UNDERSIDER = { soppelbotte: 'annet', grupper: 'annet', rediger: 'oppskrifter', skjermbilde: 'hva-har-jeg' };
   const menySide = UNDERSIDER[side] || side;
   document.querySelectorAll('.meny a').forEach(function (lenke) {
     if (lenke.dataset.side === menySide) {
@@ -456,6 +456,9 @@ function visSideFraAdresse() {
   }
   if (side === 'til-oda') {
     visOda(); // oda.js
+  }
+  if (side === 'skjermbilde') {
+    visSkjermbilde(); // skjermbilde.js
   }
 
   // Husk siste side som ikke er en oppskrift, så tilbake-pila på en
