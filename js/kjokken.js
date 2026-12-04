@@ -11,19 +11,24 @@
 const KJOKKEN_NOKKEL = 'kjokken';
 const STEDER = ['Kjøleskap', 'Skap'];
 
-// Reglene for matching hentes fra data/ingrediensgrupper.json.
+// REGLENE FOR MATCHING
 // grupper:    varer som kan erstatte hverandre («Kan funke»)
 // basisvarer: varer vi går ut fra at du alltid har (telles ikke)
-// Verdiene her brukes hvis fila ikke kan hentes.
-// Standardreglene fra appen (repoet). Ingen personlige data.
+//
+// Første gang appen starter, hentes standardlista fra
+// data/ingrediensgrupper.json (fra nettet, i repoet). Den kopieres
+// til DIN liste, som du kan endre fritt. Etter det brukes bare din
+// liste. Den lagres i localStorage og følger med fila i iCloud.
+
+// Standardlista fra repoet. Verdiene her brukes hvis fila ikke kan hentes.
 let standardRegler = {
   grupper: [],
   basisvarer: ['salt', 'pepper', 'olje', 'vann']
 };
+let standardHentet = false; // ble standardlista hentet fra nettet?
 
-// Reglene som faktisk brukes: standard + dine egne, minus det du har skjult.
-// Settes av oppdaterRegler().
-let ingrediensregler = standardRegler;
+// Reglene som faktisk brukes i matchingen. Settes av oppdaterRegler().
+let ingrediensregler = { grupper: [], basisvarer: standardRegler.basisvarer };
 
 async function hentIngrediensregler() {
   try {
@@ -33,22 +38,25 @@ async function hentIngrediensregler() {
       grupper: (data.grupper || []).map(function (gruppe) { return gruppe.map(normaliser); }),
       basisvarer: (data.basisvarer || []).map(normaliser)
     };
+    standardHentet = true;
   } catch (feil) {
     console.warn('Fant ikke ingrediensgruppene, bruker standard:', feil);
   }
-  oppdaterRegler();
+
+  // Har du ikke din egen liste ennå (første gang, eller fra fase 4)?
+  // Da lages den nå, og lagres.
+  const lagret = lesLagredeRegler();
+  if (standardHentet && !lagret.samlet) {
+    lagreMineRegler(lagret);
+  } else {
+    oppdaterRegler();
+  }
 }
 
-// ----------------------------------------------------------
-// DINE EGNE REGLER
-// Lagres i localStorage og følger med fila i iCloud.
-//   grupper:    dine egne grupper, f.eks. [["kesam", "cottage cheese"]]
-//   basisvarer: varer du alltid har, f.eks. ["smør", "sukker"]
-//   skjulte:    standardgrupper du ikke vil bruke (lagret som nøkkel)
-// ----------------------------------------------------------
 const REGLER_NOKKEL = 'mineRegler';
 
-function hentMineRegler() {
+// Leser det som ligger i localStorage, uten å endre noe.
+function lesLagredeRegler() {
   try {
     return ryddRegler(JSON.parse(localStorage.getItem(REGLER_NOKKEL) || '{}'));
   } catch (feil) {
@@ -56,46 +64,93 @@ function hentMineRegler() {
   }
 }
 
+// Din liste med grupper og basisvarer.
+function hentMineRegler() {
+  return samleRegler(lesLagredeRegler());
+}
+
 function lagreMineRegler(regler) {
-  localStorage.setItem(REGLER_NOKKEL, JSON.stringify(ryddRegler(regler)));
+  localStorage.setItem(REGLER_NOKKEL, JSON.stringify(samleRegler(regler)));
   oppdaterRegler();
 }
 
 // Sørger for at reglene har riktig form, også når de kommer fra fila.
+// «samlet: true» betyr at standardlista allerede er tatt inn.
 function ryddRegler(regler) {
   regler = regler && typeof regler === 'object' ? regler : {};
   const tekster = function (liste) {
-    return (Array.isArray(liste) ? liste : []).map(normaliser).filter(Boolean);
+    const ut = [];
+    (Array.isArray(liste) ? liste : []).map(normaliser).forEach(function (t) {
+      if (t && !ut.includes(t)) ut.push(t); // ingen tomme eller doble
+    });
+    return ut;
   };
   return {
     grupper: (Array.isArray(regler.grupper) ? regler.grupper : [])
       .map(tekster)
       .filter(function (g) { return g.length >= 2; }), // en gruppe trenger minst to varer
     basisvarer: tekster(regler.basisvarer),
-    skjulte: (Array.isArray(regler.skjulte) ? regler.skjulte : []).filter(function (s) { return typeof s === 'string'; })
+    skjulte: (Array.isArray(regler.skjulte) ? regler.skjulte : []).filter(function (s) { return typeof s === 'string'; }),
+    samlet: regler.samlet === true
   };
 }
 
-// En gruppe som tekst, f.eks. «løk|gul løk|rødløk». Brukes til å
-// huske hvilke standardgrupper du har skjult.
-function gruppeNokkel(gruppe) {
-  return gruppe.join('|');
+// Tar standardlista inn i din liste, hvis det ikke er gjort før.
+// Dine egne grupper står først. Standardgrupper du skjulte i fase 4
+// blir ikke med. Har en standardgruppe en vare som også er i en av
+// dine grupper, slås de to gruppene sammen til én.
+function samleRegler(regler) {
+  regler = ryddRegler(regler);
+  if (regler.samlet) {
+    return { grupper: regler.grupper, basisvarer: regler.basisvarer, samlet: true };
+  }
+  const basis = standardRegler.basisvarer.slice();
+  regler.basisvarer.forEach(function (b) { if (!basis.includes(b)) basis.push(b); });
+  // Fikk vi ikke hentet standardlista? Da prøver vi igjen neste gang.
+  if (!standardHentet) {
+    return { grupper: regler.grupper, basisvarer: basis, samlet: false };
+  }
+  let grupper = regler.grupper;
+  standardRegler.grupper.forEach(function (gruppe) {
+    if (regler.skjulte.includes(gruppe.join('|'))) return;
+    grupper = leggTilGruppe(grupper, gruppe, false).grupper;
+  });
+  return { grupper: grupper, basisvarer: basis, samlet: true };
 }
 
-// Setter sammen reglene som brukes i matchingen.
+// Legger en ny gruppe inn i lista. Finnes noen av varene allerede i
+// andre grupper, slås alt sammen til én gruppe, så samme vare aldri
+// står i to grupper. foerst = true legger en helt ny gruppe øverst.
+// Svaret er { grupper, sammenslatt } der sammenslatt er antall
+// gamle grupper den nye ble slått sammen med.
+function leggTilGruppe(grupper, ny, foerst) {
+  const overlapp = [];
+  grupper.forEach(function (g, nr) {
+    if (g.some(function (vare) { return ny.includes(vare); })) overlapp.push(nr);
+  });
+
+  if (overlapp.length === 0) {
+    return { grupper: foerst ? [ny].concat(grupper) : grupper.concat([ny]), sammenslatt: 0 };
+  }
+
+  // Slå sammen: varene fra de gamle gruppene først, så de nye
+  const samlet = [];
+  overlapp.forEach(function (nr) { grupper[nr].forEach(function (v) { if (!samlet.includes(v)) samlet.push(v); }); });
+  ny.forEach(function (v) { if (!samlet.includes(v)) samlet.push(v); });
+
+  // Den sammenslåtte gruppen tar plassen til den første gamle gruppen
+  const resultat = [];
+  grupper.forEach(function (g, nr) {
+    if (nr === overlapp[0]) resultat.push(samlet);
+    else if (!overlapp.includes(nr)) resultat.push(g);
+  });
+  return { grupper: resultat, sammenslatt: overlapp.length };
+}
+
+// Setter reglene som brukes i matchingen.
 function oppdaterRegler() {
   const mine = hentMineRegler();
-  const synlige = standardRegler.grupper.filter(function (g) {
-    return !mine.skjulte.includes(gruppeNokkel(g));
-  });
-  const basis = standardRegler.basisvarer.slice();
-  mine.basisvarer.forEach(function (b) {
-    if (!basis.includes(b)) basis.push(b);
-  });
-  ingrediensregler = {
-    grupper: mine.grupper.concat(synlige), // dine egne først
-    basisvarer: basis
-  };
+  ingrediensregler = { grupper: mine.grupper, basisvarer: mine.basisvarer };
 }
 
 // ----------------------------------------------------------

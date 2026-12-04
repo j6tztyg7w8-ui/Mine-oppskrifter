@@ -229,7 +229,7 @@ function visForhandsvisning(fra, merknader, fraFil) {
       : '<p>Oppskriftene er like som her. Ingen endringer.</p>';
     html += `<p>Kjøkkenet: ${fra.kjokken.length} varer. De erstatter de ${hentKjokken().length} varene du har nå.</p>`;
     if (fra.regler) {
-      html += `<p>Ingrediensgrupper: ${fra.regler.grupper.length} egne grupper og ${fra.regler.basisvarer.length} egne basisvarer.</p>`;
+      html += `<p>Ingrediensgrupper: ${fra.regler.grupper.length} grupper og ${fra.regler.basisvarer.length} basisvarer. De erstatter dine.</p>`;
     }
     html += '<p class="dempet liten">Har samme oppskrift blitt endret både her og i fila, vinner den som ble endret sist.</p>';
   } else if (oppskrifter.length === 1) {
@@ -291,8 +291,8 @@ annetEl.knappLeggTil.addEventListener('click', function () {
   const erHeleFila = fra.kjokken !== null;
 
   // Er alt her nå akkurat som i fila? Da er iCloud à jour.
-  const likFila = fraFil && erHeleFila && fileneErLike(svar, fra) &&
-    (fra.regler !== null || hentMineRegler().grupper.length + hentMineRegler().basisvarer.length === 0);
+  // (Eldre filer uten ingrediensgrupper er ikke à jour.)
+  const likFila = fraFil && erHeleFila && fra.regler !== null && fileneErLike(svar, fra);
 
   // Ser du eksemplene, og fila har ingen oppskrifter? Da beholder vi eksemplene.
   if (!(tilstand.erEksempler && svar.aktive.length === 0)) {
