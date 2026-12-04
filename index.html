@@ -68,6 +68,8 @@
       <a href="#til-oda" data-side="til-oda">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 7H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>
         <span>Til Oda</span>
+        <!-- Antall varer i lista. Fylles inn av oda.js -->
+        <span id="oda-antall" class="meny-antall" hidden></span>
       </a>
       <a href="#annet" data-side="annet">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
@@ -200,9 +202,38 @@
         </div>
       </section>
 
+      <!-- SIDE: TIL ODA. Styres av js/oda.js -->
       <section id="side-til-oda" class="side enkel-side" hidden>
-        <h1>Til Oda</h1>
-        <p class="dempet">Her samles det du må kjøpe. Kommer i fase 6.</p>
+        <div class="tittelrad">
+          <h1>Til Oda</h1>
+          <button type="button" id="knapp-tom-oda" class="tekstknapp" hidden>Tøm lista</button>
+        </div>
+        <p class="dempet">Varer du har lagt til fra oppskriftene. Mengdene følger porsjonene du valgte.</p>
+
+        <div id="oda-melding" class="angre" role="status" hidden></div>
+        <div id="oda-grupper" class="oda-grupper"></div>
+
+        <details class="oda-detaljer">
+          <summary>Slik ser teksten ut som kopieres</summary>
+          <pre id="oda-tekst" class="oda-tekst"></pre>
+        </details>
+
+        <details class="oda-detaljer">
+          <summary>Lenke til Oda-handlelista</summary>
+          <form id="skjema-oda-lenke" class="legg-til-rad">
+            <input id="oda-lenke" type="url" placeholder="https://claude.ai/…" aria-label="Lenke til Oda-handlelista" autocomplete="off" autocapitalize="off">
+            <button type="submit" class="knapp">Lagre</button>
+          </form>
+        </details>
+
+        <!-- Fast nederst, over menyen -->
+        <div class="oda-bunn">
+          <button type="button" id="knapp-kopier-oda" class="knapp stor-knapp">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>
+            Kopier og åpne Oda-handleliste
+          </button>
+          <span id="oda-kopier-hint" class="dempet liten"></span>
+        </div>
       </section>
 
       <!-- SIDE: ANNET
@@ -340,6 +371,7 @@
   <script src="js/rediger.js" defer></script>
   <script src="js/soppelbotte.js" defer></script>
   <script src="js/grupper.js" defer></script>
+  <script src="js/oda.js" defer></script>
   <script src="js/annet.js" defer></script>
 </body>
 </html>
