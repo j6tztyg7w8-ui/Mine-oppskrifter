@@ -2509,6 +2509,7 @@ p.naering-kort {
 }
 
 .naering-tall .naering-kcal {
+  grid-column: 1 / -1; /* kcal får hele raden, de fire andre under */
   background: var(--lysgronn);
   color: var(--gronn-tekst);
 }
@@ -2862,7 +2863,7 @@ p.naering-kort {
 }
 
 .logg-felt.logg-felt-fire {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr); /* kcal, protein, karbo / fiber, fett */
 }
 
 /* «Angre» i en lys melding (Til Oda og Matlogg): grønn tekst */

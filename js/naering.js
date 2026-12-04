@@ -331,10 +331,10 @@ function gramFor(ingrediens, matvare, valg) {
 // ----------------------------------------------------------
 
 // Regner ut hele oppskriften. Svaret:
-//   { perPorsjon: { kcal, protein, karbo, fiber }, rader: [...], med, mangler, utenMengde }
+//   { perPorsjon: { kcal, protein, karbo, fiber, fett }, rader: [...], med, mangler, utenMengde }
 function regnUtNaering(oppskrift) {
   const valg = hentNaeringValg();
-  const sum = { kcal: 0, protein: 0, karbo: 0, fiber: 0 };
+  const sum = { kcal: 0, protein: 0, karbo: 0, fiber: 0, fett: 0 };
   const rader = oppskrift.ingredienser.map(function (ing) {
     const kjerne = kjerneNavn(ing.navn);
     const valgt = valg.koblinger[kjerne];
@@ -353,7 +353,7 @@ function regnUtNaering(oppskrift) {
     rad.status = 'ok';
     const faktor = rad.vekt.gram / 100;
     rad.kcal = rad.matvare.kcal * faktor;
-    Object.keys(sum).forEach(function (n) { sum[n] += rad.matvare[n] * faktor; });
+    Object.keys(sum).forEach(function (n) { sum[n] += (rad.matvare[n] || 0) * faktor; });
     return rad;
   });
 
@@ -452,7 +452,7 @@ function rundAv(tall) {
 // ----------------------------------------------------------
 const PIL_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
-// Fire tall: kcal, protein, karbohydrater og fiber
+// Fem tall: kcal (bred rute øverst), protein, karbohydrater, fiber og fett
 function naeringTallHtml(n) {
   return `
     <div class="naering-tall">
@@ -460,6 +460,7 @@ function naeringTallHtml(n) {
       <div><strong>${rundAv(n.protein)} g</strong><span>Protein</span></div>
       <div><strong>${rundAv(n.karbo)} g</strong><span>Karbo&shy;hydrater</span></div>
       <div><strong>${rundAv(n.fiber)} g</strong><span>Fiber</span></div>
+      <div><strong>${rundAv(n.fett || 0)} g</strong><span>Fett</span></div>
     </div>`;
 }
 

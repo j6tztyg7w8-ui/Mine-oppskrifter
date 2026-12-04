@@ -219,12 +219,13 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 ```json
 [
   { "dato": "2026-12-04", "tid": "12:30", "hva": "Chili sin carne", "mengde": 1, "enhet": "porsjon",
-    "kcal": 520, "protein": 22, "karbo": 68, "fiber": 14 },
+    "kcal": 520, "protein": 22, "karbo": 68, "fiber": 14, "fett": 12 },
   { "dato": "2026-12-04", "tid": "15:00", "hva": "Skyr naturell", "mengde": 1, "enhet": "beger",
-    "kcal": 102, "protein": 17, "karbo": 6, "fiber": 0 }
+    "kcal": 102, "protein": 17, "karbo": 6, "fiber": 0, "fett": 0.4 }
 ]
 ```
-`kcal` er et heltall. `protein`, `karbo` og `fiber` er gram med én desimal.
+`kcal` er et heltall. `protein`, `karbo`, `fiber` og `fett` er gram med én desimal.
+- `fett` kom med senere (fra Matvaretabellen, og et eget felt i «Skriv inn selv»). Eldre loggføringer uten `fett` beholdes som de er og regnes som 0 g i summen. Næringskortet på oppskriftene viser også fett.
 
 ### Filter: «Mye protein» og «Mye fiber»
 - Filterknappene på Oppskrifter kan kombineres: velger du flere, vises oppskrifter som passer **alle** (f.eks. Vegetar + Under 30 min + Mye fiber). «Alle» nullstiller.
