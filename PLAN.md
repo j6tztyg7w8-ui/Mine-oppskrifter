@@ -177,7 +177,7 @@ skap: sorte bønner, hakkede tomater, ris
 - Linjene kan redigeres, og hver merkes Har, Kan funke eller Mangler.
 - «Legg manglende i Til Oda» og «Lagre som oppskrift».
 - Tesseract lastes fra cdn.jsdelivr.net først når siden brukes (ca. 10 MB første gang, så tar nettleseren vare på det). Teksten leses på enheten; bildet sendes ingen steder.
-- Små bilder forstørres før de leses (ikke gråtone: da ble «ø» lest som «e»). Vanlige lesefeil rettes: punkttegn foran linjen, «di»/«d!» etter et tall blir «dl», og «+ Oda»-knapper fjernes.
+- Små bilder forstørres før de leses (ikke gråtone: da ble «ø» lest som «e»). Vanlige lesefeil rettes: punkttegn foran linjen, «di»/«d!» etter et tall blir «dl», «+ Oda»-knapper fjernes, punkttegn lest som «e» eller «6» fjernes, og vanlige ord med «ø» rettes (chiafrg → chiafrø). I punktlister blir en linje uten punkt slått sammen med linja over (ord som har brutt over to linjer).
 - Mengden kan stå foran («1 løk») eller bak («Gul løk, finhakket 1», som på Matprat). Statuslinja, «Porsjoner» og overskrifter hoppes over.
 - Varer sammenlignes uten det etter komma eller i parentes: «Gul løk, finhakket» regnes som løk.
 
