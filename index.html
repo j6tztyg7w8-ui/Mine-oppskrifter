@@ -157,6 +157,56 @@
            Skjemaet tegnes av js/rediger.js -->
       <section id="side-rediger" class="side enkel-side" hidden></section>
 
+      <!-- SIDE: MATLOGG (under Annet › Personlig). Styres av js/matlogg.js -->
+      <section id="side-matlogg" class="side enkel-side" hidden>
+        <a href="#annet" class="tilbake-lenke">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Annet
+        </a>
+        <h1>Matlogg</h1>
+
+        <div class="logg-dag">
+          <button type="button" id="logg-forrige" class="ikonknapp" aria-label="Dagen før">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <span id="logg-dato" aria-live="polite"></span>
+          <button type="button" id="logg-neste" class="ikonknapp" aria-label="Dagen etter">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+
+        <div id="logg-sum"></div>
+        <ul id="logg-liste" class="logg-liste"></ul>
+        <p id="logg-melding" class="melding" role="status" hidden></p>
+
+        <h2 class="logg-undertittel">Logg mat</h2>
+        <div class="naering-sok">
+          <input id="logg-sok" type="search" placeholder="Søk etter oppskrift eller matvare" aria-label="Søk etter oppskrift eller matvare" autocomplete="off" enterkeyhint="search">
+        </div>
+        <ul id="logg-treff" class="naering-treff"></ul>
+        <button type="button" class="tekstknapp" data-handling="egen">+ Skriv inn selv (står ikke i tabellen)</button>
+        <form id="logg-skjema" class="naering-panel logg-skjema" hidden></form>
+        <div id="logg-igjen"></div>
+
+        <h2 class="logg-undertittel">iCloud</h2>
+        <div class="radknapper">
+          <button type="button" id="knapp-lagre-matlogg" class="radknapp">
+            <span class="radikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M12 11v6M9.5 13.5L12 11l2.5 2.5"/></svg></span>
+            <span class="radtekst">
+              <span class="radtittel">Lagre matlogg i iCloud</span>
+              <span class="radbeskrivelse">Med snarveien «Lagre matlogg»</span>
+            </span>
+          </button>
+          <button type="button" id="knapp-hent-matlogg" class="radknapp">
+            <span class="radikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/><path d="M12 17v-6M9.5 14.5L12 17l2.5-2.5"/></svg></span>
+            <span class="radtekst">
+              <span class="radtittel">Hent matlogg fra iCloud</span>
+              <span class="radbeskrivelse">Velg matlogg.json i Filer. Slås sammen med loggen her.</span>
+            </span>
+          </button>
+        </div>
+        <input type="file" id="logg-filvelger" accept=".json,application/json" hidden>
+      </section>
+
       <!-- SIDE: NÆRINGSINNHOLD for én oppskrift. Tegnes av js/naering.js -->
       <section id="side-naering" class="side enkel-side" hidden></section>
 
@@ -351,6 +401,19 @@
         </div>
 
         <div class="gruppe">
+          <h2 class="gruppe-tittel">Personlig</h2>
+          <div class="radknapper">
+            <a href="#matlogg" class="radknapp">
+              <span class="radikon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span>
+              <span class="radtekst">
+                <span class="radtittel">Matlogg</span>
+                <span id="matlogg-antall" class="radbeskrivelse">Hva du spiser, med næring per dag</span>
+              </span>
+            </a>
+          </div>
+        </div>
+
+        <div class="gruppe">
           <h2 class="gruppe-tittel">Innstillinger</h2>
           <div class="radknapper">
             <a href="#grupper" class="radknapp">
@@ -430,6 +493,7 @@
   <script src="js/oda.js" defer></script>
   <script src="js/skjermbilde.js" defer></script>
   <script src="js/naering.js" defer></script>
+  <script src="js/matlogg.js" defer></script>
   <script src="js/annet.js" defer></script>
 </body>
 </html>

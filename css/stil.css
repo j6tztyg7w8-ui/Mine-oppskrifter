@@ -2712,3 +2712,172 @@ p.naering-kort {
 .naering-oppdater {
   margin-top: 8px;
 }
+
+.naering-merker {
+  display: flex;
+  gap: 6px;
+  margin: -4px 0 10px;
+}
+
+/* ==========================================================
+   FASE 9: MATLOGG
+   ========================================================== */
+#side-matlogg > * {
+  max-width: 640px;
+}
+
+.logg-dag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+#logg-dato {
+  font-weight: 600;
+  text-align: center;
+}
+
+.logg-dag .ikonknapp:disabled {
+  opacity: 0.3;
+}
+
+.logg-liste {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.logg-rad {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--linje-lys);
+}
+
+.logg-tid {
+  width: 44px;
+  flex-shrink: 0;
+  font-size: 14px;
+  color: var(--dempet);
+}
+
+.logg-hva {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.logg-hva .dempet {
+  font-size: 13px;
+}
+
+.logg-kcal {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.logg-undertittel {
+  margin: 28px 0 10px;
+  font-size: 18px;
+}
+
+#logg-treff {
+  margin-top: 8px;
+}
+
+.logg-skjema {
+  margin-top: 12px;
+}
+
+.logg-valgt {
+  margin: 0;
+}
+
+.logg-felt {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 8px;
+}
+
+.logg-felt label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.logg-felt input,
+.logg-felt select {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 1px solid var(--kant);
+  border-radius: 12px;
+  background: var(--bakgrunn);
+  color: var(--tekst);
+  font: inherit;
+  font-size: 16px; /* minst 16 px, ellers zoomer iPhone inn */
+}
+
+.logg-skjema-knapper {
+  display: flex;
+  gap: 8px;
+}
+
+.logg-igjen-knapper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#logg-melding {
+  margin-top: 12px;
+}
+
+.logg-bred {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.logg-bred input {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--kant);
+  border-radius: 12px;
+  background: var(--bakgrunn);
+  color: var(--tekst);
+  font: inherit;
+  font-size: 16px;
+}
+
+.logg-felt.logg-felt-fire {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* «Angre» i en lys melding (Til Oda og Matlogg): grønn tekst */
+.melding .angre-knapp {
+  color: var(--gronn-tekst);
+}
+
+.logg-felt {
+  grid-template-columns: 0.8fr 1.2fr 1.3fr;
+}
+
+.logg-felt input[type=time] {
+  padding: 0 6px;
+}
+
+.logg-hva .dempet span {
+  white-space: nowrap;
+}

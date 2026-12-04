@@ -1,0 +1,449 @@
+// ==========================================================
+// matlogg.js – matloggen (fase 9), under Annet › Personlig
+// ==========================================================
+// Du logger det du spiser: en oppskrift (i porsjoner) eller en
+// matvare fra Matvaretabellen (i gram, dl, stk, beger …).
+// Hver loggføring lagres med ferdig utregnet næring:
+//   { dato: '2026-12-04', tid: '12:30', hva: 'Chili sin carne',
+//     mengde: 1, enhet: 'porsjon', kcal: 520, protein: 22, karbo: 68, fiber: 14 }
+// Da endrer ikke loggen seg selv om du senere endrer oppskriften.
+//
+// Loggen er personlig, så den ligger i en egen fil, matlogg.json,
+// som lagres med snarveien «Lagre matlogg» (se SNARVEIER.md).
+
+'use strict';
+
+const MATLOGG_NOKKEL = 'matlogg';
+const MATLOGG_FILNAVN = 'matlogg.json';
+const NAERINGSTALL = ['kcal', 'protein', 'karbo', 'fiber'];
+
+// ----------------------------------------------------------
+// DATA
+// ----------------------------------------------------------
+function hentMatlogg() {
+  try {
+    return validerMatlogg(JSON.parse(localStorage.getItem(MATLOGG_NOKKEL) || '[]'));
+  } catch (feil) {
+    return [];
+  }
+}
+
+function lagreMatlogg(logg) {
+  // Sortert på dato og klokkeslett, så fila er lett å lese
+  logg.sort(function (a, b) { return (a.dato + a.tid).localeCompare(b.dato + b.tid); });
+  localStorage.setItem(MATLOGG_NOKKEL, JSON.stringify(logg));
+  localStorage.setItem('matloggUlagret', 'ja');
+}
+
+// Bare loggføringer som har alle feltene, med riktig type
+function validerMatlogg(liste) {
+  return (Array.isArray(liste) ? liste : []).filter(function (l) {
+    return l && /^\d{4}-\d{2}-\d{2}$/.test(l.dato) && /^\d{2}:\d{2}$/.test(l.tid) &&
+      typeof l.hva === 'string' && l.hva.trim() && typeof l.mengde === 'number' && typeof l.enhet === 'string' &&
+      NAERINGSTALL.every(function (n) { return typeof l[n] === 'number' && isFinite(l[n]); });
+  }).map(function (l) {
+    return { dato: l.dato, tid: l.tid, hva: l.hva.trim(), mengde: l.mengde, enhet: l.enhet,
+      kcal: l.kcal, protein: l.protein, karbo: l.karbo, fiber: l.fiber };
+  });
+}
+
+// En loggføring som tekst, for å finne like (når filer slås sammen)
+function loggNokkel(l) {
+  return [l.dato, l.tid, l.hva, l.mengde, l.enhet, l.kcal].join('|');
+}
+
+// Lokal dato og klokkeslett (ikke UTC): «2026-12-04» og «12:30»
+function lokalDato(d) {
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function lokalTid(d) {
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+// 12.345 → 12.3 (tall, ikke tekst, så fila har tall)
+function enDesimal(x) {
+  return Math.round(x * 10) / 10;
+}
+
+// Summen for én dag
+function dagensSum(logg, dato) {
+  const sum = { kcal: 0, protein: 0, karbo: 0, fiber: 0 };
+  logg.forEach(function (l) {
+    if (l.dato === dato) NAERINGSTALL.forEach(function (n) { sum[n] += l[n]; });
+  });
+  return sum;
+}
+
+// ----------------------------------------------------------
+// REGNE UT EN LOGGFØRING
+// valgt er enten { type: 'oppskrift', oppskrift } eller { type: 'matvare', matvare }
+// ----------------------------------------------------------
+
+// Enhetene du kan velge for det valgte
+function enheterFor(valgt) {
+  if (valgt.type === 'oppskrift') return ['porsjon'];
+  return ['g'].concat(Object.keys(valgt.matvare.porsjoner || {}));
+}
+
+// Gram for mengde + enhet av en matvare
+function gramForMatvare(matvare, mengde, enhet) {
+  if (enhet === 'g') return mengde;
+  const per = (matvare.porsjoner || {})[enhet];
+  return per ? mengde * per : null;
+}
+
+// Lager loggføringen med utregnet næring, eller null
+function lagLoggforing(valgt, mengde, enhet, dato, tid) {
+  let n;
+  let hva;
+  if (valgt.type === 'oppskrift') {
+    n = regnUtNaering(valgt.oppskrift).perPorsjon; // naering.js
+    n = { kcal: n.kcal * mengde, protein: n.protein * mengde, karbo: n.karbo * mengde, fiber: n.fiber * mengde };
+    hva = valgt.oppskrift.tittel;
+  } else {
+    const gram = gramForMatvare(valgt.matvare, mengde, enhet);
+    if (gram === null) return null;
+    n = {};
+    NAERINGSTALL.forEach(function (x) { n[x] = valgt.matvare[x] * gram / 100; });
+    hva = valgt.matvare.navn;
+  }
+  return {
+    dato: dato, tid: tid, hva: hva, mengde: mengde, enhet: enhet,
+    kcal: Math.round(n.kcal), protein: enDesimal(n.protein), karbo: enDesimal(n.karbo), fiber: enDesimal(n.fiber)
+  };
+}
+
+// ----------------------------------------------------------
+// SIDEN «MATLOGG»
+// ----------------------------------------------------------
+const loggEl = {
+  side: document.getElementById('side-matlogg'),
+  dato: document.getElementById('logg-dato'),
+  forrige: document.getElementById('logg-forrige'),
+  neste: document.getElementById('logg-neste'),
+  sum: document.getElementById('logg-sum'),
+  liste: document.getElementById('logg-liste'),
+  sok: document.getElementById('logg-sok'),
+  treff: document.getElementById('logg-treff'),
+  skjema: document.getElementById('logg-skjema'),
+  igjen: document.getElementById('logg-igjen'),
+  melding: document.getElementById('logg-melding'),
+  filvelger: document.getElementById('logg-filvelger'),
+  antall: document.getElementById('matlogg-antall') // teksten på Annet-siden
+};
+
+let loggDato = lokalDato(new Date()); // dagen som vises
+let loggValgt = null;                 // det du holder på å logge
+let forrigeLogg = null;               // for «Angre»
+let loggTidtaker = null;
+
+function visMatlogg() {
+  const logg = hentMatlogg();
+  const iDag = lokalDato(new Date());
+  const dag = new Date(loggDato + 'T12:00');
+  const navn = dag.toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' });
+  loggEl.dato.textContent = loggDato === iDag ? 'I dag, ' + navn : navn.charAt(0).toUpperCase() + navn.slice(1);
+  loggEl.neste.disabled = loggDato >= iDag;
+
+  loggEl.sum.innerHTML = naeringTallHtml(dagensSum(logg, loggDato)); // naering.js
+
+  const dagens = logg.map(function (l, nr) { return { l: l, nr: nr }; }).filter(function (x) { return x.l.dato === loggDato; });
+  loggEl.liste.innerHTML = dagens.length ? dagens.map(function (x) {
+    const l = x.l;
+    return `<li class="logg-rad">
+        <span class="logg-tid">${trygg(l.tid)}</span>
+        <span class="logg-hva">
+          <strong>${trygg(l.hva)}</strong>
+          <span class="dempet"><span>${trygg(mengdeTekst(l))}</span> · <span>${rundAv(l.protein)} g protein</span> · <span>${rundAv(l.fiber)} g fiber</span></span>
+        </span>
+        <span class="logg-kcal">${l.kcal} kcal</span>
+        <button type="button" class="ikonknapp" data-handling="slett" data-nr="${x.nr}" aria-label="Slett ${trygg(l.hva)}">${ODA_KRYSS}</button>
+      </li>`;
+  }).join('') : '<li class="tom-boks">Ingenting logget denne dagen.</li>';
+
+  visLoggIgjen(logg);
+  visLoggSkjema();
+  visMatloggAntall();
+}
+
+// «1 porsjon», «1,5 dl», «150 g»
+function mengdeTekst(l) {
+  return String(l.mengde).replace('.', ',') + ' ' + l.enhet;
+}
+
+// «Logg igjen»: det du har logget sist, med ett trykk. Fungerer som
+// favoritter: det du spiser ofte, ligger alltid her.
+function visLoggIgjen(logg) {
+  const sett = [];
+  const nylig = [];
+  for (let i = logg.length - 1; i >= 0 && nylig.length < 8; i--) {
+    const l = logg[i];
+    const nokkel = l.hva + '|' + l.mengde + '|' + l.enhet;
+    if (!sett.includes(nokkel)) { sett.push(nokkel); nylig.push(i); }
+  }
+  loggEl.igjen.innerHTML = nylig.length ? `
+    <h3 class="logg-undertittel">Logg igjen</h3>
+    <div class="logg-igjen-knapper">
+      ${nylig.map(function (i) {
+        const l = logg[i];
+        return `<button type="button" class="filterknapp" data-handling="igjen" data-nr="${i}">${trygg(kortNavn(l.hva))} · ${trygg(mengdeTekst(l))}</button>`;
+      }).join('')}
+    </div>` : '';
+}
+
+// «Skyr, naturell, Tine» → «Skyr, naturell»
+function kortNavn(navn) {
+  return navn.split(',').slice(0, 2).join(',');
+}
+
+// Søket: oppskrifter først, så matvarer
+function visLoggTreff() {
+  const tekst = loggEl.sok.value.trim();
+  if (!tekst) { loggEl.treff.innerHTML = ''; return; }
+  const ord = tekst.toLowerCase();
+  const oppskrifter = tilstand.oppskrifter.filter(function (o) { return o.tittel.toLowerCase().includes(ord); }).slice(0, 4);
+  const knapper = oppskrifter.map(function (o) {
+    return `<li><button type="button" class="naering-treff-knapp" data-handling="velg-oppskrift" data-id="${trygg(o.id)}">
+      <span>${trygg(o.tittel)}</span><span class="dempet">Oppskrift</span></button></li>`;
+  });
+  if (!matvarer) {
+    // Næringstabellen er ikke lastet ennå: last den og søk på nytt
+    hentMatvarer().then(visLoggTreff).catch(function () {});
+  } else {
+    friSok(tekst, 8).forEach(function (v) {
+      knapper.push(`<li><button type="button" class="naering-treff-knapp" data-handling="velg-matvare" data-id="${trygg(v.id)}">
+        <span>${trygg(v.navn)}</span><span class="dempet">${rundAv(v.kcal)} kcal/100 g</span></button></li>`);
+    });
+  }
+  loggEl.treff.innerHTML = knapper.length ? knapper.join('') : '<li class="dempet">Ingen treff. Prøv et kortere ord.</li>';
+}
+
+// Skjemaet for det du har valgt: mengde, enhet, klokkeslett
+function visLoggSkjema() {
+  if (!loggValgt) { loggEl.skjema.hidden = true; loggEl.skjema.innerHTML = ''; return; }
+  if (loggValgt.type === 'egen') { visEgetSkjema(); return; }
+  const enheter = enheterFor(loggValgt);
+  // Standard: 1 av første mål (1 beger, 1 stk), eller 100 g
+  const enhet = enheter.length > 1 ? enheter[1] : enheter[0];
+  const mengde = enhet === 'g' ? 100 : 1;
+  const navn = loggValgt.type === 'oppskrift' ? loggValgt.oppskrift.tittel : loggValgt.matvare.navn;
+  loggEl.skjema.hidden = false;
+  loggEl.skjema.innerHTML = `
+    <p class="logg-valgt"><strong>${trygg(navn)}</strong></p>
+    <div class="logg-felt">
+      <label><span>Mengde</span><input name="mengde" type="number" inputmode="decimal" min="0" step="any" value="${mengde}" required></label>
+      <label><span>Enhet</span><select name="enhet">${enheter.map(function (e) {
+        const per = loggValgt.type === 'matvare' && e !== 'g' ? ' (' + rundAv(loggValgt.matvare.porsjoner[e]) + ' g)' : '';
+        return `<option value="${trygg(e)}"${e === enhet ? ' selected' : ''}>${trygg(e)}${per}</option>`;
+      }).join('')}</select></label>
+      <label><span>Klokka</span><input name="tid" type="time" value="${lokalTid(new Date())}" required></label>
+    </div>
+    <p class="dempet liten" id="logg-forhandsvis"></p>
+    <div class="logg-skjema-knapper">
+      <button type="submit" class="knapp">Logg</button>
+      <button type="button" class="knapp sekundaer" data-handling="avbryt">Avbryt</button>
+    </div>`;
+  visLoggForhandsvisning();
+}
+
+// «Skriv inn selv»: for det som ikke finnes i tabellen (f.eks. skyr
+// naturell). Du skriver tallene fra pakken for hele mengden.
+function visEgetSkjema() {
+  loggEl.skjema.hidden = false;
+  loggEl.skjema.innerHTML = `
+    <label class="logg-bred"><span>Hva</span><input name="hva" type="text" placeholder="f.eks. Skyr naturell" required></label>
+    <div class="logg-felt">
+      <label><span>Mengde</span><input name="mengde" type="number" inputmode="decimal" min="0" step="any" value="1" required></label>
+      <label><span>Enhet</span><input name="enhet" type="text" value="stk" required></label>
+      <label><span>Klokka</span><input name="tid" type="time" value="${lokalTid(new Date())}" required></label>
+    </div>
+    <p class="dempet liten">Næring for hele mengden (se på pakken):</p>
+    <div class="logg-felt logg-felt-fire">
+      <label><span>kcal</span><input name="kcal" type="number" inputmode="decimal" min="0" step="any" required></label>
+      <label><span>Protein g</span><input name="protein" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+      <label><span>Karbo g</span><input name="karbo" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+      <label><span>Fiber g</span><input name="fiber" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+    </div>
+    <div class="logg-skjema-knapper">
+      <button type="submit" class="knapp">Logg</button>
+      <button type="button" class="knapp sekundaer" data-handling="avbryt">Avbryt</button>
+    </div>`;
+  loggEl.skjema.querySelector('[name=hva]').focus();
+}
+
+// «= 102 kcal · 17 g protein …» mens du endrer mengden
+function visLoggForhandsvisning() {
+  const felt = document.getElementById('logg-forhandsvis');
+  if (!felt || !loggValgt) return;
+  const l = lesLoggSkjema();
+  felt.textContent = l ? '= ' + l.kcal + ' kcal · ' + rundAv(l.protein) + ' g protein · ' + rundAv(l.karbo) + ' g karbohydrater · ' + rundAv(l.fiber) + ' g fiber' : '';
+}
+
+function lesLoggSkjema() {
+  const s = loggEl.skjema;
+  function tall(navn) { return Number(String(s.querySelector('[name=' + navn + ']').value).replace(',', '.')); }
+  const mengde = tall('mengde');
+  if (!(mengde > 0)) return null;
+  if (loggValgt.type === 'egen') {
+    const hva = s.querySelector('[name=hva]').value.trim();
+    if (!hva || !(tall('kcal') >= 0)) return null;
+    return {
+      dato: loggDato, tid: s.querySelector('[name=tid]').value || lokalTid(new Date()), hva: hva, mengde: mengde,
+      enhet: s.querySelector('[name=enhet]').value.trim() || 'stk',
+      kcal: Math.round(tall('kcal')), protein: enDesimal(tall('protein') || 0), karbo: enDesimal(tall('karbo') || 0), fiber: enDesimal(tall('fiber') || 0)
+    };
+  }
+  return lagLoggforing(loggValgt, mengde, s.querySelector('[name=enhet]').value, loggDato, s.querySelector('[name=tid]').value || lokalTid(new Date()));
+}
+
+function visLoggMelding(tekst, medAngre) {
+  loggEl.melding.innerHTML = trygg(tekst) + (medAngre ? ' <button type="button" class="angre-knapp" data-handling="angre">Angre</button>' : '');
+  loggEl.melding.hidden = false;
+  clearTimeout(loggTidtaker);
+  loggTidtaker = setTimeout(function () { loggEl.melding.hidden = true; }, 6000);
+}
+
+// Teksten under «Matlogg» på Annet-siden
+function visMatloggAntall() {
+  const sum = dagensSum(hentMatlogg(), lokalDato(new Date()));
+  loggEl.antall.textContent = sum.kcal ? 'I dag: ' + Math.round(sum.kcal) + ' kcal' : 'Hva du spiser, med næring per dag';
+}
+
+function leggTilILogg(l) {
+  forrigeLogg = hentMatlogg();
+  const logg = forrigeLogg.slice();
+  logg.push(l);
+  lagreMatlogg(logg);
+  visMatlogg();
+  visLoggMelding('La til ' + kortNavn(l.hva) + ' (' + l.kcal + ' kcal).', true);
+}
+
+// ----------------------------------------------------------
+// HANDLINGER
+// ----------------------------------------------------------
+loggEl.forrige.addEventListener('click', function () {
+  const d = new Date(loggDato + 'T12:00');
+  d.setDate(d.getDate() - 1);
+  loggDato = lokalDato(d);
+  visMatlogg();
+});
+loggEl.neste.addEventListener('click', function () {
+  const d = new Date(loggDato + 'T12:00');
+  d.setDate(d.getDate() + 1);
+  loggDato = lokalDato(d);
+  visMatlogg();
+});
+
+loggEl.sok.addEventListener('input', visLoggTreff);
+
+loggEl.side.addEventListener('click', function (event) {
+  const knapp = event.target.closest('[data-handling]');
+  if (!knapp) return;
+  const h = knapp.dataset.handling;
+
+  if (h === 'velg-oppskrift' || h === 'velg-matvare') {
+    loggValgt = h === 'velg-oppskrift'
+      ? { type: 'oppskrift', oppskrift: tilstand.oppskrifter.find(function (o) { return o.id === knapp.dataset.id; }) }
+      : { type: 'matvare', matvare: matvareMedId(knapp.dataset.id) };
+    loggEl.sok.value = '';
+    loggEl.treff.innerHTML = '';
+    visLoggSkjema();
+    loggEl.skjema.scrollIntoView({ block: 'nearest' });
+  }
+  if (h === 'egen') {
+    loggValgt = { type: 'egen' };
+    visLoggSkjema();
+  }
+  if (h === 'avbryt') {
+    loggValgt = null;
+    visLoggSkjema();
+  }
+  if (h === 'igjen') {
+    // Samme vare og mengde, nå (på dagen som vises)
+    const l = Object.assign({}, hentMatlogg()[Number(knapp.dataset.nr)], { dato: loggDato, tid: lokalTid(new Date()) });
+    leggTilILogg(l);
+  }
+  if (h === 'slett') {
+    forrigeLogg = hentMatlogg();
+    const logg = forrigeLogg.slice();
+    const borte = logg.splice(Number(knapp.dataset.nr), 1)[0];
+    lagreMatlogg(logg);
+    visMatlogg();
+    visLoggMelding('Slettet ' + kortNavn(borte.hva) + '.', true);
+  }
+  if (h === 'angre' && forrigeLogg) {
+    lagreMatlogg(forrigeLogg);
+    forrigeLogg = null;
+    loggEl.melding.hidden = true;
+    visMatlogg();
+  }
+});
+
+loggEl.skjema.addEventListener('input', visLoggForhandsvisning);
+loggEl.skjema.addEventListener('change', visLoggForhandsvisning);
+
+loggEl.skjema.addEventListener('submit', function (event) {
+  event.preventDefault();
+  const l = lesLoggSkjema();
+  if (!l) return;
+  loggValgt = null;
+  leggTilILogg(l);
+});
+
+// ----------------------------------------------------------
+// ICLOUD: matlogg.json
+// «Lagre matlogg i iCloud» deler fila. Snarveien «Lagre matlogg»
+// lagrer den i iCloud Drive. «Hent matlogg» slår sammen fila med
+// loggen her (ingenting slettes, like loggføringer telles én gang).
+// ----------------------------------------------------------
+document.getElementById('knapp-lagre-matlogg').addEventListener('click', async function () {
+  const fil = new File([JSON.stringify(hentMatlogg(), null, 2)], MATLOGG_FILNAVN, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [fil] })) {
+    try {
+      await navigator.share({ files: [fil] });
+      localStorage.removeItem('matloggUlagret');
+      visLoggMelding('Sendt til delingsmenyen. Valgte du «Lagre matlogg», ligger loggen nå i iCloud.');
+    } catch (feil) {
+      if (feil.name !== 'AbortError') visLoggMelding('Klarte ikke å dele fila: ' + feil.message);
+    }
+  } else {
+    const lenke = document.createElement('a');
+    lenke.href = URL.createObjectURL(fil);
+    lenke.download = MATLOGG_FILNAVN;
+    lenke.click();
+    URL.revokeObjectURL(lenke.href);
+    localStorage.removeItem('matloggUlagret');
+    visLoggMelding('Deling støttes ikke her, så fila ble lastet ned i stedet.');
+  }
+});
+
+document.getElementById('knapp-hent-matlogg').addEventListener('click', function () {
+  loggEl.filvelger.value = '';
+  loggEl.filvelger.click();
+});
+
+loggEl.filvelger.addEventListener('change', async function () {
+  const fil = loggEl.filvelger.files[0];
+  if (!fil) return;
+  let liste;
+  try {
+    liste = JSON.parse(await fil.text());
+  } catch (feil) {
+    visLoggMelding('Fila er ikke en matlogg (klarte ikke å lese den).');
+    return;
+  }
+  if (!Array.isArray(liste)) {
+    visLoggMelding('Fila er ikke en matlogg. Velg matlogg.json.');
+    return;
+  }
+  const fraFila = validerMatlogg(liste);
+  const logg = hentMatlogg();
+  const finnes = logg.map(loggNokkel);
+  const nye = fraFila.filter(function (l) { return !finnes.includes(loggNokkel(l)); });
+  forrigeLogg = logg;
+  lagreMatlogg(logg.concat(nye));
+  visMatlogg();
+  visLoggMelding(nye.length ? 'Hentet ' + nye.length + (nye.length === 1 ? ' ny loggføring.' : ' nye loggføringer.') : 'Ingen nye loggføringer i fila.', nye.length > 0);
+});
+
+visMatloggAntall();
