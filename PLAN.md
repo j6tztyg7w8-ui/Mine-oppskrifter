@@ -30,11 +30,11 @@ En personlig oppskriftsbok som webapp for iPhone og iPad. Den lagres på hjem-sk
 
 ### Lagring
 - Appen lagrer data lokalt med `localStorage`.
-- **Oppskrifter:** `oppskrifter.json` ligger i iCloud Drive. Knappen «Importer oppskrifter» åpner Filer (`<input type="file">`), og appen leser fila.
-- **Eksport og backup:** Appen lager en JSON-fil og åpner delingsmenyen med `navigator.share({ files })`. Der velger jeg en snarvei som lagrer fila i iCloud.
-- **Kjøkkenlista mellom iPhone og iPad:**
-  - *Lagre:* Appen åpner `shortcuts://run-shortcut?name=Lagre%20kjøkken&input=text&text=<URL-kodet JSON>`. Snarveien lagrer teksten som `kjokken.json` i iCloud.
-  - *Hente:* Jeg åpner appen via snarveien «Åpne oppskriftsbok». Den leser `kjokken.json` og åpner appen med `#data=<URL-kodet JSON>`. Appen leser `location.hash`, lagrer dataene, og fjerner hashen med `history.replaceState`.
+- **Én felles fil i iCloud:** Oppskrifter, kjøkkenlista (og senere søppelbøtta) ligger i én fil, `oppskrifter.json`, i iCloud Drive (se formatet under).
+  - *Lagre i iCloud:* Appen lager fila og åpner delingsmenyen med `navigator.share({ files })`. Der velger jeg snarveien «Lagre oppskrifter», som lagrer fila i iCloud og overskriver den gamle.
+  - *Hent fra iCloud:* Appen åpner Filer (`<input type="file">`), og jeg velger fila. Oppskrifter slås sammen (ingenting slettes), kjøkkenlista erstattes.
+  - Appen husker om noe er endret siden sist jeg lagret, og minner meg på det.
+  - *Hvorfor ikke `#data=` via snarvei?* En snarvei åpner lenker i Safari, ikke i appen på hjem-skjermen, og de to har hver sin lagring. Derfor brukes fil og delingsmeny begge veier.
 - **Ny oppskrift fra skanneren:** Skanneren (en Claude-artefakt) kan åpne appen med `#ny=<URL-kodet oppskrift-JSON>`. Appen viser oppskriften og spør om den skal legges til.
 
 ### Design
@@ -92,6 +92,18 @@ Samme format som skanneren lager:
 ```
 Basisvarer telles aldri med i matchingen.
 
+### Fila i iCloud (`oppskrifter.json`)
+```json
+{
+  "app": "oppskriftsbok",
+  "versjon": 1,
+  "lagret": "2026-12-04T18:30:00.000Z",
+  "oppskrifter": [ … ],
+  "kjokken": [ … ]
+}
+```
+Appen godtar også en ren liste med oppskrifter `[ … ]` og én enkelt oppskrift `{ … }`.
+
 ### Oda-liste (kopieres til utklippstavla)
 ```
 ODA-LISTE
@@ -128,29 +140,40 @@ skap: sorte bønner, hakkede tomater, ris
 ### Fase 3: Kjøkkenet mitt og «Hva har jeg?»
 - Legg til og fjern varer, med Kjøleskap eller Skap.
 - Matching: prosent av ingrediensene jeg har, sortert høyest først. Vis hva som mangler, og «Kan funke» via ingrediensgrupper.
-- Snarvei-synk med `#data=` og «Lagre i iCloud» som beskrevet over.
+- Én felles fil i iCloud med oppskrifter og kjøkken: «Lagre i iCloud» og «Hent fra iCloud», med påminnelse om ulagrede endringer.
 
-### Fase 4: Til Oda
+### Fase 4: Redigere, tips og søppelbøtte
+- Redigeringsknapp på hver oppskrift: endre tittel, porsjoner, tid, ingredienser, steg, tips, tagger og kilde.
+- Tips: eget felt `"tips": ["…"]` i oppskriften, vist med eget tips-ikon, adskilt fra stegene.
+- Slett oppskrift: den havner i en søppelbøtte under «Annet» og kan legges tilbake. Etter 30 dager forsvinner den for godt.
+- Søppelbøtta og slettinger følger med fila i iCloud, så en slettet oppskrift ikke kommer tilbake ved neste henting.
+
+### Fase 5: Bilder
+- Legg til et bilde på oppskriften (kamera eller bildebibliotek). Bildet gjøres mindre før det lagres.
+- Bildene lagres i nettleserens database (IndexedDB), fordi `localStorage` er for liten.
+- Bildene følger med fila i iCloud.
+
+### Fase 6: Til Oda
 - «+ Oda» på manglende ingredienser og «Legg manglende i Oda-lista» i «Hva har jeg?».
 - Siden «Til Oda», gruppert per oppskrift.
 - «Kopier og åpne Oda-handleliste» kopierer ODA-LISTE-teksten og åpner Oda-artefakten (lenke kommer).
 
-### Fase 5: Sjekk skjermbilde
+### Fase 7: Sjekk skjermbilde
 - Tesseract.js (norsk og engelsk) leser en ingrediensliste fra et skjermbilde.
 - Linjene kan redigeres, og hver merkes Har, Kan funke eller Mangler.
 - «Legg manglende i Til Oda» og «Lagre som oppskrift».
 
-### Fase 6: Næringsinnhold
+### Fase 8: Næringsinnhold
 - GitHub Action som henter Matvaretabellen 1. januar og 1. juli og lagrer `data/matvarer.json`.
 - `data/egne-varer.json` for varer som mangler. Disse overstyrer Matvaretabellen.
 - Omregningstabell fra stk, boks, fedd, ss, ts og dl til gram per vare.
 - Næringsinnhold per porsjon på oppskriftssiden: kcal, protein, karbohydrater og fiber.
 
-### Fase 7: Matlogg
+### Fase 9: Matlogg
 - Logg oppskrifter (per porsjon) og varer (gram eller lagret enhet, for eksempel «1 beger skyr = 160 g»).
 - Favoritter og dagsoversikt over protein, karbohydrater og fiber.
 
 ## Eksterne deler som ikke bygges i repoet
 - **Oppskriftsskanneren:** https://claude.ai/artifact/Te5wemJ897PHJ8yGzXj7dL. Den lager oppskrift-JSON fra bilder.
 - **Oda-handleliste:** En Claude-artefakt som bruker Oda-connectoren. Den bygges i Claude-chatten.
-- **Snarveier:** «Åpne oppskriftsbok», «Lagre kjøkken» og «Lagre oppskrifter». Lag en oppskrift på hver av dem for meg i fase 2 og 3, steg for steg.
+- **Snarveier:** «Lagre oppskrifter» lagrer fila i iCloud. Oppskrift steg for steg i `SNARVEIER.md`.
