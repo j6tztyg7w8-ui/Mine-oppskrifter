@@ -324,6 +324,9 @@ function validerEn(raa) {
     }
   }
 
+  // Ferdig vekt per porsjon i gram (valgfri), f.eks. 900 for ett brød
+  const vekt = tilTall(raa.vekt_g);
+
   // Dato: må se ut som 2026-12-04, ellers brukes dagens dato
   const lagtTil = /^\d{4}-\d{2}-\d{2}$/.test(raa.lagt_til) ? raa.lagt_til : iDag();
 
@@ -342,6 +345,7 @@ function validerEn(raa) {
   // De valgfrie feltene tas bare med når de finnes
   if (porsjonsenhet) oppskrift.porsjonsenhet = porsjonsenhet;
   if (delesI) oppskrift.deles_i = delesI;
+  if (vekt !== null && vekt > 0) oppskrift.vekt_g = vekt;
   // «endret» tas vare på hvis det finnes (fila fra iCloud har det)
   if (typeof raa.endret === 'string' && !isNaN(Date.parse(raa.endret))) {
     oppskrift.endret = raa.endret;

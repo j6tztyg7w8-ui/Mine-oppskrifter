@@ -102,7 +102,13 @@ function visRedigering(id) {
           <input name="deles_navn" type="text" placeholder="skive" value="${trygg(o.deles_i ? o.deles_i.navn : '')}" autocomplete="off" autocapitalize="off">
         </label>
       </div>
-      <p class="dempet liten rediger-hint">Valgfritt. For eksempel 1 brød som deles i 12 skiver. Da kan du logge skiver i matloggen.</p>
+      <div class="felt-rad">
+        <label class="felt">
+          <span class="felt-navn">Ferdig vekt (g)</span>
+          <input name="vekt_g" type="text" inputmode="numeric" placeholder="per porsjon" value="${trygg(o.vekt_g || '')}">
+        </label>
+      </div>
+      <p class="dempet liten rediger-hint">Valgfritt. For eksempel 1 brød som veier 900 g og deles i 20 skiver. Da kan du logge skiver eller gram i matloggen. Uten vekt anslår appen den ut fra ingrediensene. Uten «Deles i» regnes en skive som 45 g.</p>
 
       <fieldset class="felt">
         <legend class="felt-navn">Tagger</legend>
@@ -265,6 +271,7 @@ function lesSkjema(skjema) {
     kilde: verdi('kilde'),
     lagt_til: redigeres ? redigeres.lagt_til : iDag(),
     porsjonsenhet: verdi('porsjonsenhet'),
+    vekt_g: verdi('vekt_g'),
     // Tomt hvis begge feltene er tomme. Er bare det ene fylt ut, sier sjekken fra.
     deles_i: verdi('deles_antall').trim() || verdi('deles_navn').trim() ? { antall: verdi('deles_antall'), navn: verdi('deles_navn') } : null
   };

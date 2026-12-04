@@ -371,6 +371,54 @@ function regnUtNaering(oppskrift) {
 }
 
 // ----------------------------------------------------------
+// VEKT OG SKIVER
+// Hvor mye veier én porsjon ferdig (f.eks. ett brød)? Brukes til å
+// logge i gram og i skiver i matloggen.
+// ----------------------------------------------------------
+const STEKETAP = 0.12;   // bakst mister ca. 10–15 % vann i ovnen
+const SKIVE_GRAM = 45;   // en skive hjemmebakt brød (Matvaretabellen)
+const GRAM_PER_ENHET = { g: 1, kg: 1000, ml: 1, dl: 100, l: 1000 };
+
+// { gram, anslag } for én porsjon, eller null.
+// - vekt_g i oppskriften (du har veid): brukes som den er
+// - ellers, for bakst (har porsjonsenhet eller deles_i): summen av
+//   ingrediensene minus steketap. Det er et anslag.
+function porsjonsvekt(o) {
+  if (o.vekt_g) return { gram: o.vekt_g, anslag: false };
+  if (!o.porsjonsenhet && !o.deles_i) return null;
+  let sum = 0;
+  regnUtNaering(o).rader.forEach(function (r) {
+    const ing = r.ingrediens;
+    if (r.status === 'ok') {
+      sum += r.vekt.gram;
+    } else if (typeof ing.mengde === 'number' && GRAM_PER_ENHET[rensEnhet(ing.enhet)]) {
+      sum += ing.mengde * GRAM_PER_ENHET[rensEnhet(ing.enhet)]; // f.eks. vann i dl
+    }
+  });
+  if (sum <= 0) return null;
+  return { gram: sum / (o.porsjoner || 1) * (1 - STEKETAP), anslag: true };
+}
+
+// Skivene i én porsjon: { navn, antall, gram, anslag }, eller null.
+// - med deles_i: som du har skrevet (gram = vekten delt på antallet)
+// - uten deles_i, men med porsjonsenhet og vekt: skiver à 45 g
+function skiveInfo(o) {
+  const v = porsjonsvekt(o);
+  if (o.deles_i) {
+    return { navn: o.deles_i.navn, antall: o.deles_i.antall, gram: v ? v.gram / o.deles_i.antall : null, anslag: false };
+  }
+  if (o.porsjonsenhet && v) {
+    return { navn: 'skive', antall: Math.max(2, Math.round(v.gram / SKIVE_GRAM)), gram: SKIVE_GRAM, anslag: true };
+  }
+  return null;
+}
+
+// Hvor stor del av én porsjon er 1 skive?
+function skiveAndel(sk, v) {
+  return sk.gram && v ? sk.gram / v.gram : 1 / sk.antall;
+}
+
+// ----------------------------------------------------------
 // «MYE PROTEIN» OG «MYE FIBER»
 // Samme grenser som reglene for ernæringspåstander (EU, gjelder i Norge):
 //   Mye protein: minst 20 % av kaloriene kommer fra protein (1 g = 4 kcal)
@@ -415,6 +463,26 @@ function naeringTallHtml(n) {
     </div>`;
 }
 
+// «1 brød veier ca. 1050 g …» og «1 skive (ca. 45 g): 120 kcal …»
+function vektLinjer(o, r) {
+  const v = porsjonsvekt(o);
+  const sk = skiveInfo(o);
+  let html = '';
+  if (v && o.porsjonsenhet) {
+    html += '<p class="dempet liten naering-del">1 ' + trygg(o.porsjonsenhet) + ' veier ' +
+      (v.anslag ? 'ca. ' : '') + Math.round(v.gram) + ' g' +
+      (v.anslag ? ' (anslått: ingrediensene minus 12 % steketap)' : '') +
+      (sk && sk.anslag ? '. Det blir ca. ' + sk.antall + ' skiver à ' + SKIVE_GRAM + ' g.' : '') + '</p>';
+  }
+  if (sk) {
+    const del = skiveAndel(sk, v);
+    html += '<p class="dempet liten naering-del">1 ' + trygg(sk.navn) + (sk.gram ? ' (ca. ' + Math.round(sk.gram) + ' g)' : '') + ': ' +
+      Math.round(r.perPorsjon.kcal * del) + ' kcal · ' + rundAv(r.perPorsjon.protein * del) + ' g protein · ' +
+      rundAv(r.perPorsjon.fiber * del) + ' g fiber</p>';
+  }
+  return html;
+}
+
 function visNaeringKort(oppskrift) {
   const kort = document.getElementById('naering-kort');
   if (!kort || !oppskrift) return;
@@ -432,7 +500,7 @@ function visNaeringKort(oppskrift) {
         </div>
         ${naeringMerker(oppskrift).length ? '<p class="naering-merker">' + naeringMerker(oppskrift).map(function (m) { return '<span class="naering-merke">' + m + '</span>'; }).join(' ') + '</p>' : ''}
         ${naeringTallHtml(r.perPorsjon)}
-        ${oppskrift.deles_i ? '<p class="dempet liten naering-del">1 ' + trygg(oppskrift.deles_i.navn) + ': ' + Math.round(r.perPorsjon.kcal / oppskrift.deles_i.antall) + ' kcal · ' + rundAv(r.perPorsjon.protein / oppskrift.deles_i.antall) + ' g protein · ' + rundAv(r.perPorsjon.fiber / oppskrift.deles_i.antall) + ' g fiber</p>' : ''}
+        ${vektLinjer(oppskrift, r)}
         <a class="naering-lenke" href="#naering/${encodeURIComponent(oppskrift.id)}">
           <span>${r.med === r.telles ? 'Regnet ut fra alle ingrediensene' : 'Regnet ut fra ' + r.med + ' av ' + r.telles + ' ingredienser'}</span>
           ${PIL_IKON}

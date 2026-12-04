@@ -83,6 +83,9 @@ Samme format som skanneren lager:
   - `deles_i` gjelder **per porsjon**: 1 brød deles i 12 skiver, 2 brød blir 24 skiver. Næringskortet viser også tallene for 1 skive.
   - Matloggen bruker `deles_i` når den finnes. Da kan du logge for eksempel «2 skiver». Loggføringen lagres som `"mengde": 2, "enhet": "skive"`, og næringen er 2/12 av ett brød.
   - Begge kan settes i «Rediger» (Porsjonsenhet, Deles i, Hva heter delen). `deles_i` må ha både antall (minst 2) og navn.
+  - Valgfritt `vekt_g`: hva én porsjon veier ferdig (f.eks. `"vekt_g": 900` for ett brød). Uten `vekt_g` anslår appen vekten for bakst (oppskrifter med porsjonsenhet eller deles_i): ingrediensene i gram minus 12 % steketap.
+  - Med vekt kan matloggen logge oppskriften **i gram** («90 g» = 90/900 av brødet).
+  - Uten `deles_i`, men med porsjonsenhet, regnes en skive som **45 g** (hjemmebakt brød i Matvaretabellen). Næringskortet viser vekten og antall skiver.
   - Flertall: ord som slutter på e, får r (skive → skiver, kake → kaker). Andre ord er like (brød).
 
 ### Kjøkkenet mitt
@@ -234,7 +237,7 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - **En vare kan stå i flere grupper.** Grupper du lager selv, slås ikke lenger sammen. Gresk yoghurt kan være i gruppe med mascarpone og i en annen med vanlig yoghurt. Da kan gresk yoghurt erstatte begge, men mascarpone og vanlig yoghurt regnes ikke som like. Har en gruppe alle varene fra før, lages det ingen ny.
   - «Hent standardlista på nytt»: en standardgruppe som deler varer med nøyaktig én av gruppene dine, fyller på den. Ellers blir den en egen gruppe.
 - **Del-knapp** på oppskriften, ved siden av Rediger. Deler oppskriften som tekst via delingsmenyen: tittel, porsjoner (det antallet du har valgt), tid, ingredienser, fremgangsmåte, tips og kilde. Ingenting annet fra appen blir med. Uten delingsmeny kopieres teksten.
-- **Direkte lagring med snarveier** (valg under Annet › Lagring i iCloud, gjelder per enhet). Appen kopierer fila til utklippstavlen og starter `shortcuts://run-shortcut?name=Lagre fra appen&input=text&text=<filnavn>`. «Hent til appen» legger fila på utklippstavlen, og appen leser den med knappen «Lim inn fila fra iCloud». Begge snarveiene slutter med `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`, som åpner appen på hjem-skjermen igjen (samme mønster som i treningsappen). **Direkte er standard**. «Delingsmeny» kan velges under Annet › Lagring i iCloud. Filene ligger i en mappe du velger selv i snarveiene. Oppskrift i `SNARVEIER.md`.
+- **Direkte lagring med snarveier** (standard, kan byttes til «Delingsmeny» under Annet › Lagring i iCloud, gjelder per enhet). Fire faste snarveier uten Snarvei-inndata, som i treningsappen: «Lagre oppskrifter», «Hent oppskrifter», «Lagre matlogg», «Hent matlogg». Appen starter dem med `shortcuts://run-shortcut?name=…`. Lagre: appen kopierer fila til utklippstavlen, snarveien lagrer den i mappen du har valgt. Hent: snarveien kopierer teksten i fila, og appen leser den med «Lim inn fila fra iCloud». Alle snarveiene slutter med `webapp://j6tztyg7w8-ui.github.io/Mine-oppskrifter/`, som åpner appen på hjem-skjermen igjen. Oppskrift i `SNARVEIER.md`.
 
 ## Ideer for senere
 - **Grupper per oppskrift?** Hvis «flere grupper» ikke er nok (en erstatning som bare passer i én rett).
