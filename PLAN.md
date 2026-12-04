@@ -192,9 +192,32 @@ skap: sorte bønner, hakkede tomater, ris
 - Gjort: Appen finner matvaren selv. Mangler en vekt, brukes et anslag (boks 400 g, fedd 5 g …), merket med *. Oppskriften vises med et kort «Næring per porsjon», og «Slik er det regnet ut» (`#naering/<id>`) lar deg bytte matvare, rette vekten eller ta en ingrediens ut. Rettingene gjelder alle oppskrifter og lagres i fila i iCloud.
 - Oppdatering: Ingen GitHub-jobb (valgt bort). Knappen «Oppdater tabellen» nederst på «Slik er det regnet ut» henter Matvaretabellen rett fra matvaretabellen.no (ca. 1 MB, de tillater det med CORS), krymper den og lagrer den i localStorage (`matvaretabell`, ca. 300 kB). Den nyeste av den og `data/matvarer.json` brukes. Fila i repoet oppdateres for hånd med `node verktoy/hent-matvarer.mjs`.
 
-### Fase 9: Matlogg
-- Logg oppskrifter (per porsjon) og varer (gram eller lagret enhet, for eksempel «1 beger skyr = 160 g»).
-- Favoritter og dagsoversikt over protein, karbohydrater og fiber.
+### Fase 9: Matlogg (endret)
+- Matloggen ligger under **Annet › Personlig › Matlogg** (`#matlogg`), ikke som egen fane i menyen.
+- Logg en oppskrift (i porsjoner) eller en matvare fra Matvaretabellen (i g, eller mål tabellen kjenner, som dl, stk, beger). «Skriv inn selv» for det som ikke står i tabellen (f.eks. skyr naturell): du skriver tallene fra pakken.
+- Hver loggføring lagres med **ferdig utregnet** kcal, protein, karbo og fiber, så loggen ikke endrer seg om oppskriften endres senere.
+- Dagsoversikt med sum for kcal, protein, karbohydrater og fiber, og piler for å bla mellom dager. Slett med ×, med «Angre».
+- «Logg igjen» (de siste 8 ulike) fungerer som favoritter: ett trykk logger samme mengde på nytt.
+- Loggen er personlig og lagres for seg selv: localStorage `matlogg` og fila `matlogg.json`, **ikke** i `oppskrifter.json`.
+- «Lagre matlogg i iCloud» deler `matlogg.json` via delingsmenyen til snarveien «Lagre matlogg» (se SNARVEIER.md). «Hent matlogg fra iCloud» slår fila sammen med loggen på enheten (ingenting slettes; like loggføringer telles én gang).
+
+Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
+```json
+[
+  { "dato": "2026-12-04", "tid": "12:30", "hva": "Chili sin carne", "mengde": 1, "enhet": "porsjon",
+    "kcal": 520, "protein": 22, "karbo": 68, "fiber": 14 },
+  { "dato": "2026-12-04", "tid": "15:00", "hva": "Skyr naturell", "mengde": 1, "enhet": "beger",
+    "kcal": 102, "protein": 17, "karbo": 6, "fiber": 0 }
+]
+```
+`kcal` er et heltall. `protein`, `karbo` og `fiber` er gram med én desimal.
+
+### Filter: «Mye protein» og «Mye fiber»
+- Filterknappene på Oppskrifter kan kombineres: velger du flere, vises oppskrifter som passer **alle** (f.eks. Vegetar + Under 30 min + Mye fiber). «Alle» nullstiller.
+- «Mye protein» og «Mye fiber» regnes ut fra næringsinnholdet, med grensene fra reglene for ernæringspåstander (EU, gjelder i Norge):
+  - Mye protein: minst 20 % av kaloriene fra protein (1 g protein = 4 kcal)
+  - Mye fiber: minst 3 g fiber per 100 kcal
+- Grensene er i forhold til kaloriene, så porsjonsstørrelsen spiller ingen rolle. Merkene vises også på næringskortet på oppskriften.
 
 ## Ideer for senere
 - **Samme vare i flere grupper?** Nå kan en vare bare stå i én gruppe, og grupper som overlapper slås sammen. Men noen erstatninger gjelder bare i enkelte retter, for eksempel gresk yoghurt i stedet for mascarpone i tiramisu. Kanskje trengs grupper per oppskrift, eller at en vare kan stå i flere grupper.

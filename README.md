@@ -21,6 +21,7 @@ Se [PLAN.md](PLAN.md) for hva appen skal gjøre og i hvilken rekkefølge den byg
 | `js/oda.js` | Handlelista «Til Oda»: varer du mangler, og teksten som kopieres til Oda. |
 | `js/skjermbilde.js` | «Sjekk skjermbilde»: leser en ingrediensliste fra et bilde og sjekker den mot kjøkkenet. |
 | `js/naering.js` | Næringsinnhold per porsjon: finner matvaren, regner om til gram og lar deg rette. |
+| `js/matlogg.js` | Matloggen (Annet › Personlig): hva du spiser, sum per dag, og matlogg.json til iCloud. |
 | `js/annet.js` | Siden «Annet»: lagre i og hente fra iCloud, lim inn og lys/mørk modus. |
 | `data/ingrediensgrupper.json` | Varer som kan erstatte hverandre («Kan funke»), og basisvarer som ikke telles. |
 | `data/matvarer.json` | Matvaretabellen (Mattilsynet, CC BY 4.0), krympet til det appen trenger. Lages av `verktoy/hent-matvarer.mjs`. |
