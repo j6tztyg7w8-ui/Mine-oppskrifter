@@ -42,7 +42,7 @@ let matvareLofte = null;
 function hentMatvarer() {
   if (!matvareLofte) {
     matvareLofte = Promise.all([
-      fetch('data/matvarer.json').then(function (s) { return s.json(); }),
+      fetch('data/matvarer.json').then(function (s) { return s.json(); }).then(nyesteTabell),
       fetch('data/egne-varer.json').then(function (s) { return s.ok ? s.json() : { varer: [] }; }).catch(function () { return { varer: [] }; })
     ]).then(function (svar) {
       matvareHentet = svar[0].hentet || '';
@@ -62,6 +62,69 @@ function hentMatvarer() {
     });
   }
   return matvareLofte;
+}
+
+// Har du oppdatert tabellen i appen («Oppdater tabellen»), ligger
+// en nyere kopi i localStorage. Den nyeste av de to brukes.
+const TABELL_NOKKEL = 'matvaretabell';
+
+function nyesteTabell(fraFila) {
+  try {
+    const lagret = JSON.parse(localStorage.getItem(TABELL_NOKKEL) || 'null');
+    if (lagret && Array.isArray(lagret.varer) && lagret.hentet >= (fraFila.hentet || '')) return lagret;
+  } catch (feil) { /* ødelagt kopi: bruk fila */ }
+  return fraFila;
+}
+
+// ----------------------------------------------------------
+// OPPDATERE TABELLEN FRA MATVARETABELLEN.NO
+// Henter hele tabellen (ca. 1 MB over nettet), krymper den til det
+// appen trenger (ca. 300 kB) og lagrer den på enheten.
+// Samme krymping som verktoy/hent-matvarer.mjs: endrer du den ene,
+// endre den andre også.
+// ----------------------------------------------------------
+const MATVARETABELL_ADRESSE = 'https://www.matvaretabellen.no/api/nb/foods.json';
+const MAAL = {
+  'desiliter': 'dl', 'spiseskje': 'ss', 'teskje': 'ts', 'stk': 'stk', 'stk (middels)': 'stk',
+  'fedd': 'fedd', 'boks': 'boks', 'pakke': 'pakke', 'pose': 'pose', 'beger': 'beger',
+  'neve': 'neve', 'bukett': 'bunt', 'skive': 'skive', 'stilk': 'stilk', 'båt': 'båt',
+  'kopp': 'kopp', 'glass': 'glass', 'plate': 'plate', 'filet': 'filet', 'terning': 'terning', 'stang': 'stang'
+};
+
+function krympMatvare(mat) {
+  function naering(id) {
+    const c = (mat.constituents || []).find(function (x) { return x.nutrientId === id; });
+    return c && typeof c.quantity === 'number' ? c.quantity : 0;
+  }
+  const porsjoner = {};
+  (mat.portions || []).forEach(function (p) {
+    const enhet = MAAL[p.portionName];
+    if (enhet && p.unit === 'g' && !(enhet in porsjoner)) porsjoner[enhet] = p.quantity;
+  });
+  return {
+    id: mat.foodId, navn: mat.foodName, sok: mat.searchKeywords || [],
+    kcal: mat.calories ? mat.calories.quantity : 0,
+    protein: naering('Protein'), karbo: naering('Karbo'), fiber: naering('Fiber'), fett: naering('Fett'),
+    porsjoner: porsjoner
+  };
+}
+
+async function oppdaterMatvaretabell() {
+  const svar = await fetch(MATVARETABELL_ADRESSE, { cache: 'no-store' });
+  if (!svar.ok) throw new Error('Matvaretabellen svarte ' + svar.status);
+  const data = await svar.json();
+  if (!data || !Array.isArray(data.foods) || data.foods.length < 500) throw new Error('Uventet svar fra Matvaretabellen');
+  const tabell = {
+    kilde: 'Matvaretabellen, Mattilsynet, www.matvaretabellen.no (CC BY 4.0)',
+    hentet: new Date().toISOString().slice(0, 10),
+    varer: data.foods.map(krympMatvare).filter(function (v) { return v.id && v.navn; })
+  };
+  localStorage.setItem(TABELL_NOKKEL, JSON.stringify(tabell));
+  // Last alt på nytt neste gang noen spør
+  matvareLofte = null;
+  matvarer = null;
+  kallenavn = {};
+  return tabell.varer.length;
 }
 
 // Deler opp navnet én gang, så søket går raskt
@@ -425,7 +488,9 @@ function tegnNaeringSide() {
           </li>`;
       }).join('')}
     </ul>
-    <p class="dempet liten naering-kilde">* = anslått vekt. Tallene er anslag fra Matvaretabellen (Mattilsynet)${matvareHentet ? ', hentet ' + trygg(formaterDato(matvareHentet)) : ''}.</p>`;
+    <p class="dempet liten naering-kilde">* = anslått vekt. Tallene er anslag fra Matvaretabellen (Mattilsynet)${matvareHentet ? ', hentet ' + trygg(formaterDato(matvareHentet)) : ''}.</p>
+    <button type="button" class="knapp sekundaer naering-oppdater" data-handling="oppdater-tabell">Oppdater tabellen</button>
+    <p class="dempet liten" id="naering-oppdater-melding" aria-live="polite"></p>`;
 
   const sok = naeringSide.querySelector('.naering-sok input');
   if (sok) sok.focus({ preventScroll: true });
@@ -493,6 +558,21 @@ naeringSide.addEventListener('click', function (event) {
   const nr = radNr(knapp);
   const rad = regnUtNaering(naeringOppskrift).rader[nr];
 
+  if (knapp.dataset.handling === 'oppdater-tabell') {
+    const melding = document.getElementById('naering-oppdater-melding');
+    knapp.disabled = true;
+    melding.textContent = 'Henter Matvaretabellen (ca. 1 MB) …';
+    oppdaterMatvaretabell().then(function (antall) {
+      return hentMatvarer().then(function () {
+        tegnNaeringSide();
+        document.getElementById('naering-oppdater-melding').textContent = 'Oppdatert: ' + antall + ' matvarer.';
+      });
+    }).catch(function () {
+      knapp.disabled = false;
+      melding.textContent = 'Fikk ikke hentet tabellen. Sjekk nettet og prøv igjen.';
+    });
+    return;
+  }
   if (knapp.dataset.handling === 'endre') {
     naeringApen = naeringApen === nr ? null : nr;
     tegnNaeringSide();
