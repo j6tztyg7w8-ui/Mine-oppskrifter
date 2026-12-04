@@ -1496,3 +1496,359 @@ svg {
     align-items: start;
   }
 }
+
+/* ==========================================================
+   FASE 4: REDIGERE, TIPS, SØPPELBØTTE OG GRUPPER
+   ========================================================== */
+
+/* «Rediger»-knappen øverst til høyre på oppskriften */
+.rediger-knapp {
+  position: absolute;
+  top: calc(var(--trygg-topp) + 12px);
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+  background: var(--bakgrunn);
+  color: var(--tekst);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.rediger-knapp svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Tips-boksen under stegene */
+.tips {
+  margin-top: 24px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--lysgronn);
+}
+
+.tips h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: 16px;
+  color: var(--gronn-tekst);
+}
+
+.tips h4 svg,
+.tips-merke svg,
+legend.felt-navn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.tips ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  line-height: 1.5;
+}
+
+/* «‹ Annet» øverst på søppelbøtta og gruppesiden */
+.tilbake-lenke {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  margin: -8px 0 4px -6px;
+  color: var(--gronn-tekst);
+  font-weight: 600;
+}
+
+.tilbake-lenke svg {
+  width: 22px;
+  height: 22px;
+}
+
+.lenke {
+  color: var(--gronn-tekst);
+  text-decoration: underline;
+}
+
+.tom-tekst {
+  color: var(--dempet);
+  font-size: 15px;
+}
+
+/* Rund knapp med bare et ikon (fjern, slett) */
+.ikonknapp {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dempet);
+}
+
+.ikonknapp svg {
+  width: 20px;
+  height: 20px;
+}
+
+/* Rød/oransje knapp for sletting */
+.knapp.fare {
+  border-color: var(--oransje);
+  background: transparent;
+  color: var(--oransje);
+}
+
+/* Søppelbøtta */
+.soppel-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 20px 0;
+  max-width: 560px;
+}
+
+.soppel-rad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 12px 8px 12px 14px;
+  border-radius: 14px;
+  background: var(--flate);
+}
+
+.soppel-tekst {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.soppel-knapper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.soppel-knapper .knapp {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+
+/* Ingrediensgrupper */
+.gruppeliste {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gruppekort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 52px;
+  padding: 4px 4px 4px 14px;
+  border-radius: 12px;
+  background: var(--flate);
+  font-size: 15px;
+}
+
+.gruppekort.skjult .gruppevarer {
+  color: var(--dempet);
+  text-decoration: line-through;
+}
+
+.gruppekort .liten-knapp {
+  min-width: 64px;
+  justify-content: center;
+}
+
+/* ----------------------------------------------------------
+   SKJEMAET FOR Å REDIGERE
+   ---------------------------------------------------------- */
+.rediger {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-width: 640px;
+}
+
+.felt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.felt-navn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dempet);
+}
+
+.felt-rad {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Alle tekstfelt i skjemaet */
+.rediger input,
+.rediger textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--kant);
+  border-radius: 12px;
+  background: var(--bakgrunn);
+  color: var(--tekst);
+  font: inherit;
+  font-size: 16px; /* minst 16 px, ellers zoomer iPhone inn */
+}
+
+.rediger textarea {
+  resize: none;
+  overflow: hidden;
+  line-height: 1.45;
+}
+
+.rediger-tagger {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rader {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Ingrediensrad: smal mengde, smal enhet, bred ingrediens, kryss */
+.ingrediens-rad {
+  display: grid;
+  grid-template-columns: 64px 72px minmax(0, 1fr) 44px;
+  gap: 6px;
+  align-items: center;
+}
+
+.ingrediens-rad input {
+  padding: 10px;
+}
+
+/* Steg- og tipsrad: nummer/lyspære, tekstfelt, kryss */
+.tekst-rad {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 44px;
+  gap: 8px;
+  align-items: start;
+}
+
+.tekst-rad .stegnummer,
+.tips-merke {
+  margin-top: 9px;
+}
+
+.tips-merke {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gronn-tekst);
+}
+
+.legg-til-knapp {
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px dashed var(--kant);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--gronn-tekst);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Avbryt/Lagre ligger fast nederst mens du ruller */
+.rediger-knapper {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0 -20px;
+  padding: 12px 20px calc(12px + var(--trygg-bunn));
+  border-top: 1px solid var(--linje);
+  background: var(--bakgrunn);
+}
+
+.rediger .knapp.fare {
+  align-self: flex-start;
+}
+
+/* Telefon: menyen skjules mens du redigerer, så knappene får plass */
+@media (max-width: 767px) {
+  .redigerer .meny {
+    display: none;
+  }
+
+  .redigerer .innhold {
+    padding-bottom: 0;
+  }
+}
+
+@media (min-width: 768px) {
+  .rediger-knapper {
+    margin: 0 -32px;
+    padding: 12px 32px;
+  }
+
+  .ingrediens-rad {
+    grid-template-columns: 80px 100px minmax(0, 1fr) 44px;
+  }
+}
+
+/* Krysset som fjerner en rad i skjemaet */
+.fjern-rad {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dempet);
+}
+
+.fjern-rad svg {
+  width: 20px;
+  height: 20px;
+}
+
+.tekst-rad .fjern-rad {
+  margin-top: 2px;
+}
