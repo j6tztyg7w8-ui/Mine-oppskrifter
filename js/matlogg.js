@@ -242,7 +242,7 @@ function visMatlogg() {
   loggEl.neste.disabled = loggDato >= iDag;
 
   visLoggUke(logg, iDag);
-  loggEl.sum.innerHTML = naeringTallHtml(dagensSum(logg, loggDato)); // naering.js
+  visLoggSum(logg, iDag);
 
   if (typeof visLoggUtkast === 'function') visLoggUtkast(); // rett.js
   visLoggRester();
@@ -268,6 +268,36 @@ function visMatlogg() {
   visLoggIgjen(logg);
   visLoggSkjema();
   visMatloggAntall();
+}
+
+// Dagsummen øverst, med Fett-ruten som folder ut fettypene (naering.js)
+function visLoggSum(logg, iDag) {
+  const dagens = logg.filter(function (l) { return l.dato === loggDato; });
+  const mangler = dagens.filter(manglerFettyper).map(function (l) {
+    return { navn: l.hva, tillegg: loggKilde(l) === 'selv' ? 'tastet inn selv' : '' };
+  });
+  // Eksemplet: helst en som er tastet inn selv (den kan ikke fylles inn)
+  mangler.sort(function (a, b) { return (b.tillegg ? 1 : 0) - (a.tillegg ? 1 : 0); });
+  loggEl.sum.innerHTML = naeringTallHtml(dagensSum(logg, loggDato), {
+    kcalTekst: loggDato === iDag ? 'kcal i dag' : 'kcal',
+    fett: { id: 'logg-fett', mangler: mangler, antall: dagens.length, hva: 'føringer',
+      utenFett: dagens.filter(function (l) { return !kjentTall(l.fett); }).length }
+  });
+}
+
+// Hvor kommer loggføringen fra? Brukes for å fylle inn fettyper i
+// ettertid (fettyper.js) og i teksten under fettypene.
+//   'rett'      har ingredienser
+//   'oppskrift' har oppskriftId, eller samme navn som en oppskrift
+//   'vare'      har matvareId, eller samme navn som en vare i tabellen/Mine varer
+//   'selv'      ingen av delene (tastet inn selv)
+// Er Matvaretabellen ikke lastet ennå, kan vi ikke se om det er en vare: null.
+function loggKilde(l) {
+  if (l.ingredienser && l.ingredienser.length) return 'rett';
+  if (l.oppskriftId || tilstand.oppskrifter.some(function (o) { return o.tittel === l.hva; })) return 'oppskrift';
+  if (l.matvareId) return 'vare';
+  if (!matvarer) return null; // naering.js
+  return matvarer.some(function (v) { return v.navn === l.hva; }) ? 'vare' : 'selv';
 }
 
 // Én loggføring. En rett (med ingredienser) har en pil og åpner «Endre rett».

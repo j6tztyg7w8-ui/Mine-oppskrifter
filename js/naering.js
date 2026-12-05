@@ -544,17 +544,87 @@ function rundAv(tall) {
 // ----------------------------------------------------------
 const PIL_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
-// Fem tall: kcal (bred rute øverst), protein, karbohydrater, fiber og fett
-function naeringTallHtml(n) {
+// Fem tall: kcal (bred rute øverst), protein, karbohydrater, fiber og fett.
+// valg (valgfritt):
+//   kcalTekst: teksten etter kcal («kcal i dag»)
+//   fett: { id, mangler: [navn], antall, hva: 'føringer', utenFett: antall }
+//     Da er Fett-ruten en knapp som folder ut «Fett fordelt på typer».
+function naeringTallHtml(n, valg) {
+  valg = valg || {};
+  const fett = kjentTall(n.fett) ? rundAv(n.fett) + ' g' : '–';
+  const apen = valg.fett && localStorage.getItem('fettApen') === 'ja';
+  const fettRute = valg.fett
+    ? `<button type="button" class="fett-knapp" data-fett aria-expanded="${apen}" aria-controls="${valg.fett.id}">
+        <strong>${fett}${PIL_NED_IKON}</strong><span>Fett</span></button>`
+    : `<div><strong>${fett}</strong><span>Fett</span></div>`;
   return `
     <div class="naering-tall">
-      <div class="naering-kcal"><strong>${rundAv(n.kcal)}</strong><span>kcal</span></div>
+      <div class="naering-kcal"><strong>${rundAv(n.kcal)}</strong><span>${valg.kcalTekst || 'kcal'}</span></div>
       <div><strong>${rundAv(n.protein)} g</strong><span>Protein</span></div>
       <div><strong>${rundAv(n.karbo)} g</strong><span>Karbo&shy;hydrater</span></div>
       <div><strong>${rundAv(n.fiber)} g</strong><span>Fiber</span></div>
-      <div><strong>${rundAv(n.fett || 0)} g</strong><span>Fett</span></div>
+      ${fettRute}
+    </div>
+    ${valg.fett ? fettDetaljHtml(n, valg.fett, apen) : ''}`;
+}
+
+const PIL_NED_IKON = '<svg class="fett-pil" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+
+// 19.43 → «19,4», ukjent → «–»
+function fettGram(x) {
+  return kjentTall(x) ? (Math.round(x * 10) / 10).toFixed(1).replace('.', ',') + ' g' : '–';
+}
+
+// «Fett fordelt på typer»: tall og en tynn stolpe for hver type, omega-3
+// og omega-6 innrykket under flerumettet, og «Ukjent fordeling».
+function fettDetaljHtml(n, info, apen) {
+  const f = fettFordeling(n);
+  function rad(t, under) {
+    const andel = f.fett > 0 && kjentTall(f[t]) ? Math.min(100, f[t] / f.fett * 100) : 0;
+    return `<li class="fett-rad${under ? ' fett-under' : ''}">
+        <span>${FETT_NAVN[t]}</span><strong>${fettGram(f[t])}</strong>
+        ${under ? '' : `<span class="fett-stolpe fett-${t}" aria-hidden="true"><span style="width:${andel.toFixed(1)}%"></span></span>`}
+      </li>`;
+  }
+  const visUkjent = f.ukjent !== null && f.ukjent > 0.5;
+  const ukjentRad = visUkjent ? `<li class="fett-rad fett-ukjent-rad">
+      <span>Ukjent fordeling</span><strong>${fettGram(f.ukjent)}</strong>
+      <span class="fett-stolpe fett-ukjent" aria-hidden="true"><span style="width:${Math.min(100, f.ukjent / f.fett * 100).toFixed(1)}%"></span></span>
+    </li>` : '';
+
+  // Teksten under: hvor mange som mangler fettyper, med ett eksempel
+  const tekst = [];
+  const m = info.mangler || [];
+  if (m.length) {
+    tekst.push(m.length + ' av ' + info.antall + ' ' + (info.hva || 'føringer') + ' mangler fettyper (f.eks. «' + trygg(m[0].navn || m[0]) + '»' +
+      (m[0].tillegg ? ', ' + trygg(m[0].tillegg) : '') + ').' +
+      (visUkjent ? ' De ' + fettGram(f.ukjent) + ' står som ukjent fordeling.' : ''));
+  } else if (visUkjent) {
+    tekst.push('Typene blir aldri helt det samme som totalt fett, så litt ukjent fordeling er normalt.');
+  }
+  if (info.utenFett) {
+    tekst.push(info.utenFett + ' ' + (info.utenFett === 1 ? 'eldre føring mangler' : 'eldre føringer mangler') + ' fett og er ikke regnet med.');
+  }
+  return `
+    <div class="fett-detalj" id="${info.id}"${apen ? '' : ' hidden'}>
+      <h4 class="fett-tittel">Fett fordelt på typer</h4>
+      <ul class="fett-liste">
+        ${rad('mettet')}${rad('enumettet')}${rad('flerumettet')}${rad('omega3', true)}${rad('omega6', true)}${rad('trans')}${ukjentRad}
+      </ul>
+      ${tekst.length ? '<p class="dempet liten fett-tekst">' + tekst.join(' ') + '</p>' : ''}
     </div>`;
 }
+
+// Trykk på Fett-ruten: folder ut eller lukker, og husker valget
+document.addEventListener('click', function (event) {
+  const knapp = event.target.closest('[data-fett]');
+  if (!knapp) return;
+  const apen = knapp.getAttribute('aria-expanded') !== 'true';
+  localStorage.setItem('fettApen', apen ? 'ja' : 'nei');
+  knapp.setAttribute('aria-expanded', apen);
+  const detalj = document.getElementById(knapp.getAttribute('aria-controls'));
+  if (detalj) detalj.hidden = !apen;
+});
 
 // «1 brød veier ca. 1050 g …» og «1 skive (ca. 45 g): 120 kcal …»
 function vektLinjer(o, r) {
@@ -592,7 +662,7 @@ function visNaeringKort(oppskrift) {
           <span class="dempet liten">ca.</span>
         </div>
         ${naeringMerker(oppskrift).length ? '<p class="naering-merker">' + naeringMerker(oppskrift).map(function (m) { return '<span class="naering-merke">' + m + '</span>'; }).join(' ') + '</p>' : ''}
-        ${naeringTallHtml(r.perPorsjon)}
+        ${naeringTallHtml(r.perPorsjon, { fett: { id: 'oppskrift-fett', mangler: r.utenFettyper, antall: r.med, hva: 'ingredienser' } })}
         ${vektLinjer(oppskrift, r)}
         <a class="naering-lenke" href="#naering/${encodeURIComponent(oppskrift.id)}">
           <span>${r.med === r.telles ? 'Regnet ut fra alle ingrediensene' : 'Regnet ut fra ' + r.med + ' av ' + r.telles + ' ingredienser'}</span>
