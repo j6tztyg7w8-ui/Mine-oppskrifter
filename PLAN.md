@@ -266,3 +266,12 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - Lagrede varer ligger i localStorage (`mineVarer`) med næring per 100 g og valgfrie porsjoner (`porsjon`, `pakke`). De er med i søket og i næringsutregningen, og i `oppskrifter.json` (versjon 6, feltet `mineVarer`).
 - Koden ligger i `js/openfoodfacts.js`.
 - **Mine varer først:** i alle søk etter matvarer (matloggen, og når du retter en ingrediens på næringskortet) står egne varer først, merket «Min vare». Appens automatiske valg av matvare for en ingrediens er som før.
+
+## Liquid Glass-design (versjon 12)
+- Samme stil som treningsappen, med matappens farger. Bare utseendet er endret; alt virker som før.
+- Systemskriften (San Francisco). Google Fonts er fjernet.
+- Bakgrunn `#e9efe9` (mørk: `#0c100d`) med tre uskarpe fargeflekker (`.flekker` i index.html). Kort, søkefelt, menyer og dialoger er glass (`.glass`, valgt element `.glass-valgt`). Alle fargene står som variabler øverst i `css/stil.css`, og glass-reglene ligger samlet nederst.
+- «Reduser gjennomsiktighet» på iPhone/iPad gir nesten tett glass og ingen flekker.
+- Fanelinja svever nederst på telefon. På iPad er sidemenyen et høyt glasskort.
+- Små visningstillegg: undertitler («6 oppskrifter · 2 kan lages nå», «8 varer · 2 i kjøleskapet»), kortet øverst på Oppskrifter med oppskriften du har mest til («Kan lages nå» når du har alt, ellers «Nærmest»), farget strek etter tagg i lista, ukestripe i matloggen (trykk på en dag for å vise den), og «Hold våken» som pille øverst på oppskriften (skjules der skjermlås ikke støttes).
+- Ikke med (finnes ikke i appen ennå): måltider (frokost/lunsj/middag) og «Rester» i matloggen. Fargene til måltidene er bestemt hvis det kommer.

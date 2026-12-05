@@ -78,10 +78,21 @@ function visFiltre() {
   }).join('');
 }
 
+// Fargen på streken til venstre i lista (Liquid Glass, versjon 12).
+// Den første taggen som står her, bestemmer fargen.
+const TAGG_FARGER = { Vegetar: '#2F6B3F', Kylling: '#d9822b', Fisk: '#2563eb', 'Kjøtt': '#b23b2b', Bakst: '#8a5a2b' };
+const LISTEPIL = '<svg class="listepil" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+
+function taggFarge(oppskrift) {
+  const tagg = oppskrift.tagger.find(function (t) { return TAGG_FARGER[t]; });
+  return tagg ? TAGG_FARGER[tagg] : '#6b7280';
+}
+
 // Tegner oppskriftslista ut fra søk og filter.
 function visListe() {
   const treff = finnTreff(tilstand.oppskrifter, tilstand.sok, tilstand.tagger);
   const valgtId = tilstand.valgt ? tilstand.valgt.id : null;
+  visKanLages();
 
   // map() lager én HTML-bit per oppskrift, join('') setter dem sammen.
   // Kilden (HelloFresh osv.) vises bevisst ikke her, bare nederst på oppskriften.
@@ -90,17 +101,60 @@ function visListe() {
     return `
       <li>
         <a class="listerad" href="#oppskrift/${encodeURIComponent(oppskrift.id)}"${aktiv}>
+          <span class="listestrek" style="background:${taggFarge(oppskrift)}" aria-hidden="true"></span>
           ${miniatyr(oppskrift)}
           <span class="listetekst">
             <span class="listetittel">${trygg(oppskrift.tittel)}</span>
             <span class="listemeta">${trygg(metaTekst(oppskrift))}</span>
           </span>
+          ${LISTEPIL}
         </a>
       </li>`;
   }).join('');
 
   // «hidden» skjuler elementet. Meldingen vises bare når lista er tom.
   el.ingenTreff.hidden = treff.length > 0;
+}
+
+// «6 oppskrifter · 2 kan lages nå» under overskriften, og kortet
+// «Kan lages nå» øverst med oppskriften du har mest til.
+// Bare visning: regnes ut med beregnForslag (kjokken.js), samme som
+// «Hva kan jeg lage?».
+function visKanLages() {
+  const undertittel = document.getElementById('oppskrifter-undertittel');
+  const kort = document.getElementById('kan-lages');
+  let forslag = [];
+  try { forslag = beregnForslag(tilstand.oppskrifter, hentKjokken()); } catch (feil) { /* regler ikke lastet ennå */ }
+  const klare = forslag.filter(function (f) { return f.mangler.length === 0; }).length;
+  const antall = tilstand.oppskrifter.length;
+  undertittel.textContent = antall + (antall === 1 ? ' oppskrift' : ' oppskrifter') + (klare ? ' · ' + klare + ' kan lages nå' : '');
+
+  // Kortet vises bare når du ikke søker eller filtrerer
+  const f = forslag[0];
+  if (!f || tilstand.sok || tilstand.tagger.length) { kort.hidden = true; kort.innerHTML = ''; return; }
+  const o = f.oppskrift;
+  // Opptil fire ingredienser: alt som mangler, fylt opp med det du har,
+  // i samme rekkefølge som i oppskriften
+  const aktuelle = o.ingredienser.filter(function (ing) { return !erBasisvare(ing.navn); });
+  const vis = aktuelle.filter(function (ing) { return f.mangler.includes(ing.navn); }).slice(0, 4);
+  aktuelle.forEach(function (ing) { if (vis.length < 4 && !vis.includes(ing)) vis.push(ing); });
+  vis.sort(function (a, b) { return aktuelle.indexOf(a) - aktuelle.indexOf(b); });
+  kort.hidden = false;
+  kort.innerHTML = `
+    <div class="kan-lages-topp">
+      <span class="kort-etikett">${f.mangler.length ? 'Nærmest' : 'Kan lages nå'} · ${f.har} av ${f.antall}</span>
+      ${o.tid_min ? `<span class="dempet liten">${o.tid_min} min</span>` : ''}
+    </div>
+    <h2 class="kan-lages-tittel">${trygg(o.tittel)}</h2>
+    <ul class="kan-lages-liste">
+      ${vis.map(function (ing) {
+        const mangler = f.mangler.includes(ing.navn);
+        return `<li><span class="ingrediensnavn">${trygg(ing.navn)}</span>
+          <span class="kan-lages-mengde">${trygg(regnOmMengde(ing, o.porsjoner, o.porsjoner))}</span>
+          <span class="${mangler ? 'mangler-tekst' : 'har-tekst'}">${mangler ? 'Mangler' : 'Har'}</span></li>`;
+      }).join('')}
+    </ul>
+    <a class="knapp kan-lages-knapp" href="#oppskrift/${encodeURIComponent(o.id)}">Åpne oppskrift</a>`;
 }
 
 // Det lille bildet i lista: oppskriftens bilde, eller bestikk-ikonet.
@@ -150,6 +204,10 @@ function visOppskrift() {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
       </a>
       <div class="topp-knapper">
+        <button type="button" class="vaken-knapp" data-handling="vaken" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>
+          <span class="vaken-tekst">Hold våken</span>
+        </button>
         <button type="button" class="rediger-knapp" data-handling="del" aria-label="Del oppskriften">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg>
           <span>Del</span>
@@ -172,12 +230,6 @@ function visOppskrift() {
         </div>
 
         <div class="oppskrift-verktoy">
-          <button type="button" class="vaken-knapp" data-handling="vaken" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>
-            <span class="vaken-tekst">Hold skjermen våken</span>
-            <span class="bryter" aria-hidden="true"><span></span></span>
-          </button>
-
           <div class="porsjoner">
             <span class="porsjoner-etikett">${trygg(porsjonEtikett(o))}</span>
             <div class="porsjonsvelger">
@@ -379,12 +431,13 @@ function visVakenKnapp() {
   const tekst = knapp.querySelector('.vaken-tekst');
 
   if (!vakenStottes) {
-    knapp.disabled = true;
-    tekst.textContent = 'Skjermlås støttes ikke her';
+    // Kan ikke holde skjermen våken her: da skjuler vi knappen
+    knapp.hidden = true;
     return;
   }
   knapp.setAttribute('aria-pressed', tilstand.vaken);
-  tekst.textContent = tilstand.vaken ? 'Skjermen holdes våken' : 'Hold skjermen våken';
+  knapp.setAttribute('aria-label', tilstand.vaken ? 'Skjermen holdes våken. Trykk for å slå av.' : 'Hold skjermen våken');
+  tekst.textContent = tilstand.vaken ? 'Holdes våken' : 'Hold våken';
 }
 
 // ----------------------------------------------------------
@@ -502,6 +555,9 @@ function visSideFraAdresse() {
     window.scrollTo(0, tilstand.valgt ? 0 : tilstand.listeRulling);
   }
 
+  if (side === 'oppskrifter' && !nyValgt) {
+    visKanLages(); // kjøkkenet kan ha endret seg
+  }
   if (side === 'annet') {
     visAnnet(); // ligger i annet.js
   }

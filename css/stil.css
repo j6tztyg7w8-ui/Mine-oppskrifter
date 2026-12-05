@@ -10,63 +10,85 @@
    «--navn» er CSS-variabler: endrer du en farge her,
    endres den overalt der variabelen brukes. */
 :root {
-  --bakgrunn: #FFFFFF;
-  --flate: #F4F5F1;        /* søkefelt, sidemeny, bokser */
-  --tekst: #1C1F1A;
-  --dempet: #5B6157;       /* mindre viktig tekst */
-  --linje: #E4E6E0;
-  --linje-lys: #EDEFEA;    /* skillelinjer i lister */
-  --kant: #D5D9D0;         /* kant rundt knapper */
+  /* Liquid Glass (versjon 12): bakgrunnen er lys grønngrå med
+     uskarpe fargeflekker bak (.flekker), og kort og menyer er
+     halvgjennomsiktig «glass» oppå. */
+  --side: #e9efe9;                    /* bakgrunnen bak alt */
+  --bakgrunn: rgba(255, 255, 255, 0.72); /* knapper og felt oppå glasset */
+  --flate: rgba(255, 255, 255, 0.5);  /* bokser inne i et kort */
+  --tekst: #111827;
+  --dempet: #4b5563;       /* mindre viktig tekst (over 4.5:1 mot glasset) */
+  --linje: rgba(17, 24, 39, 0.10);
+  --linje-lys: rgba(17, 24, 39, 0.07); /* skillelinjer i lister */
+  --kant: rgba(17, 24, 39, 0.14);     /* kant rundt felt og knapper */
   --gronn: #2F6B3F;        /* hovedfargen, brukt som fyll på knapper */
   --gronn-tekst: #2F6B3F;  /* grønn tekst og ikoner */
   --paa-gronn: #FFFFFF;    /* tekst oppå grønt */
   --mork-gronn: #1F4D2C;
-  --lysgronn: #E3EFE5;
-  --oransje: #8A3E06;      /* «Kan funke» (fase 3) og advarsler */
-  --lysoransje: #FCEBDD;
-  --bryter: #C9CEC4;       /* bryteren når den er av */
-  --fane-aktiv: #FFFFFF;   /* valgt fane */
-  --dialog: #FFFFFF;       /* bakgrunnen i dialogvinduer */
+  --lysgronn: rgba(47, 107, 63, 0.13);
+  --oransje: #b45309;      /* rester, «Mangler», «Kan funke» og advarsler */
+  --lysoransje: rgba(217, 130, 43, 0.16);
+  --bryter: rgba(17, 24, 39, 0.18);   /* bryteren når den er av */
+  --fane-aktiv: rgba(255, 255, 255, 0.8);
+  --dialog: rgba(255, 255, 255, 0.86);
+  --motsatt: #FFFFFF;      /* tekst på mørke meldinger (bakgrunn = --tekst) */
+
+  /* Glasset (se .glass lenger ned) */
+  --glass: rgba(255, 255, 255, 0.58);
+  --glass-kant: rgba(255, 255, 255, 0.75);
+  --glass-skygge: 0 10px 30px rgba(23, 32, 43, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --glass-valgt: rgba(255, 255, 255, 0.8);
+  --glass-valgt-skygge: inset 0 1px 0 #FFFFFF, 0 2px 8px rgba(23, 32, 43, 0.10);
+  --flekk-styrke: 1;
 
   /* Gir riktige farger på rullefelt og skjemafelt */
   color-scheme: light;
 
-  --skrift-overskrift: 'Bricolage Grotesque', system-ui, sans-serif;
-  --skrift-tekst: 'DM Sans', system-ui, sans-serif;
+  /* Systemskriften (San Francisco på iPhone og iPad) */
+  --skrift-overskrift: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif;
+  --skrift-tekst: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif;
 
   /* Plassen iPhone trenger rundt hakket og hjem-streken.
      env() gir 0 på skjermer uten slike. */
   --trygg-topp: env(safe-area-inset-top, 0px);
   --trygg-bunn: env(safe-area-inset-bottom, 0px);
 
-  /* Høyden på fanelinja nederst på telefon */
-  --meny-hoyde: 64px;
+  /* Hvor mye plass den svevende fanelinja tar nederst på telefon
+     (26 px luft + 62 px meny + litt luft over) */
+  --meny-hoyde: 96px;
 }
 
 /* MØRK MODUS
    Skriptet øverst i index.html setter data-tema="mork" på <html>
    når mørk modus skal brukes. Da overstyrer disse fargene de lyse.
-   Bakgrunnen er helt svart (#000000): på OLED-skjermer er svarte
-   punkter slått helt av, så det er skånsomt for øynene og batteriet.
-   Grønn tekst er lysere her, så den er lett å lese på svart. */
+   Grønn tekst er lysere her, så den er lett å lese på mørkt. */
 :root[data-tema="mork"] {
-  --bakgrunn: #000000;
-  --flate: #131512;
+  --side: #0c100d;
+  --bakgrunn: rgba(255, 255, 255, 0.07);
+  --flate: rgba(255, 255, 255, 0.06);
   --tekst: #ECEFE9;
-  --dempet: #A2A99D;
-  --linje: #2A2D28;
-  --linje-lys: #1E201C;
-  --kant: #3A3E37;
+  --dempet: #AEB5A9;
+  --linje: rgba(255, 255, 255, 0.10);
+  --linje-lys: rgba(255, 255, 255, 0.07);
+  --kant: rgba(255, 255, 255, 0.16);
   --gronn: #2F6B3F;
   --gronn-tekst: #7CC48E;
   --paa-gronn: #FFFFFF;
   --mork-gronn: #A8DDB5;
-  --lysgronn: #14291B;
+  --lysgronn: rgba(124, 196, 142, 0.16);
   --oransje: #F2A46B;
-  --lysoransje: #2E1A0B;
-  --bryter: #3A3E37;
-  --fane-aktiv: #2A2D28;
-  --dialog: #161815;
+  --lysoransje: rgba(242, 164, 107, 0.14);
+  --bryter: rgba(255, 255, 255, 0.2);
+  --fane-aktiv: rgba(255, 255, 255, 0.14);
+  --dialog: rgba(28, 32, 29, 0.92);
+  --motsatt: #0c100d;
+
+  --glass: rgba(28, 32, 29, 0.55);
+  --glass-kant: rgba(255, 255, 255, 0.12);
+  --glass-skygge: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --glass-valgt: rgba(255, 255, 255, 0.14);
+  --glass-valgt-skygge: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --flekk-styrke: 0.4;
 
   color-scheme: dark;
 }
@@ -94,7 +116,7 @@ html {
 
 body {
   margin: 0;
-  background: var(--bakgrunn);
+  background: var(--side);
   color: var(--tekst);
   font-family: var(--skrift-tekst);
   font-size: 16px;
@@ -810,7 +832,7 @@ svg {
   padding: 4px 6px 4px 14px;
   border-radius: 12px;
   background: var(--tekst);
-  color: var(--bakgrunn);
+  color: var(--motsatt);
   font-size: 15px;
 }
 
@@ -820,7 +842,7 @@ svg {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--bakgrunn);
+  color: var(--motsatt);
   font-weight: 700;
   text-decoration: underline;
 }
@@ -2915,7 +2937,7 @@ p.naering-kort {
   padding: 12px 18px;
   border-radius: 14px;
   background: var(--tekst);
-  color: var(--bakgrunn);
+  color: var(--motsatt);
   font-size: 15px;
   text-align: center;
 }
@@ -2958,7 +2980,7 @@ p.naering-kort {
   padding: 12px 12px 12px 16px;
   border-radius: 16px;
   background: var(--tekst);
-  color: var(--bakgrunn);
+  color: var(--motsatt);
   font-size: 15px;
 }
 
@@ -2973,7 +2995,7 @@ p.naering-kort {
 }
 
 .snarvei-reserve .ikonknapp {
-  color: var(--bakgrunn);
+  color: var(--motsatt);
 }
 
 .snarvei-reserve[hidden] {
@@ -2988,7 +3010,17 @@ p.naering-kort {
 }
 .off-rad .logg-bred {
   flex: 1;
+  min-width: 0;
   margin: 0;
+}
+
+.off-rad .logg-bred input {
+  width: 100%;
+  min-width: 0;
+}
+
+.off-rad .knapp {
+  flex-shrink: 0;
 }
 .off-kamera-knapp {
   width: 100%;
@@ -3003,4 +3035,786 @@ p.naering-kort {
 .off-kamera video {
   width: 100% !important;
   display: block;
+}
+
+/* ==========================================================
+   LIQUID GLASS (versjon 12)
+   ----------------------------------------------------------
+   Samme stil som treningsappen, med fargene fra matappen.
+   Reglene her ligger sist i fila, så de vinner over de eldre
+   reglene lenger opp. Fargene står i variablene øverst.
+
+   «Glass» = halvgjennomsiktig hvitt med uskarphet bak
+   (backdrop-filter). Uskarphet koster mye å tegne på iPhone,
+   så den brukes bare på kort og flater, ikke på radene inni dem.
+   ========================================================== */
+
+/* ---------- Fargeflekkene bak alt ---------- */
+.flekker {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none; /* trykk går rett gjennom */
+}
+
+.flekker span {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+}
+
+.flekker span:nth-child(1) {
+  top: -60px;
+  left: -80px;
+  width: 300px;
+  height: 300px;
+  background: #9be3b4;
+  opacity: calc(0.65 * var(--flekk-styrke));
+}
+
+.flekker span:nth-child(2) {
+  top: 38%;
+  right: -90px;
+  width: 280px;
+  height: 280px;
+  background: #ffc99a;
+  opacity: calc(0.55 * var(--flekk-styrke));
+}
+
+.flekker span:nth-child(3) {
+  bottom: -60px;
+  left: -70px;
+  width: 260px;
+  height: 260px;
+  background: #cfe8a5;
+  opacity: calc(0.6 * var(--flekk-styrke));
+}
+
+/* ---------- Glass ---------- */
+.glass,
+.meny,
+.sokefelt,
+.filtre,
+.segment,
+.faner,
+.listerad,
+.kan-lages,
+.forslagskort,
+.radknapp,
+.naering-kort,
+.naering-panel,
+.dialog,
+.logg-uke,
+#logg-sum,
+.logg-liste,
+.porsjoner,
+.del,
+.tilbake,
+.topp-knapper .rediger-knapp,
+.topp-knapper .vaken-knapp,
+.kjokken-skjema,
+.vare-seksjon,
+.oda-gruppe,
+.soppel-rad,
+.gruppekort {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid var(--glass-kant);
+  box-shadow: var(--glass-skygge);
+  border-radius: 24px;
+}
+
+/* Valgt element inne i glass (aktiv fane, valgt filter, valgt dag) */
+.glass-valgt,
+.meny a[aria-current="page"],
+.filtre .filterknapp[aria-pressed="true"],
+.faner button[aria-pressed="true"],
+.segment button[aria-pressed="true"],
+.logg-ukedag[aria-pressed="true"],
+#porsjonstall {
+  background: var(--glass-valgt);
+  box-shadow: var(--glass-valgt-skygge);
+}
+
+/* Enheter uten uskarphet: nesten helt dekkende glass i stedet */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass: rgba(255, 255, 255, 0.92); }
+  :root[data-tema="mork"] { --glass: rgba(20, 24, 21, 0.92); }
+}
+
+/* «Reduser gjennomsiktighet» i Innstillinger: tett glass, ingen flekker */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass: rgba(255, 255, 255, 0.95); }
+  :root[data-tema="mork"] { --glass: rgba(20, 24, 21, 0.95); }
+  .flekker { display: none; }
+}
+
+/* ---------- Tekst ---------- */
+h1 {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+h2, h3 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.tittelrad h1 {
+  white-space: nowrap;
+}
+
+.undertittel,
+.enkel-side p.undertittel {
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--dempet);
+}
+
+/* Små overskrifter i kort: STORE BOKSTAVER i grønt */
+.kort-etikett,
+.del h3,
+.gruppe-tittel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gronn-tekst);
+}
+
+/* ---------- Fanelinja (telefon): et svevende glasskort ---------- */
+.meny {
+  left: 14px;
+  right: 14px;
+  bottom: calc(26px + var(--trygg-bunn));
+  gap: 2px;
+  padding: 5px;
+  border-radius: 30px;
+  justify-content: space-between;
+}
+
+.meny a {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  gap: 2px;
+  border-radius: 22px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--tekst);
+}
+
+.meny a[aria-current="page"] {
+  color: var(--gronn-tekst);
+  font-weight: 700;
+}
+
+.meny a svg {
+  width: 22px;
+  height: 22px;
+}
+
+.meny a.har-varsel::after {
+  top: 5px;
+  right: calc(50% - 18px);
+}
+
+.innhold {
+  padding-bottom: calc(var(--meny-hoyde) + var(--trygg-bunn) + 16px);
+}
+
+/* ---------- Knapper ---------- */
+.knapp {
+  min-height: 48px;
+  border-radius: 16px;
+}
+
+.knapp.sekundaer,
+.liten-knapp {
+  border: 1px solid var(--glass-kant);
+  background: var(--glass-valgt);
+  box-shadow: var(--glass-valgt-skygge);
+  color: var(--gronn-tekst);
+}
+
+.liten-knapp {
+  border-radius: 16px;
+}
+
+.knapp.fare {
+  color: var(--paa-gronn);
+}
+
+.ikonknapp {
+  border-radius: 999px;
+}
+
+/* Brikker utenfor et glasskort (tagger i redigering, «Logg igjen») */
+.filterknapp {
+  border: 1px solid var(--glass-kant);
+  background: var(--glass-valgt);
+  box-shadow: var(--glass-valgt-skygge);
+}
+
+/* ---------- Søk og filter ---------- */
+.sokefelt {
+  height: 48px;
+  margin-top: 16px;
+  border-radius: 18px;
+  color: var(--dempet);
+}
+
+/* Filterknappene ligger i ett glasskort */
+.filtre {
+  gap: 2px;
+  margin: 12px 0 0;
+  padding: 5px;
+  border-radius: 22px;
+}
+
+.filtre .filterknapp {
+  flex: 1 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--tekst);
+  font-size: 13px;
+}
+
+.filtre .filterknapp[aria-pressed="true"] {
+  color: var(--gronn-tekst);
+}
+
+/* Segmentvalg (Kjøleskap/Skap, tema, Andel/Gram) og fanene på oppskriften */
+.segment,
+.faner {
+  padding: 5px;
+  border-radius: 22px;
+}
+
+.segment button,
+.faner button {
+  border-radius: 18px;
+  color: var(--tekst);
+}
+
+.segment button[aria-pressed="true"],
+.faner button[aria-pressed="true"] {
+  color: var(--gronn-tekst);
+}
+
+/* ---------- Oppskriftslista: ett glasskort per rad ---------- */
+.oppskriftsliste {
+  margin: 12px 0 0;
+  gap: 10px;
+}
+
+.listerad {
+  gap: 12px;
+  min-height: 64px;
+  padding: 12px 14px;
+}
+
+.listerad[aria-current="true"] {
+  background: var(--glass-valgt);
+  border-color: var(--gronn-tekst);
+}
+
+.listestrek {
+  width: 10px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 6px;
+}
+
+/* Bestikk-ikonet trengs ikke lenger; egne bilder vises fortsatt */
+.listerad .miniatyr:not(:has(img)) {
+  display: none;
+}
+
+.listerad .miniatyr {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+
+.listetekst {
+  flex: 1;
+}
+
+.listetittel {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.listemeta {
+  color: var(--dempet);
+}
+
+.listepil {
+  width: 18px;
+  height: 18px;
+  color: var(--dempet);
+}
+
+/* ---------- «Kan lages nå» ---------- */
+.kan-lages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 18px 18px 16px;
+}
+
+.kan-lages-topp {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kan-lages-tittel {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.kan-lages-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.kan-lages-liste li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 64px;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  border-top: 1px solid var(--linje-lys);
+  font-size: 15px;
+}
+
+.kan-lages-mengde {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.har-tekst,
+.mangler-tekst {
+  font-size: 13px;
+  font-weight: 700;
+  text-align: right;
+  color: var(--gronn-tekst);
+}
+
+.mangler-tekst {
+  color: var(--oransje);
+}
+
+.kan-lages-knapp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 4px;
+  min-height: 50px;
+}
+
+/* ---------- Oppskriften ---------- */
+/* Uten bilde: ingen grønn flate, bare knappene øverst */
+.oppskrift-bilde:not(.har-bilde) {
+  height: calc(72px + var(--trygg-topp));
+  background: transparent;
+}
+
+.oppskrift-bilde:not(.har-bilde) > svg {
+  display: none;
+}
+
+.tilbake {
+  border-radius: 999px;
+  color: var(--tekst);
+}
+
+.topp-knapper {
+  align-items: center;
+}
+
+.topp-knapper .rediger-knapp,
+.topp-knapper .vaken-knapp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--tekst);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.topp-knapper .vaken-knapp svg,
+.topp-knapper .rediger-knapp svg {
+  width: 18px;
+  height: 18px;
+}
+
+.topp-knapper .vaken-knapp[aria-pressed="true"] {
+  background: var(--gronn);
+  border-color: var(--gronn);
+  color: var(--paa-gronn);
+}
+
+/* På telefon er Del og Rediger runde ikonknapper (teksten leses fortsatt opp) */
+@media (max-width: 767px) {
+  .topp-knapper .rediger-knapp {
+    width: 44px;
+    padding: 0;
+  }
+
+  .topp-knapper .rediger-knapp span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+}
+
+.oppskrift-overskrift h2 {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* Porsjonsvelgeren i et glasskort, tallet i en pille */
+.porsjoner {
+  padding: 8px 8px 8px 18px;
+}
+
+.porsjonsvelger button {
+  border: 0;
+  background: transparent;
+}
+
+#porsjonstall {
+  min-width: 60px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border-radius: 16px;
+}
+
+/* Ingredienser og fremgangsmåte i hvert sitt glasskort */
+.del {
+  padding: 16px 18px;
+}
+
+.del h3 {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.ingrediensliste li:last-child {
+  border-bottom: 0;
+}
+
+.mengde {
+  color: var(--tekst);
+  font-weight: 700;
+}
+
+.har {
+  background: transparent;
+  padding: 2px 0;
+}
+
+.stegliste {
+  margin-top: 8px;
+}
+
+.stegnummer {
+  border-radius: 10px;
+}
+
+.om-oppskriften {
+  border-top: 0;
+}
+
+/* ---------- Næringskort og paneler ---------- */
+.naering-kort {
+  padding: 16px 16px 8px;
+}
+
+.naering-tall > div {
+  background: var(--glass-valgt);
+  box-shadow: var(--glass-valgt-skygge);
+  border-radius: 14px;
+}
+
+.naering-tall .naering-kcal {
+  background: var(--lysgronn);
+  box-shadow: none;
+}
+
+.naering-panel {
+  border-radius: 24px;
+}
+
+/* ---------- Hva har jeg? ---------- */
+.kjokken-skjema {
+  padding: 14px;
+}
+
+.legg-til-rad input,
+.naering-sok input,
+.logg-bred input,
+.logg-felt input,
+.logg-felt select {
+  border: 1px solid var(--glass-kant);
+  background: var(--glass-valgt);
+  box-shadow: var(--glass-valgt-skygge);
+  border-radius: 14px;
+}
+
+.vare-seksjon {
+  padding: 14px;
+}
+
+.vare {
+  border: 1px solid var(--glass-kant);
+  background: var(--glass-valgt);
+  box-shadow: var(--glass-valgt-skygge);
+}
+
+.forslagskort {
+  padding: 16px;
+}
+
+.forslag-tittel {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.stolpe {
+  height: 8px;
+  background: var(--linje);
+}
+
+/* ---------- Annet og radknapper ---------- */
+.radknapp {
+  min-height: 68px;
+}
+
+.radikon {
+  border-radius: 12px;
+}
+
+/* ---------- Dialoger og ark ---------- */
+.dialog {
+  border-radius: 24px;
+  background: var(--dialog);
+}
+
+.dialog::backdrop {
+  background: rgba(12, 16, 13, 0.4);
+}
+
+/* Glass inne i glass: ingen ekstra uskarphet (dyrt å tegne) */
+.kjokken-skjema .segment,
+.naering-panel .segment {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--flate);
+  box-shadow: none;
+}
+
+/* ---------- Matlogg ---------- */
+.logg-uke {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  margin: 4px 0 12px;
+  padding: 5px;
+}
+
+.logg-ukedag {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 60px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--tekst);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.logg-ukedag strong {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.logg-ukedag:disabled {
+  color: var(--dempet);
+  cursor: default;
+}
+
+.logg-prikk {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--linje);
+}
+
+.logg-ukedag.har-logg .logg-prikk {
+  background: var(--gronn-tekst);
+}
+
+/* Sumkortet: stor kcal til venstre, de andre tallene i små bokser */
+#logg-sum {
+  padding: 14px;
+}
+
+#logg-sum .naering-tall {
+  grid-template-columns: 1.3fr 1fr 1fr;
+}
+
+#logg-sum .naering-kcal {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  align-items: flex-start;
+  background: transparent;
+  color: var(--tekst);
+}
+
+#logg-sum .naering-kcal strong {
+  font-size: 44px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+#logg-sum .naering-kcal span {
+  color: var(--dempet);
+}
+
+.logg-liste {
+  padding: 4px 16px;
+}
+
+.logg-liste .logg-rad:last-child {
+  border-bottom: 0;
+}
+
+.logg-liste .tom-boks {
+  padding: 14px 0;
+  list-style: none;
+}
+
+/* ---------- Faste knapperader nederst (Til Oda, Sjekk skjermbilde, Rediger) ---------- */
+.oda-bunn,
+.skjerm-knapper,
+.rediger-knapper {
+  border-top: 1px solid var(--glass-kant);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+/* ---------- iPad ---------- */
+@media (min-width: 768px) {
+  /* Sidemenyen: et høyt glasskort til venstre */
+  .meny,
+  .viser-oppskrift .meny {
+    margin: calc(var(--trygg-topp) + 14px) 0 14px 14px;
+    padding-top: 24px;
+    border: 1px solid var(--glass-kant);
+    border-radius: 28px;
+    background: var(--glass);
+  }
+
+  .meny,
+  .viser-oppskrift .meny {
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .meny a {
+    flex: 0 0 auto;
+    font-size: 11px;
+  }
+
+  /* Smal kolonne: «Lagre i iCloud» går under overskriften om det trengs */
+  .kjokken-kolonne .tittelrad {
+    flex-wrap: wrap;
+  }
+
+  .kan-lages-liste li {
+    grid-template-columns: minmax(0, 1fr) auto 56px;
+    font-size: 14px;
+  }
+
+  .innhold,
+  .viser-oppskrift .innhold {
+    padding-bottom: 0;
+  }
+
+  .liste-kolonne,
+  .viser-oppskrift .liste-kolonne,
+  .kjokken-kolonne {
+    border-right: 0;
+  }
+
+  .liste-kolonne h1,
+  .kjokken-kolonne h1 {
+    font-size: 34px;
+  }
+
+  .tilbake {
+    display: none;
+  }
+
+  .oppskrift-bilde:not(.har-bilde) {
+    height: calc(76px + var(--trygg-topp));
+  }
+
+  .porsjonsvelger {
+    border: 0;
+    padding: 0;
+  }
+
+  .porsjonsvelger button {
+    background: transparent;
+  }
+
+  .oppskrift-deler .del {
+    padding: 18px 20px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .meny a {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .meny-tittel {
+    font-size: 20px;
+    font-weight: 800;
+  }
 }

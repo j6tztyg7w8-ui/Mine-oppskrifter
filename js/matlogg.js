@@ -153,6 +153,7 @@ const loggEl = {
   treff: document.getElementById('logg-treff'),
   skjema: document.getElementById('logg-skjema'),
   igjen: document.getElementById('logg-igjen'),
+  uke: document.getElementById('logg-uke'),
   melding: document.getElementById('logg-melding'),
   filvelger: document.getElementById('logg-filvelger'),
   antall: document.getElementById('matlogg-antall') // teksten på Annet-siden
@@ -171,6 +172,7 @@ function visMatlogg() {
   loggEl.dato.textContent = loggDato === iDag ? 'I dag, ' + navn : navn.charAt(0).toUpperCase() + navn.slice(1);
   loggEl.neste.disabled = loggDato >= iDag;
 
+  visLoggUke(logg, iDag);
   loggEl.sum.innerHTML = naeringTallHtml(dagensSum(logg, loggDato)); // naering.js
 
   const dagens = logg.map(function (l, nr) { return { l: l, nr: nr }; }).filter(function (x) { return x.l.dato === loggDato; });
@@ -190,6 +192,27 @@ function visMatlogg() {
   visLoggIgjen(logg);
   visLoggSkjema();
   visMatloggAntall();
+}
+
+// Ukestripa: mandag til søndag i uka til dagen som vises.
+// Prikk og kcal for dager med logg. Trykk på en dag for å vise den.
+const UKEDAGER = ['Man', 'Tir', 'Ons', 'Tor', 'Fre', 'Lør', 'Søn'];
+
+function visLoggUke(logg, iDag) {
+  const mandag = new Date(loggDato + 'T12:00');
+  mandag.setDate(mandag.getDate() - (mandag.getDay() + 6) % 7); // getDay(): søndag = 0
+  loggEl.uke.innerHTML = UKEDAGER.map(function (navn, i) {
+    const d = new Date(mandag);
+    d.setDate(mandag.getDate() + i);
+    const dato = lokalDato(d);
+    const harLogg = logg.some(function (l) { return l.dato === dato; });
+    const kcal = harLogg ? Math.round(dagensSum(logg, dato).kcal) : null;
+    const lang = d.toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' });
+    return `<button type="button" class="logg-ukedag${harLogg ? ' har-logg' : ''}" data-handling="dag" data-dato="${dato}"
+        aria-pressed="${dato === loggDato}" aria-label="${lang}${harLogg ? ', ' + kcal + ' kcal' : ''}"${dato > iDag ? ' disabled' : ''}>
+        <span>${navn}</span><span class="logg-prikk" aria-hidden="true"></span><strong>${harLogg ? kcal : '–'}</strong>
+      </button>`;
+  }).join('');
 }
 
 // «1 porsjon», «1,5 dl», «150 g», «2 skiver»
@@ -376,6 +399,11 @@ loggEl.side.addEventListener('click', function (event) {
   if (!knapp) return;
   const h = knapp.dataset.handling;
 
+  if (h === 'dag') {
+    loggDato = knapp.dataset.dato; // en dag i ukestripa
+    visMatlogg();
+    return;
+  }
   if (h === 'velg-oppskrift' || h === 'velg-matvare') {
     loggValgt = h === 'velg-oppskrift'
       ? { type: 'oppskrift', oppskrift: tilstand.oppskrifter.find(function (o) { return o.id === knapp.dataset.id; }) }

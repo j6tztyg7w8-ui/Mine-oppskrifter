@@ -36,6 +36,11 @@ function visKjokken() {
 // ----------------------------------------------------------
 function visVarer() {
   const kjokken = hentKjokken();
+  // «9 varer · 4 i kjøleskapet» under overskriften
+  const iKjoleskap = kjokken.filter(function (v) { return v.sted === 'Kjøleskap'; }).length;
+  document.getElementById('kjokken-undertittel').textContent = kjokken.length
+    ? kjokken.length + (kjokken.length === 1 ? ' vare' : ' varer') + ' · ' + iKjoleskap + ' i kjøleskapet'
+    : 'Ingen varer ennå';
 
   if (kjokken.length === 0) {
     kjEl.lister.innerHTML = '<p class="dempet">Kjøkkenet er tomt. Skriv inn det du har, for eksempel egg, løk og ris.</p>';

@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
   <!-- Fargen på statuslinja. Riktig farge settes av skriptet under. -->
-  <meta name="theme-color" content="#FFFFFF">
+  <meta name="theme-color" content="#e9efe9">
   <!-- Forteller nettleseren at siden har både lyst og mørkt utseende -->
   <meta name="color-scheme" content="light dark">
 
@@ -29,7 +29,7 @@
       const mork = valg === 'mork' || (valg === 'auto' && systemetErMorkt);
       // data-tema på <html> styrer fargene i CSS-en
       document.documentElement.dataset.tema = mork ? 'mork' : 'lys';
-      document.querySelector('meta[name="theme-color"]').content = mork ? '#000000' : '#FFFFFF';
+      document.querySelector('meta[name="theme-color"]').content = mork ? '#0c100d' : '#e9efe9';
     }
     brukTema();
   </script>
@@ -39,14 +39,14 @@
   <link rel="icon" type="image/png" href="ikoner/ikon-192.png">
   <link rel="manifest" href="manifest.json">
 
-  <!-- Skriftene fra designet: Bricolage Grotesque (overskrifter) og DM Sans (tekst) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-
+  <!-- Skriften er systemskriften (San Francisco), så ingen skrift lastes fra nettet -->
   <link rel="stylesheet" href="css/stil.css">
 </head>
 <body>
+  <!-- Tre store, uskarpe fargeflekker som ligger fast bak alt innhold.
+       Glasset på kortene (css/stil.css) lar fargene skinne gjennom. -->
+  <div class="flekker" aria-hidden="true"><span></span><span></span><span></span></div>
+
   <div class="app">
 
     <!-- MENYEN
@@ -86,6 +86,7 @@
 
         <div class="liste-kolonne">
           <h1>Oppskrifter</h1>
+          <p id="oppskrifter-undertittel" class="undertittel"></p>
 
           <label class="sokefelt">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -94,6 +95,9 @@
 
           <!-- Filterknappene lages av app.js ut fra taggene i oppskriftene -->
           <div id="filtre" class="filtre" role="group" aria-label="Filtrer på type"></div>
+
+          <!-- «Kan lages nå»: oppskriften du har mest til. Fylles av app.js -->
+          <div id="kan-lages" class="kan-lages" hidden></div>
 
           <!-- Oppskriftene fylles inn av app.js -->
           <ul id="oppskriftsliste" class="oppskriftsliste"></ul>
@@ -118,6 +122,7 @@
               Lagre i iCloud
             </button>
           </div>
+          <p id="kjokken-undertittel" class="undertittel"></p>
 
           <!-- Et <form> gjør at «Retur» på tastaturet også legger til varen -->
           <form id="kjokken-skjema" class="kjokken-skjema">
@@ -173,6 +178,9 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
           </button>
         </div>
+
+        <!-- Uka: Man–Søn med en prikk for dager med logg. Fylles av matlogg.js -->
+        <div id="logg-uke" class="logg-uke" role="group" aria-label="Velg dag i uka"></div>
 
         <div id="logg-sum"></div>
         <ul id="logg-liste" class="logg-liste"></ul>
