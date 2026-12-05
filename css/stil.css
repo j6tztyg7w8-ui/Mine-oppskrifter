@@ -5395,3 +5395,72 @@ button.erstatt-merke::after {
   border-radius: 999px;
   align-self: center;
 }
+
+/* ---------- Versjon 18: sted som nedtrekksmeny (glass-pille) ---------- */
+.sted-velger {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 44px;
+  height: 44px;
+  max-width: 100%;
+  padding: 0 38px 0 16px;
+  border: 1px solid var(--glass-kant);
+  border-radius: 999px;
+  background: var(--glass-valgt) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237d8f84' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center / 16px 16px;
+  box-shadow: var(--glass-valgt-skygge);
+  color: var(--tekst);
+  font: inherit;
+  font-size: 16px; /* minst 16 px, ellers zoomer iPhone inn */
+  font-weight: 600;
+}
+.sted-velger:focus-visible {
+  outline: 3px solid var(--gronn-tekst);
+  outline-offset: 2px;
+}
+.logg-felt .sted-velger,
+.logg-felt select.sted-velger {
+  width: 100%;
+  min-height: 48px;
+  height: 48px;
+  border-radius: 999px;
+  padding-right: 38px;
+}
+
+/* «+ Legg i kjøkkenet» i «Koble til vare i kjøkkenet» */
+.ny-kjokken-brikke {
+  border-style: dashed;
+  color: var(--gronn-tekst);
+}
+.ny-kjokken-brikke[aria-expanded="true"] {
+  border-style: solid;
+}
+.ny-kjokken-rad {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 10px;
+  align-items: end;
+  padding: 12px;
+  border: 1px solid var(--glass-kant);
+  border-radius: 18px;
+  background: var(--glass-valgt);
+}
+.ny-kjokken-rad[hidden] {
+  display: none;
+}
+.ny-kjokken-rad .ny-kjokken-navn {
+  grid-column: 1 / -1;
+}
+.ny-kjokken-rad .ny-kjokken-sted {
+  min-width: 0;
+}
+.ny-kjokken-rad .sted-velger {
+  width: 100%;
+  min-height: 48px;
+  height: 48px;
+}
+.ny-kjokken-rad .knapp {
+  width: auto;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
+}

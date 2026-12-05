@@ -194,6 +194,30 @@ function validerKjokken(liste) {
   return ryddet;
 }
 
+// Legger en vare i kjøkkenet (hvis den ikke er der fra før).
+// Gir { navn, sted, ny } tilbake: ny er false hvis den fantes.
+function leggIKjokken(navn, sted) {
+  navn = normaliser(navn);
+  if (!navn) return null;
+  const kjokken = hentKjokken();
+  const finnes = kjokken.find(function (v) { return v.navn === navn; });
+  if (finnes) return { navn: finnes.navn, sted: finnes.sted, ny: false };
+  const vare = { navn: navn, sted: STEDER.includes(sted) ? sted : STEDER[0] };
+  kjokken.push(vare);
+  // brukNyttKjokken (hva-har-jeg.js) lagrer, merker «ikke lagret» og tegner på nytt
+  if (typeof brukNyttKjokken === 'function') brukNyttKjokken(kjokken);
+  else lagreKjokken(kjokken);
+  return { navn: vare.navn, sted: vare.sted, ny: true };
+}
+
+// Nedtrekksmeny for sted (Kjøleskap, Fryser, …), stilt som en glass-pille.
+// attr er resten av attributtene, f.eks. 'name="sted" aria-label="Sted"'.
+function stedValgHtml(attr, valgt) {
+  return `<select class="sted-velger" ${attr}>${STEDER.map(function (sted) {
+    return `<option value="${sted}"${sted === valgt ? ' selected' : ''}>${sted}</option>`;
+  }).join('')}</select>`;
+}
+
 // ----------------------------------------------------------
 // VARIANTER (versjon 15)
 // En vare fra Mine varer kan kobles til en vare i kjøkkenet, for

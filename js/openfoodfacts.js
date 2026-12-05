@@ -215,24 +215,63 @@ function visStrekkodeSkjema() {
 // variant (se Kjøkkenet mitt).
 function koblingHtml(s) {
   const kjokken = hentKjokken(); // kjokken.js
-  if (!kjokken.length) return '';
   const navn = s.vare.navn || '';
   const passer = kjokken.filter(function (k) { return navnPasser(k.navn, navn); });
   const resten = kjokken.filter(function (k) { return !passer.includes(k); })
     .sort(function (a, b) { return a.navn.localeCompare(b.navn, 'nb'); });
   const varer = passer.concat(resten);
+  // «+ Legg i kjøkkenet» åpner en liten rad med navn, sted og «Legg til».
+  // Raden ligger i skjemaet hele tiden (skjult), så det du har skrevet
+  // i de andre feltene blir stående når du åpner den.
+  const apen = Boolean(s.nyKjokken);
   return `
     <div class="kobling">
-      <span class="kobling-tittel">Koble til vare i kjøkkenet</span>
-      <div class="vare-brikker" role="group" aria-label="Koble til vare i kjøkkenet">
+      <span class="kobling-tittel" id="kobling-tittel">Koble til vare i kjøkkenet</span>
+      <div class="vare-brikker" role="group" aria-labelledby="kobling-tittel">
+        <button type="button" class="vare-brikke ny-kjokken-brikke" data-off="ny-kjokken" aria-expanded="${apen}" aria-controls="ny-kjokken-rad">+ Legg i kjøkkenet</button>
         ${varer.map(function (k) {
           const kjerne = kjerneNavn(k.navn);
-          return `<button type="button" class="vare-brikke" data-off="koble" data-kjerne="${trygg(kjerne)}" aria-pressed="${s.kobling === kjerne}">${trygg(k.navn)}</button>`;
+          return `<button type="button" class="vare-brikke" data-off="koble" data-kjerne="${trygg(kjerne)}" aria-pressed="${s.kobling === kjerne}" title="${trygg(k.navn)}"><span class="brikke-navn">${trygg(k.navn)}</span></button>`;
         }).join('')}
         <button type="button" class="vare-brikke" data-off="koble" data-kjerne="" aria-pressed="${!s.kobling}">Ingen</button>
       </div>
-      <span class="dempet liten">Da blir varen en variant av kjøkkenvaren, og du kan velge den der.</span>
+      <div class="ny-kjokken-rad" id="ny-kjokken-rad"${apen ? '' : ' hidden'}>
+        <label class="logg-bred ny-kjokken-navn"><span>Navn i kjøkkenet</span>
+          <input name="ny-kjokken-navn" type="text" autocomplete="off" enterkeyhint="done" value="${trygg(s.nyKjokkenNavn || '')}">
+        </label>
+        <label class="logg-bred ny-kjokken-sted"><span>Sted</span>
+          ${stedValgHtml('name="ny-kjokken-sted"', s.nyKjokkenSted || STEDER[0])}
+        </label>
+        <button type="button" class="knapp" data-off="legg-i-kjokken">Legg til</button>
+      </div>
+      <span class="dempet liten">${kjokken.length ? 'Da blir varen en variant av kjøkkenvaren, og du kan velge den der.' : 'Kjøkkenet er tomt. Legg varen i kjøkkenet, så blir den koblet med en gang.'}</span>
     </div>`;
+}
+
+// Tegner bare «Koble til vare i kjøkkenet» på nytt (resten av skjemaet,
+// med det du har skrevet, blir stående)
+function tegnKoblingPaaNytt(okt) {
+  const gammel = okt.boks.querySelector('.kobling');
+  if (!gammel) return;
+  const mal = document.createElement('div');
+  mal.innerHTML = koblingHtml(okt);
+  gammel.replaceWith(mal.firstElementChild);
+}
+
+// «Legg til» i raden: varen havner i kjøkkenet og blir valgt som kobling
+function leggSkjemavareIKjokken(okt) {
+  const felt = okt.boks.querySelector('[name=ny-kjokken-navn]');
+  const sted = okt.boks.querySelector('[name=ny-kjokken-sted]').value;
+  const lagt = leggIKjokken(felt.value, sted); // kjokken.js
+  if (!lagt) { felt.focus(); return; }
+  okt.kobling = kjerneNavn(lagt.navn);
+  okt.nyKjokken = false;
+  okt.nyKjokkenNavn = '';
+  tegnKoblingPaaNytt(okt);
+  const status = okt.boks.querySelector('#off-status');
+  if (status) status.textContent = (lagt.ny ? 'La ' + lagt.navn + ' i ' + lagt.sted.toLowerCase() + '.' : 'Du har allerede ' + lagt.navn + ' i kjøkkenet.') + ' Varen blir koblet til den når du lagrer.';
+  const valgt = okt.boks.querySelector('[data-off=koble][aria-pressed=true]');
+  if (valgt) valgt.focus();
 }
 
 // Står kjøkkenvarens navn som eget ord (eller ord) i varenavnet?
@@ -440,11 +479,33 @@ document.addEventListener('click', function (event) {
     okt.kobling = knapp.dataset.kjerne;
     okt.boks.querySelectorAll('[data-off=koble]').forEach(function (b) { b.setAttribute('aria-pressed', b === knapp); });
   }
+  if (h === 'ny-kjokken') {
+    // Navnet fylles ut med kjernenavnet til varen («Kyllingkjøttdeig, Ytterøy» → «kyllingkjøttdeig»)
+    const rad = okt.boks.querySelector('#ny-kjokken-rad');
+    okt.nyKjokken = rad.hidden;
+    rad.hidden = !okt.nyKjokken;
+    knapp.setAttribute('aria-expanded', okt.nyKjokken);
+    if (okt.nyKjokken) {
+      const felt = rad.querySelector('[name=ny-kjokken-navn]');
+      const navnFelt = okt.boks.querySelector('[name=navn]');
+      if (!felt.value) felt.value = kjerneNavn(navnFelt ? navnFelt.value : okt.vare.navn);
+      felt.focus();
+    }
+  }
+  if (h === 'legg-i-kjokken') leggSkjemavareIKjokken(okt);
   if (h === 'avbryt') {
     const avbrutt = okt.avbrutt;
     avsluttStrekkode(); // matlogg.js lukker skjemaet sitt selv (data-handling="avbryt")
     if (avbrutt) avbrutt();
   }
+});
+
+// Retur i navnefeltet for kjøkkenet legger varen i kjøkkenet (ikke lagre hele skjemaet)
+document.addEventListener('keydown', function (event) {
+  const okt = strekkodeOkt;
+  if (event.key !== 'Enter' || !okt || !event.target.matches('[name=ny-kjokken-navn]') || !okt.boks.contains(event.target)) return;
+  event.preventDefault();
+  leggSkjemavareIKjokken(okt);
 });
 
 // Enter i et skjema som ikke er matloggens (den har sin egen lytter)
