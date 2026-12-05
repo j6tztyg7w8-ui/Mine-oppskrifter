@@ -4165,3 +4165,138 @@ h2, h3 {
 .ark-sum span {
   color: var(--dempet);
 }
+
+/* ---------- «Hvor mye spiste du?» (maltid.js) ---------- */
+.andel-knapper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.andel-knapp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 72px;
+  border: 1px solid var(--glass-kant);
+  border-radius: 16px;
+  background: var(--glass-valgt);
+  box-shadow: var(--glass-valgt-skygge);
+  color: var(--gronn-tekst);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.andel-knapp span {
+  color: var(--tekst);
+}
+
+.andel-knapp[aria-pressed="true"] {
+  border-color: var(--gronn);
+  background: var(--gronn);
+  color: var(--paa-gronn);
+}
+
+.andel-knapp[aria-pressed="true"] span {
+  color: var(--paa-gronn);
+}
+
+.kake {
+  width: 28px;
+  height: 28px;
+}
+
+.kake .kake-bunn {
+  fill: var(--lysgronn);
+  stroke: none;
+}
+
+.andel-knapp[aria-pressed="true"] .kake-bunn {
+  fill: rgba(255, 255, 255, 0.35);
+}
+
+.kake .kake-bit {
+  fill: currentColor;
+  stroke: none;
+}
+
+.glider {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 15px;
+}
+
+.glider-topp {
+  display: flex;
+  justify-content: space-between;
+}
+
+.glider input {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--gronn);
+}
+
+.gram-rad {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gram-hele {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--flate);
+}
+
+.gram-etikett {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.gram-felt.stor input {
+  width: 84px;
+  font-size: 22px;
+}
+
+/* Avkrysning med tekst ved siden av */
+.avkryss {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+
+.avkryss input {
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--gronn);
+}
+
+.avkryss > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rest-valg {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--lysoransje);
+}
+
+#hm-valg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

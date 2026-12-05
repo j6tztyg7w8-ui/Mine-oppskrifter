@@ -467,3 +467,249 @@ Object.assign(arkHandlinger, {
 ark.addEventListener('close', function () {
   lagRett = null;
 });
+
+// ==========================================================
+// «HVOR MYE SPISTE DU?»
+// Samme ark for en rett fra «Lag et måltid», en hel oppskrift
+// («Andel av hele oppskriften») og rester («Spis av restene»).
+//   kilde: 'rett' | 'oppskrift' | 'rest'
+//   hele:  næringen for 100 % (hele retten, eller det som er igjen av resten)
+//   gramSum: vekten av 100 % slik appen kjenner den, eller null
+// Du velger en andel (Alt, ¾, ½, ¼ eller glidebryteren) eller gram.
+// ----------------------------------------------------------
+let hvorMye = null;
+
+const ANDELER = [[1, 'Alt'], [0.75, '¾'], [0.5, '½'], [0.25, '¼']];
+
+function apneHvorMye(valg) {
+  hvorMye = Object.assign({ modus: 'andel', andel: 1, gramHele: valg.gramSum ? Math.round(valg.gramSum) : null,
+    gramSpist: null, lagreRester: true, lagreRett: false }, valg);
+  if (hvorMye.gramHele) hvorMye.gramSpist = hvorMye.gramHele;
+  visHvorMye();
+}
+
+// Andelen du spiste av 100 % (0–1), eller null hvis grammene mangler
+function hvorMyeAndel() {
+  const h = hvorMye;
+  if (h.modus === 'andel') return h.andel;
+  if (!(h.gramHele > 0) || !(h.gramSpist > 0)) return null;
+  return Math.min(1, h.gramSpist / h.gramHele);
+}
+
+function ganger(n, a) {
+  const ut = {};
+  NAERINGSTALL.forEach(function (t) { ut[t] = (n[t] || 0) * a; });
+  return ut;
+}
+
+// Én desimal, så fila blir ryddig (kcal: heltall)
+function rundNaering(n) {
+  const ut = {};
+  NAERINGSTALL.forEach(function (t) { ut[t] = t === 'kcal' ? Math.round(n[t] || 0) : enDesimal(n[t] || 0); });
+  return ut;
+}
+
+function prosent(a) {
+  return Math.round(a * 100) + ' %';
+}
+
+// Et lite kakediagram for en andel
+function kakeSvg(a) {
+  const vinkel = a * 2 * Math.PI;
+  const x = 12 + 10 * Math.sin(vinkel);
+  const y = 12 - 10 * Math.cos(vinkel);
+  const bit = a >= 0.999 ? '<circle class="kake-bit" cx="12" cy="12" r="10"/>'
+    : `<path class="kake-bit" d="M12 12 L12 2 A10 10 0 ${a > 0.5 ? 1 : 0} 1 ${x.toFixed(2)} ${y.toFixed(2)} Z"/>`;
+  return `<svg class="kake" viewBox="0 0 24 24" aria-hidden="true"><circle class="kake-bunn" cx="12" cy="12" r="10"/>${bit}</svg>`;
+}
+
+function hvorMyeTittel() {
+  const h = hvorMye;
+  if (h.kilde === 'rest') return { tittel: 'Hvor mye av restene tar du?', under: 'Rester: ' + h.navn + ' · ' + Math.round(h.hele.kcal) + ' kcal igjen' };
+  const hva = h.kilde === 'oppskrift' ? 'hele oppskriften' : 'hele retten';
+  return { tittel: 'Hvor mye spiste du?', under: h.navn + ' · ' + hva + ' ' + Math.round(h.hele.kcal) + ' kcal' };
+}
+
+function visHvorMye() {
+  const h = hvorMye;
+  const t = hvorMyeTittel();
+  const av = h.kilde === 'rest' ? 'av restene' : h.kilde === 'oppskrift' ? 'av oppskriften' : 'av retten';
+  const andelDel = `
+    <div class="andel-knapper">
+      ${ANDELER.map(function (x) {
+        return `<button type="button" class="andel-knapp" data-ark="andel" data-andel="${x[0]}" aria-pressed="${Math.abs(h.andel - x[0]) < 0.001}">
+            ${kakeSvg(x[0])}<span>${x[1]}</span></button>`;
+      }).join('')}
+    </div>
+    <label class="glider">
+      <span class="glider-topp"><span>Eller dra</span><strong id="hm-andel-tekst">${prosent(h.andel)} ${av}</strong></span>
+      <input name="andel-glider" type="range" min="5" max="100" step="5" value="${Math.round(h.andel * 100)}" aria-label="Andel i prosent">
+    </label>`;
+  const gramDel = `
+    <div class="gram-rad">
+      <span class="gram-etikett"><strong>Jeg spiste</strong><span class="dempet liten" id="hm-gram-tekst"></span></span>
+      <button type="button" class="tall-knapp" data-ark="gram-minus" aria-label="10 g mindre">−</button>
+      <label class="gram-felt stor"><input name="gram-spist" type="number" inputmode="decimal" min="0" step="any" value="${h.gramSpist === null ? '' : Math.round(h.gramSpist)}" aria-label="Gram du spiste"><span>g</span></label>
+      <button type="button" class="tall-knapp" data-ark="gram-pluss" aria-label="10 g mer">+</button>
+    </div>
+    <div class="gram-rad gram-hele">
+      <span class="gram-etikett"><strong>${h.kilde === 'rest' ? 'Restene veier' : 'Hele retten veier'}</strong>
+        <span class="dempet liten">${h.gramSum ? 'Summen av ingrediensene: ' + Math.round(h.gramSum) + ' g' : 'Skriv inn, eller vei kjelen'}</span></span>
+      <label class="gram-felt"><input name="gram-hele" type="number" inputmode="decimal" min="0" step="any" value="${h.gramHele === null ? '' : Math.round(h.gramHele)}" aria-label="Gram for hele"><span>g</span></label>
+    </div>
+    <button type="button" class="tekstknapp" data-ark="vei-kjelen">Vei kjelen</button>`;
+
+  visArk(`
+    ${arkTopp(t.tittel, t.under, h.kilde === 'rett' ? 'tilbake-lag' : null)}
+    ${maltidValgHtml(h.maltid)}
+    <div class="segment" role="group" aria-label="Andel eller gram">
+      <button type="button" data-ark="modus" data-modus="andel" aria-pressed="${h.modus === 'andel'}">Andel</button>
+      <button type="button" data-ark="modus" data-modus="gram" aria-pressed="${h.modus === 'gram'}">Gram</button>
+    </div>
+    ${h.modus === 'andel' ? andelDel : gramDel}
+    <div id="hm-tall"></div>
+    <div id="hm-valg"></div>`,
+    '<button type="button" class="knapp" id="hm-logg" data-ark="logg-hvor-mye"></button>');
+  oppdaterHvorMye();
+}
+
+// Tegner bare tallene, avkrysningene og knappen på nytt
+// (så glidebryteren og feltene ikke mister fingeren eller tastaturet)
+function oppdaterHvorMye() {
+  const h = hvorMye;
+  const a = hvorMyeAndel();
+  const n = ganger(h.hele, a || 0);
+  document.getElementById('hm-tall').innerHTML = naeringTallHtml(n); // naering.js
+  ark.querySelectorAll('[data-ark=andel]').forEach(function (b) { b.setAttribute('aria-pressed', Math.abs(h.andel - Number(b.dataset.andel)) < 0.001); });
+  const andelTekst = document.getElementById('hm-andel-tekst');
+  if (andelTekst) andelTekst.textContent = prosent(h.andel) + ' ' + (h.kilde === 'rest' ? 'av restene' : h.kilde === 'oppskrift' ? 'av oppskriften' : 'av retten');
+  const gramTekst = document.getElementById('hm-gram-tekst');
+  if (gramTekst) gramTekst.textContent = a !== null ? '= ' + prosent(a) + ' av ' + Math.round(h.gramHele) + ' g' : '';
+
+  const igjen = a === null ? 0 : 1 - a;
+  let valg = '';
+  if (igjen > 0.004) {
+    valg += h.kilde === 'rest'
+      ? `<label class="avkryss rest-valg"><input type="checkbox" name="lagre-rester"${h.lagreRester ? ' checked' : ''}>
+          <span><strong>Behold ${prosent(igjen)} som rester</strong><span class="dempet liten">Ligger fortsatt øverst i matloggen til du tar resten eller trykker «Kastet».</span></span></label>`
+      : `<label class="avkryss rest-valg"><input type="checkbox" name="lagre-rester"${h.lagreRester ? ' checked' : ''}>
+          <span><strong>Lagre resten som rester (${prosent(igjen)})</strong><span class="dempet liten">Dukker opp øverst i matloggen, klar til å logges med ett trykk.</span></span></label>`;
+  }
+  if (h.kilde === 'rett') {
+    valg += `<label class="avkryss"><input type="checkbox" name="lagre-rett"${h.lagreRett ? ' checked' : ''}>
+        <span>Lagre som rett, så jeg kan lage den igjen</span></label>`;
+  }
+  if (h.kilde === 'rest' && h.restGammel) {
+    valg = `<p class="rest-gammel">Laget for ${h.restGammel} dager siden.</p>` + valg;
+  }
+  document.getElementById('hm-valg').innerHTML = valg;
+
+  const knapp = document.getElementById('hm-logg');
+  knapp.disabled = a === null;
+  knapp.textContent = a === null ? 'Skriv inn grammene' : (h.kilde === 'rest' ? 'Logg rester' : 'Logg ' + h.maltid.toLowerCase()) + ' · ' + Math.round(n.kcal) + ' kcal';
+}
+
+// Skriving og dra i arket
+ark.addEventListener('input', function (event) {
+  if (!hvorMye || !document.getElementById('hm-logg')) return;
+  const t = event.target;
+  if (t.name === 'andel-glider') hvorMye.andel = Number(t.value) / 100;
+  if (t.name === 'gram-spist') hvorMye.gramSpist = feltTall(t);
+  if (t.name === 'gram-hele') hvorMye.gramHele = feltTall(t);
+  if (t.name === 'lagre-rester') hvorMye.lagreRester = t.checked;
+  if (t.name === 'lagre-rett') hvorMye.lagreRett = t.checked;
+  if (t.type !== 'checkbox') oppdaterHvorMye();
+});
+ark.addEventListener('change', function (event) {
+  if (!hvorMye) return;
+  if (event.target.name === 'lagre-rester') hvorMye.lagreRester = event.target.checked;
+  if (event.target.name === 'lagre-rett') hvorMye.lagreRett = event.target.checked;
+});
+
+// Lagrer loggføringen (og rester og rett), og går tilbake til dagen
+function loggHvorMye() {
+  const h = hvorMye;
+  const a = hvorMyeAndel();
+  if (a === null) return;
+  const n = ganger(h.hele, a);
+  // Andelen av hele retten slik den ble laget (for rester: av det som var igjen × det du tok)
+  const avHele = h.kilde === 'rest' ? a * h.rest.andelIgjen : a;
+  const l = {
+    dato: loggDato, tid: lokalTid(new Date()), hva: h.kilde === 'rest' ? 'Rester: ' + h.navn : h.navn,
+    mengde: h.modus === 'andel' ? Math.round(avHele * 1000) / 1000 : Math.round(h.gramSpist),
+    enhet: h.modus === 'andel' ? 'andel' : 'g',
+    kcal: Math.round(n.kcal), protein: enDesimal(n.protein), karbo: enDesimal(n.karbo), fiber: enDesimal(n.fiber), fett: enDesimal(n.fett),
+    maltid: h.maltid, andel: Math.round(avHele * 1000) / 1000
+  };
+
+  taAngrePunkt(); // matlogg.js
+  let rester = hentRester();
+  const igjen = 1 - a;
+  if (h.kilde === 'rest') {
+    rester = rester.filter(function (r) { return r.id !== h.rest.id; });
+    if (h.lagreRester && igjen > 0.004) {
+      const ny = Object.assign({}, h.rest, { andelIgjen: h.rest.andelIgjen * igjen });
+      // Har du veid det som var igjen, vet vi nå hva hele retten veide
+      if (h.gramHele > 0) ny.gramHele = Math.round(h.gramHele / h.rest.andelIgjen);
+      rester.push(ny);
+    }
+  } else if (h.lagreRester && igjen > 0.004) {
+    rester.push({ id: 'rest-' + Date.now(), navn: h.navn, laget: loggDato, andelIgjen: igjen,
+      hele: rundNaering(h.hele), gramHele: h.gramHele > 0 ? Math.round(h.gramHele) : null });
+  }
+  lagreRester(rester);
+
+  if (h.kilde === 'rett' && h.lagreRett) {
+    const retter = hentRetter().filter(function (r) { return r.navn.toLowerCase() !== h.rett.navn.toLowerCase(); });
+    retter.unshift({ id: 'rett-' + Date.now(), navn: h.rett.navn, maltid: h.maltid, ingredienser: h.rett.ingredienser });
+    lagreRetter(retter);
+  }
+
+  const logg = hentMatlogg();
+  logg.push(l);
+  lagreMatlogg(logg);
+  hvorMye = null;
+  lukkArk();
+  lukkLoggNy(); // matlogg.js
+  visMatlogg();
+  visLoggMelding('La til ' + kortNavn(l.hva) + ' under ' + l.maltid.toLowerCase() + ' (' + l.kcal + ' kcal).', true);
+}
+
+Object.assign(arkHandlinger, {
+  'tilbake-lag': function () { hvorMye = null; visLagMaltid(); },
+  'modus': function (knapp) {
+    hvorMye.modus = knapp.dataset.modus;
+    visHvorMye();
+  },
+  'andel': function (knapp) {
+    hvorMye.andel = Number(knapp.dataset.andel);
+    visHvorMye();
+  },
+  'gram-minus': function () {
+    hvorMye.gramSpist = Math.max(0, Math.round(hvorMye.gramSpist || 0) - 10);
+    ark.querySelector('[name=gram-spist]').value = hvorMye.gramSpist;
+    oppdaterHvorMye();
+  },
+  'gram-pluss': function () {
+    hvorMye.gramSpist = Math.round(hvorMye.gramSpist || 0) + 10;
+    ark.querySelector('[name=gram-spist]').value = hvorMye.gramSpist;
+    oppdaterHvorMye();
+  },
+  'logg-hvor-mye': loggHvorMye
+});
+
+ark.addEventListener('close', function () {
+  hvorMye = null;
+});
+
+// «Andel av hele oppskriften» fra skjemaet for en oppskrift (matlogg.js).
+// Andelen gjelder alle porsjonene til sammen, altså hele kjelen.
+function apneOppskriftAndel(oppskrift, maltid) {
+  const porsjoner = oppskrift.porsjoner || 1;
+  const v = porsjonsvekt(oppskrift); // naering.js
+  apneHvorMye({
+    kilde: 'oppskrift', navn: oppskrift.tittel, maltid: maltid, oppskrift: oppskrift,
+    hele: ganger(regnUtNaering(oppskrift).perPorsjon, porsjoner),
+    gramSum: v ? v.gram * porsjoner : null
+  });
+}

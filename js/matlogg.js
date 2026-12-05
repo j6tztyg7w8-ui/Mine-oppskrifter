@@ -421,6 +421,7 @@ function visLoggSkjema() {
       <label><span>Klokka</span><input name="tid" type="time" value="${lokalTid(new Date())}" required></label>
     </div>
     <p class="dempet liten" id="logg-forhandsvis"></p>
+    ${loggValgt.type === 'oppskrift' ? '<button type="button" class="tekstknapp" data-handling="andel-oppskrift">Andel av hele oppskriften …</button>' : ''}
     <div class="logg-skjema-knapper">
       <button type="submit" class="knapp">Logg</button>
       <button type="button" class="knapp sekundaer" data-handling="avbryt">Avbryt</button>
@@ -569,6 +570,9 @@ loggEl.side.addEventListener('click', function (event) {
   if (h === 'logg-vare') apneLoggNy(null);
   if (h === 'lukk-ny') lukkLoggNy();
   if (h === 'lag-maltid' && typeof apneLagMaltid === 'function') apneLagMaltid(); // maltid.js
+  if (h === 'andel-oppskrift' && loggValgt && loggValgt.type === 'oppskrift') {
+    apneOppskriftAndel(loggValgt.oppskrift, valgtMaltidI(loggEl.skjema)); // maltid.js
+  }
   if (h === 'spis-rest' && typeof apneSpisRest === 'function') apneSpisRest(knapp.dataset.id); // maltid.js
   if (h === 'endre' && typeof apneEndreLogg === 'function') apneEndreLogg(Number(knapp.dataset.nr)); // maltid.js
   if (h === 'kast-rest') {

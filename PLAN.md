@@ -256,6 +256,13 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - «I retten»: −/+ 10 g, et felt for gram, kcal og ×. «Søk etter flere ingredienser» legger treffet i retten.
 - Nederst: «Hele retten: … kcal · … g protein · … g fiber» og «Neste: Hvor mye spiste du?».
 
+**«Hvor mye spiste du?»** (samme ark for retter, oppskrifter og rester):
+- Andel: Alt, ¾, ½, ¼ (med små kakediagrammer) og en glidebryter 5–100 % i steg på 5.
+- Gram: «Jeg spiste [ ] g» og «Hele retten veier [ ] g» (standard: summen av ingrediensene). Andelen = spist ÷ hele, vist som «= 50 % av 440 g». «Vei kjelen» åpner veiingen.
+- Næringen for det du spiste vises med en gang. Mindre enn alt: «Lagre resten som rester (X %)», på som standard. For retter fra «Lag et måltid»: «Lagre som rett, så jeg kan lage den igjen» (samme navn erstatter den gamle).
+- Loggføringen får `enhet: "andel"` (eller `"g"`), `andel` og `maltid`.
+- Oppskrifter: i skjemaet for en oppskrift står «Andel av hele oppskriften …». Andelen gjelder alle porsjonene til sammen (hele kjelen). Hele vekten er `porsjonsvekt × porsjoner` når den er kjent, ellers skriver du den inn eller veier kjelen.
+
 ### Filter: «Mye protein» og «Mye fiber»
 - Filterknappene på Oppskrifter kan kombineres: velger du flere, vises oppskrifter som passer **alle** (f.eks. Vegetar + Under 30 min + Mye fiber). «Alle» nullstiller.
 - «Mye protein» og «Mye fiber» regnes ut fra næringsinnholdet, med grensene fra reglene for ernæringspåstander (EU, gjelder i Norge):
