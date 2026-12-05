@@ -325,3 +325,9 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
   - Koblingene lagres i localStorage (`varekoblinger`: varens id → kjøkkenvaren) og i `oppskrifter.json` (versjon 8).
   - Valget er det samme som «valgt av deg» på næringskortet (`naering.js`), så det gjelder alle oppskrifter, «Lag et måltid» og loggen. I søket i matloggen står varianten du har valgt, først («Ditt valg for kyllingfilet»).
   - Strekkode-skjemaet har «Koble til vare i kjøkkenet» (forslag ut fra navnet først, og «Ingen»), også i matloggen.
+- **Utkast, ukjente varer, endre og slå sammen (`js/rett.js`):**
+  - *Ukjente varer:* i «Lag et måltid» kan du skrive et navn og trykke «Legg til» (eller Retur). Varen legges inn uten næring, med «Mangler næring – fyll inn senere» og knappene Finn vare, Skann og Skriv inn. Summen viser «445 kcal + 1 ukjent». Når varen får næring, regnes loggføringer, rester, Mine retter og utkast med samme navn ut på nytt.
+  - *Utkast:* «Lagre utkast» ved siden av «Neste». Utkastene ligger øverst i matloggen med «Fortsett», og slettes med sveip eller langt trykk (med Angre). De teller ikke i dagssummen. Lagres i `utkast` (localStorage og `oppskrifter.json`).
+  - *Endre rett:* en loggføring med ingredienser har en pil og åpner «Endre rett»: navn, måltid, gram, ukjente varer, legg til/fjern, og hvor mye du spiste. «Før → Nå» nederst og «Lagre endringer». «Del opp i enkeltvarer» gir én loggføring per ingrediens.
+  - *Velg og slå sammen:* «Velg» oppe til høyre gir avkrysning. Med minst to valgt: «Slå sammen til én rett» (navn, måltid til de fleste, lista, summen, «Lagre som rett»). Resultatet er én loggføring med ingrediensene og det tidligste klokkeslettet.
+  - *Data:* loggføringer og rester kan ha `ingredienser: [{ matvareId, navn, gram }]` (valgfritt, med `per100` eller `fast` for varer uten id, og `matvareId: null` for ukjente). `matlogg.json` har ellers samme form.

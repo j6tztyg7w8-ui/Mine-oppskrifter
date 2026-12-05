@@ -112,7 +112,9 @@ async function lagreIIcloud(visTekst) {
     mineRetter: hentRetter(),
     kjeler: hentKjeler(),
     // Fra versjon 8: varianter (kjokken.js)
-    varekoblinger: hentVarekoblinger()
+    varekoblinger: hentVarekoblinger(),
+    // Fra versjon 8: utkast i matloggen (rett.js)
+    utkast: hentUtkast()
   };
   // null, 2 gir pent innrykk, så fila er lett å lese
   try {
@@ -215,7 +217,8 @@ function behandleTekst(tekst, fraFil) {
     mineRetter: erHeleFila && Array.isArray(data.mineRetter) ? validerRetter(data.mineRetter) : null,
     kjeler: erHeleFila && Array.isArray(data.kjeler) ? validerKjeler(data.kjeler) : null,
     // Varianter (fra versjon 8, kjokken.js)
-    varekoblinger: erHeleFila && data.varekoblinger && typeof data.varekoblinger === 'object' ? validerVarekoblinger(data.varekoblinger) : null
+    varekoblinger: erHeleFila && data.varekoblinger && typeof data.varekoblinger === 'object' ? validerVarekoblinger(data.varekoblinger) : null,
+    utkast: erHeleFila && Array.isArray(data.utkast) ? validerUtkast(data.utkast) : null
   };
 
   // Oppskrifter med feil hoppes over. Vi viser hvorfor sammen med advarslene.
@@ -289,6 +292,7 @@ function visForhandsvisning(fra, merknader, fraFil) {
     if (fra.rester && fra.rester.length) maltidDeler.push(fra.rester.length + (fra.rester.length === 1 ? ' rest' : ' rester'));
     if (fra.mineRetter && fra.mineRetter.length) maltidDeler.push(fra.mineRetter.length + (fra.mineRetter.length === 1 ? ' rett' : ' retter'));
     if (fra.kjeler && fra.kjeler.length) maltidDeler.push(fra.kjeler.length + (fra.kjeler.length === 1 ? ' kjele' : ' kjeler'));
+    if (fra.utkast && fra.utkast.length) maltidDeler.push(fra.utkast.length + ' utkast');
     if (fra.varekoblinger && Object.keys(fra.varekoblinger).length) {
       const n = Object.keys(fra.varekoblinger).length;
       html += `<p>Varianter: ${n} ${n === 1 ? 'vare koblet' : 'varer koblet'} til kjøkkenet. Nye legges til, dine beholdes.</p>`;
@@ -416,6 +420,7 @@ annetEl.knappLeggTil.addEventListener('click', async function () {
   if (fra.mineVarer) slaaSammenMineVarer(fra.mineVarer); // openfoodfacts.js
   if (fra.varekoblinger) slaaSammenVarekoblinger(fra.varekoblinger); // kjokken.js
   slaaSammenMaltidData(fra); // maltid.js: rester, mine retter og kjeler
+  if (fra.utkast) slaaSammenUtkast(fra.utkast); // rett.js
   ryddBilder(); // bilder.js: sletter bilder til oppskrifter som er borte
 
   // Prikken i menyen: borte hvis alt er likt fila, ellers på

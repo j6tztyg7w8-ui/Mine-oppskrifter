@@ -53,8 +53,11 @@ function validerRester(liste) {
       /^\d{4}-\d{2}-\d{2}$/.test(r.laget) && erTall(r.andelIgjen) && r.andelIgjen > 0 && r.andelIgjen <= 1 &&
       r.hele && erTall(r.hele.kcal);
   }).map(function (r) {
-    return { id: r.id, navn: r.navn.trim(), laget: r.laget, andelIgjen: r.andelIgjen,
+    const ut = { id: r.id, navn: r.navn.trim(), laget: r.laget, andelIgjen: r.andelIgjen,
       hele: rensNaering(r.hele), gramHele: erTall(r.gramHele) && r.gramHele > 0 ? r.gramHele : null };
+    // Fra versjon 15: ingrediensene, så ukjente varer kan fylles inn senere
+    if (Array.isArray(r.ingredienser) && r.ingredienser.length) ut.ingredienser = validerIngredienser(r.ingredienser); // matlogg.js
+    return ut;
   });
 }
 function hentRester() { return lesListe(RESTER_NOKKEL, validerRester); }
@@ -67,9 +70,7 @@ function validerRetter(liste) {
   }).map(function (r) {
     return {
       id: r.id, navn: r.navn.trim(), maltid: MALTIDER.includes(r.maltid) ? r.maltid : 'Middag',
-      ingredienser: r.ingredienser.filter(function (i) {
-        return i && typeof i.matvareId === 'string' && typeof i.navn === 'string' && erTall(i.gram) && i.gram > 0;
-      }).map(function (i) { return { matvareId: i.matvareId, navn: i.navn, gram: i.gram }; })
+      ingredienser: validerIngredienser(r.ingredienser) // matlogg.js
     };
   }).filter(function (r) { return r.ingredienser.length; });
 }
@@ -163,6 +164,8 @@ let endreNr = null;
 function apneEndreLogg(nr) {
   const l = hentMatlogg()[nr];
   if (!l) return;
+  // En rett (med ingredienser) åpner «Endre rett» (rett.js)
+  if (l.ingredienser && l.ingredienser.length && typeof apneEndreRett === 'function') { apneEndreRett(nr); return; }
   endreNr = nr;
   const erAndel = l.enhet === 'andel';
   visArk(`
@@ -247,15 +250,20 @@ ark.addEventListener('input', function (event) {
 // Du legger varer i retten (fra kjøkkenet, fra «Mine retter» eller
 // fra søket) og justerer grammene. Så «Neste: Hvor mye spiste du?».
 // ----------------------------------------------------------
-let lagRett = null; // { maltid, navn, ingredienser: [{ matvareId, navn, gram }], sok }
+// lagRett: { maltid, navn, ingredienser: [{ matvareId, navn, gram }], sok,
+//   utkastId: når du fortsetter et utkast (rett.js),
+//   erstatt: nummeret på en ukjent ingrediens du søker etter («Finn vare»),
+//   endre: { nr, andel, foer } når du endrer en logget rett (rett.js) }
+let lagRett = null;
 
-async function apneLagMaltid() {
-  lagRett = { maltid: standardMaltid(), navn: '', ingredienser: [], sok: '' }; // matlogg.js
-  visArk(arkTopp('Nytt måltid') + '<p class="dempet">Laster matvarene …</p>');
+async function apneLagMaltid(fra) {
+  lagRett = Object.assign({ maltid: standardMaltid(), navn: '', ingredienser: [], sok: '', erstatt: null }, fra || {}); // matlogg.js
+  const tittel = lagRett.endre ? 'Endre rett' : 'Lag et måltid';
+  visArk(arkTopp(tittel) + '<p class="dempet">Laster matvarene …</p>');
   try {
     await hentMatvarer(); // naering.js
   } catch (feil) {
-    visArk(arkTopp('Nytt måltid') + '<p class="melding feil">Fikk ikke lastet Matvaretabellen. Har du nett?</p>');
+    visArk(arkTopp(tittel) + '<p class="melding feil">Fikk ikke lastet Matvaretabellen. Har du nett?</p>');
     return;
   }
   if (lagRett) visLagMaltid();
@@ -279,12 +287,24 @@ function startGram(matvare, navn) {
   return Math.round(egen || p.stk || p.porsjon || 100);
 }
 
-// Næringen for én ingrediens i retten
+// Næringen for én ingrediens i retten:
+//  - fra matvaren (Matvaretabellen eller Mine varer) per 100 g
+//  - eller fra per100 (en vare uten id), eller fast (hele mengden)
+//  - ukjent (mangler næring): 0, og telles som «+ 1 ukjent»
 function ingrediensNaering(i) {
-  const v = matvareMedId(i.matvareId);
+  const v = i.matvareId ? matvareMedId(i.matvareId) : null;
+  const kilde = v || i.per100;
   const n = {};
-  NAERINGSTALL.forEach(function (t) { n[t] = v ? (v[t] || 0) * i.gram / 100 : 0; });
+  NAERINGSTALL.forEach(function (t) {
+    n[t] = kilde ? (kilde[t] || 0) * i.gram / 100 : i.fast ? (i.fast[t] || 0) : 0;
+  });
   return n;
+}
+
+// «445 kcal + 1 ukjent»
+function ukjentTekst(ingredienser) {
+  const n = ingredienser.filter(erUkjent).length; // matlogg.js
+  return n ? ' + ' + n + ' ukjent' : '';
 }
 
 // Summen for hele retten, og vekten (summen av grammene)
@@ -320,6 +340,7 @@ function sumTekst(n) {
 
 function visLagMaltid() {
   const r = lagRett;
+  const endre = r.endre;
   const retter = hentRetter();
   const kjokken = hentKjokken(); // kjokken.js
   const iRetten = r.ingredienser.map(function (i) { return i.matvareId; });
@@ -335,40 +356,101 @@ function visLagMaltid() {
     return `<button type="button" class="vare-brikke" data-ark="kjokken-vare" data-navn="${trygg(vare.navn)}" aria-pressed="${med}">${med ? '✓ ' : '+ '}${trygg(navn)}</button>`;
   }).join('');
 
+  const rader = r.ingredienser.map(function (i, nr) {
+    const ukjent = erUkjent(i); // matlogg.js
+    const mengde = i.fast
+      ? `<span class="rett-fast">${trygg(i.mengde !== undefined ? rundAv(i.mengde) + ' ' + (i.enhet || '') : '')}</span>`
+      : `<button type="button" class="tall-knapp" data-ark="minus" data-nr="${nr}" aria-label="10 g mindre ${trygg(i.navn)}">−</button>
+            <label class="gram-felt"><input type="number" inputmode="decimal" min="0" step="any" value="${Math.round(i.gram)}" data-gram="${nr}" aria-label="Gram ${trygg(i.navn)}"><span>g</span></label>
+            <button type="button" class="tall-knapp" data-ark="pluss" data-nr="${nr}" aria-label="10 g mer ${trygg(i.navn)}">+</button>`;
+    return `<li class="rett-rad${ukjent ? ' ukjent-rad' : ''}">
+            <span class="rett-navn"><strong>${trygg(kortNavn(i.navn))}</strong>${ukjent
+              ? ''
+              : `<span class="dempet" data-kcal="${nr}">${Math.round(ingrediensNaering(i).kcal)} kcal</span>`}</span>
+            ${mengde}
+            <button type="button" class="ikonknapp" data-ark="fjern" data-nr="${nr}" aria-label="Ta ut ${trygg(i.navn)}">${ODA_KRYSS}</button>
+            ${ukjent ? `<span class="mangler-naering ukjent-tekst">Mangler næring – fyll inn ${endre ? 'nå eller ' : ''}senere</span>
+            <div class="ukjent-knapper">
+              <button type="button" class="vare-brikke" data-ark="finn-vare" data-nr="${nr}">Finn vare</button>
+              <button type="button" class="vare-brikke" data-ark="skann-ukjent" data-nr="${nr}">Skann</button>
+              <button type="button" class="vare-brikke" data-ark="skriv-ukjent" data-nr="${nr}">Skriv inn</button>
+            </div>` : ''}
+          </li>`;
+  }).join('');
+
+  const erstatter = r.erstatt !== null && r.ingredienser[r.erstatt];
+  const sokDel = endre && !r.visSok && !erstatter
+    ? '<button type="button" class="tekstknapp" data-ark="vis-sok">+ Legg til ingrediens</button>'
+    : `<div class="rett-sok-rad">
+        ${erstatter ? `<p class="dempet liten">Velg en vare for «${trygg(erstatter.navn)}». Grammene blir stående.</p>` : ''}
+        <div class="legg-til-rad">
+          <input id="rett-sok" type="search" value="${trygg(r.sok)}" placeholder="${erstatter ? 'Søk etter varen' : 'Søk, eller skriv navnet'}" aria-label="Søk etter ingrediens" autocomplete="off" enterkeyhint="search">
+          ${erstatter ? '<button type="button" class="knapp sekundaer" data-ark="avbryt-finn">Avbryt</button>' : '<button type="button" class="knapp" data-ark="legg-til-navn">Legg til</button>'}
+        </div>
+        ${erstatter ? '' : '<p class="dempet liten">Finnes ikke varen, legges den til uten næring. Du fyller inn senere.</p>'}
+        <ul id="rett-treff" class="naering-treff"></ul>
+      </div>`;
+
+  const andelDel = endre ? `
+    <div class="ark-del">
+      <h3 class="kort-etikett">Hvor mye du spiste</h3>
+      <div class="andel-knapper">
+        ${ANDELER.map(function (x) {
+          return `<button type="button" class="andel-knapp" data-ark="endre-andel" data-andel="${x[0]}" aria-pressed="${Math.abs(endre.andel - x[0]) < 0.001}">${kakeSvg(x[0])}<span>${x[1]}</span></button>`;
+        }).join('')}
+      </div>
+      <label class="glider">
+        <span class="glider-topp"><span>Eller dra</span><strong id="endre-andel-tekst">${prosent(endre.andel)} av retten</strong></span>
+        <input name="endre-andel" type="range" min="5" max="100" step="5" value="${Math.round(endre.andel * 100)}" aria-label="Andel i prosent">
+      </label>
+    </div>` : '';
+
+  const topp = endre
+    ? arkTopp('Endre rett', endre.l.maltid ? maltidFor(endre.l) + ' · logget ' + endre.l.tid + ' · spiste ' + brokTekst(endre.andel).toLowerCase() : 'Logget ' + endre.l.tid)
+    : arkTopp('Lag et måltid');
+
   visArk(`
-    ${arkTopp('Nytt måltid')}
+    ${topp}
     ${maltidValgHtml(r.maltid)}
-    <label class="logg-bred"><span>Navn (valgfritt)</span>
+    <label class="logg-bred"><span>Navn${endre ? '' : ' (valgfritt)'}</span>
       <input name="rett-navn" type="text" value="${trygg(r.navn)}" placeholder="${trygg(rettNavn(Object.assign({}, r, { navn: '' })))}" autocomplete="off"></label>
-    ${retter.length ? `<div class="ark-del">
+    ${!endre && retter.length ? `<div class="ark-del">
       <h3 class="kort-etikett">Mine retter</h3>
       <div class="vare-brikker">${retter.map(function (rett) {
         return `<button type="button" class="vare-brikke" data-ark="bruk-rett" data-id="${trygg(rett.id)}">${trygg(rett.navn)}</button>`;
       }).join('')}</div></div>` : ''}
-    <div class="ark-del">
+    ${endre ? '' : `<div class="ark-del">
       <h3 class="kort-etikett">Fra kjøkkenet mitt</h3>
       ${kjokken.length ? `<div class="vare-brikker">${kjokkenKnapper}</div>` : '<p class="dempet liten">Kjøkkenet er tomt. Legg inn varer under «Hva har jeg?», eller søk under.</p>'}
-    </div>
-    <div class="ark-del">
+    </div>`}
+    <div class="ark-del i-retten glass">
       <h3 class="kort-etikett">I retten</h3>
-      ${r.ingredienser.length ? `<ul class="rett-liste">${r.ingredienser.map(function (i, nr) {
-        return `<li class="rett-rad">
-            <span class="rett-navn"><strong>${trygg(kortNavn(i.navn))}</strong><span class="dempet" data-kcal="${nr}">${Math.round(ingrediensNaering(i).kcal)} kcal</span></span>
-            <button type="button" class="tall-knapp" data-ark="minus" data-nr="${nr}" aria-label="10 g mindre ${trygg(i.navn)}">−</button>
-            <label class="gram-felt"><input type="number" inputmode="decimal" min="0" step="any" value="${Math.round(i.gram)}" data-gram="${nr}" aria-label="Gram ${trygg(i.navn)}"><span>g</span></label>
-            <button type="button" class="tall-knapp" data-ark="pluss" data-nr="${nr}" aria-label="10 g mer ${trygg(i.navn)}">+</button>
-            <button type="button" class="ikonknapp" data-ark="fjern" data-nr="${nr}" aria-label="Ta ut ${trygg(i.navn)}">${ODA_KRYSS}</button>
-          </li>`;
-      }).join('')}</ul>` : '<p class="dempet liten">Ingenting ennå. Trykk på en vare over, eller søk.</p>'}
+      ${r.ingredienser.length ? `<ul class="rett-liste">${rader}</ul>` : '<p class="dempet liten">Ingenting ennå. Trykk på en vare over, eller søk.</p>'}
+      ${sokDel}
     </div>
-    <div class="ark-del">
-      <div class="naering-sok"><input id="rett-sok" type="search" value="${trygg(r.sok)}" placeholder="Søk etter flere ingredienser" aria-label="Søk etter flere ingredienser" autocomplete="off" enterkeyhint="search"></div>
-      <ul id="rett-treff" class="naering-treff"></ul>
-    </div>`,
-    `<p class="ark-sum"><strong>Hele retten</strong> <span id="rett-sum">${r.ingredienser.length ? sumTekst(sum.naering) : '–'}</span></p>
-     <button type="button" class="knapp" data-ark="neste-hvor-mye"${r.ingredienser.length ? '' : ' disabled'}>Neste: Hvor mye spiste du?</button>`,
+    ${andelDel}
+    ${endre ? '<button type="button" class="tekstknapp" data-ark="del-opp">Del opp i enkeltvarer</button>' : ''}`,
+    endre
+      ? `<p class="ark-sum"><span>Før: ${endre.foer} kcal</span> <strong id="rett-sum">Nå: ${Math.round(sum.naering.kcal * endre.andel)} kcal${ukjentTekst(r.ingredienser)}</strong></p>
+         <button type="button" class="knapp" data-ark="lagre-rett-endring"${r.ingredienser.length ? '' : ' disabled'}>Lagre endringer</button>`
+      : `<p class="ark-sum"><strong>Hele retten</strong> <span id="rett-sum">${r.ingredienser.length ? sumTekst(sum.naering) + ukjentTekst(r.ingredienser) : '–'}</span></p>
+         <div class="ark-bunn-knapper">
+           <button type="button" class="knapp sekundaer" data-ark="lagre-utkast"${r.ingredienser.length ? '' : ' disabled'}>Lagre utkast</button>
+           <button type="button" class="knapp" data-ark="neste-hvor-mye"${r.ingredienser.length ? '' : ' disabled'}>Neste</button>
+         </div>`,
     true);
   visRettTreff();
+}
+
+// Summen nederst, uten å tegne alt på nytt
+function visRettSum() {
+  const r = lagRett;
+  const sum = rettSum(r.ingredienser).naering;
+  const felt = document.getElementById('rett-sum');
+  if (!felt) return;
+  felt.textContent = r.endre
+    ? 'Nå: ' + Math.round(sum.kcal * r.endre.andel) + ' kcal' + ukjentTekst(r.ingredienser)
+    : sumTekst(sum) + ukjentTekst(r.ingredienser);
 }
 
 // Treffene i søket (bare lista tegnes på nytt, så tastaturet blir)
@@ -397,21 +479,46 @@ function lagMaltidInput(event) {
       i.gram = g;
       const kcal = ark.querySelector('[data-kcal="' + t.dataset.gram + '"]');
       if (kcal) kcal.textContent = Math.round(ingrediensNaering(i).kcal) + ' kcal';
-      document.getElementById('rett-sum').textContent = sumTekst(rettSum(lagRett.ingredienser).naering);
+      visRettSum();
     }
   }
+  if (t.name === 'endre-andel' && lagRett.endre) {
+    lagRett.endre.andel = Number(t.value) / 100;
+    document.getElementById('endre-andel-tekst').textContent = prosent(lagRett.endre.andel) + ' av retten';
+    ark.querySelectorAll('[data-ark=endre-andel]').forEach(function (b) { b.setAttribute('aria-pressed', Math.abs(lagRett.endre.andel - Number(b.dataset.andel)) < 0.001); });
+    visRettSum();
+  }
 }
+
+// Retur i søkefeltet: én treff → legg den til, ellers legg til navnet
+ark.addEventListener('keydown', function (event) {
+  if (event.key !== 'Enter' || event.target.id !== 'rett-sok' || !lagRett) return;
+  event.preventDefault();
+  const treff = ark.querySelectorAll('#rett-treff [data-ark=legg-til]');
+  if (treff.length === 1) treff[0].click();
+  else if (lagRett.erstatt === null && lagRett.sok.trim()) arkHandlinger['legg-til-navn']();
+});
 
 // Måltidsknappene i arket (se ark-lytteren over)
 function arkMaltidEndret(maltid) {
   if (lagRett) lagRett.maltid = maltid;
   if (typeof hvorMye !== 'undefined' && hvorMye) hvorMye.maltid = maltid;
+  if (typeof sammen !== 'undefined' && sammen) sammen.maltid = maltid; // rett.js: «Slå sammen»
 }
 
 function leggIRetten(matvare, navn) {
   if (!matvare) return;
   if (lagRett.ingredienser.some(function (i) { return i.matvareId === matvare.id; })) return;
   lagRett.ingredienser.push({ matvareId: matvare.id, navn: matvare.navn, gram: startGram(matvare, navn) });
+}
+
+// En vare som ikke finnes: legges til uten næring (100 g)
+function leggTilUkjent(navn) {
+  navn = navn.trim();
+  if (!navn) return;
+  navn = navn.charAt(0).toUpperCase() + navn.slice(1);
+  if (lagRett.ingredienser.some(function (i) { return erUkjent(i) && i.navn.toLowerCase() === navn.toLowerCase(); })) return;
+  lagRett.ingredienser.push({ matvareId: null, navn: navn, gram: 100 });
 }
 
 Object.assign(arkHandlinger, {
@@ -435,15 +542,61 @@ Object.assign(arkHandlinger, {
     if (!rett) return;
     lagRett.navn = rett.navn;
     lagRett.maltid = rett.maltid;
-    lagRett.ingredienser = rett.ingredienser.filter(function (i) { return matvareMedId(i.matvareId); })
-      .map(function (i) { return Object.assign({}, i); });
+    // Varer som ikke finnes lenger (eller aldri fantes) blir ukjente, så de kan fylles inn
+    lagRett.ingredienser = rett.ingredienser.map(function (i) {
+      const kopi = JSON.parse(JSON.stringify(i));
+      if (kopi.matvareId && !matvareMedId(kopi.matvareId)) kopi.matvareId = null;
+      return kopi;
+    });
     visLagMaltid();
   },
   'legg-til': function (knapp) {
-    leggIRetten(matvareMedId(knapp.dataset.id));
+    const m = matvareMedId(knapp.dataset.id);
+    if (lagRett.erstatt !== null && lagRett.ingredienser[lagRett.erstatt]) {
+      // «Finn vare» for en ukjent ingrediens: den får næring, overalt (rett.js)
+      const navn = lagRett.ingredienser[lagRett.erstatt].navn;
+      lagRett.ingredienser[lagRett.erstatt].matvareId = m.id;
+      lagRett.erstatt = null;
+      fyllInnUkjent(navn, m.id);
+    } else {
+      leggIRetten(m);
+    }
     lagRett.sok = '';
     visLagMaltid();
   },
+  'legg-til-navn': function () {
+    leggTilUkjent(lagRett.sok);
+    lagRett.sok = '';
+    visLagMaltid();
+  },
+  'vis-sok': function () {
+    lagRett.visSok = true;
+    visLagMaltid();
+    document.getElementById('rett-sok').focus();
+  },
+  'finn-vare': function (knapp) {
+    lagRett.erstatt = Number(knapp.dataset.nr);
+    lagRett.sok = lagRett.ingredienser[lagRett.erstatt].navn;
+    visLagMaltid();
+    const felt = document.getElementById('rett-sok');
+    felt.scrollIntoView({ block: 'center' });
+    felt.focus({ preventScroll: true });
+  },
+  'avbryt-finn': function () {
+    lagRett.erstatt = null;
+    lagRett.sok = '';
+    visLagMaltid();
+  },
+  'skann-ukjent': function (knapp) { fyllInnMedSkjema(Number(knapp.dataset.nr), false); }, // rett.js
+  'skriv-ukjent': function (knapp) { fyllInnMedSkjema(Number(knapp.dataset.nr), true); },
+  'tilbake-rett': function () { avsluttStrekkode(); visLagMaltid(); },
+  'endre-andel': function (knapp) {
+    lagRett.endre.andel = Number(knapp.dataset.andel);
+    visLagMaltid();
+  },
+  'lagre-utkast': function () { lagreSomUtkast(); },     // rett.js
+  'lagre-rett-endring': function () { lagreRettEndring(); }, // rett.js
+  'del-opp': function () { delOppRett(); },               // rett.js
   'minus': function (knapp) {
     const i = lagRett.ingredienser[Number(knapp.dataset.nr)];
     i.gram = Math.max(0, Math.round(i.gram) - 10);
@@ -460,12 +613,12 @@ Object.assign(arkHandlinger, {
   },
   'neste-hvor-mye': function () {
     const r = lagRett;
-    const ingredienser = r.ingredienser.filter(function (i) { return i.gram > 0; });
+    const ingredienser = r.ingredienser.filter(function (i) { return i.gram > 0 || i.fast; });
     if (!ingredienser.length || typeof apneHvorMye !== 'function') return;
     const sum = rettSum(ingredienser);
     apneHvorMye({
       kilde: 'rett', navn: rettNavn(r), maltid: r.maltid, hele: sum.naering, gramSum: sum.gram,
-      rett: { navn: rettNavn(r), maltid: r.maltid, ingredienser: ingredienser }
+      rett: { navn: rettNavn(r), maltid: r.maltid, ingredienser: ingredienser, utkastId: r.utkastId || null }
     });
   }
 });
@@ -648,6 +801,9 @@ function loggHvorMye() {
     kcal: Math.round(n.kcal), protein: enDesimal(n.protein), karbo: enDesimal(n.karbo), fiber: enDesimal(n.fiber), fett: enDesimal(n.fett),
     maltid: h.maltid, andel: Math.round(avHele * 1000) / 1000
   };
+  // Ingrediensene følger med, så retten kan endres og deles opp senere
+  const ingredienser = h.kilde === 'rett' ? h.rett.ingredienser : h.kilde === 'rest' ? h.rest.ingredienser : null;
+  if (ingredienser && ingredienser.length) l.ingredienser = JSON.parse(JSON.stringify(ingredienser));
 
   taAngrePunkt(); // matlogg.js
   let rester = hentRester();
@@ -661,8 +817,10 @@ function loggHvorMye() {
       rester.push(ny);
     }
   } else if (h.lagreRester && igjen > 0.004) {
-    rester.push({ id: 'rest-' + Date.now(), navn: h.navn, laget: loggDato, andelIgjen: igjen,
-      hele: rundNaering(h.hele), gramHele: h.gramHele > 0 ? Math.round(h.gramHele) : null });
+    const rest = { id: 'rest-' + Date.now(), navn: h.navn, laget: loggDato, andelIgjen: igjen,
+      hele: rundNaering(h.hele), gramHele: h.gramHele > 0 ? Math.round(h.gramHele) : null };
+    if (ingredienser && ingredienser.length) rest.ingredienser = JSON.parse(JSON.stringify(ingredienser));
+    rester.push(rest);
   }
   lagreRester(rester);
 
@@ -671,6 +829,9 @@ function loggHvorMye() {
     retter.unshift({ id: 'rett-' + Date.now(), navn: h.rett.navn, maltid: h.maltid, ingredienser: h.rett.ingredienser });
     lagreRetter(retter);
   }
+
+  // Et utkast som nå er logget, er ferdig (rett.js)
+  if (h.kilde === 'rett' && h.rett.utkastId) lagreUtkast(hentUtkast().filter(function (u) { return u.id !== h.rett.utkastId; }));
 
   const logg = hentMatlogg();
   logg.push(l);

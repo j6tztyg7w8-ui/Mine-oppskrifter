@@ -167,7 +167,11 @@
         <a href="#annet" class="tilbake-lenke">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Annet
         </a>
-        <h1>Matlogg</h1>
+        <div class="tittelrad">
+          <h1>Matlogg</h1>
+          <!-- «Velg» gir loggføringene avkrysning, så de kan slås sammen (js/rett.js) -->
+          <button type="button" id="logg-velg" class="tekstknapp" aria-pressed="false">Velg</button>
+        </div>
 
         <div class="logg-dag">
           <button type="button" id="logg-forrige" class="ikonknapp" aria-label="Dagen før">
@@ -184,10 +188,13 @@
 
         <div id="logg-sum"></div>
 
-        <!-- Rester og måltidene for dagen. Fylles av matlogg.js -->
+        <!-- Utkast (rett.js), rester og måltidene for dagen. Fylles av matlogg.js -->
+        <div id="logg-utkast" class="logg-rester"></div>
         <div id="logg-rester" class="logg-rester"></div>
         <div id="logg-liste" class="logg-maltider"></div>
         <p id="logg-melding" class="melding" role="status" hidden></p>
+        <!-- Svevende linje nederst når du velger: «3 valgt · Slå sammen til én rett» -->
+        <div id="logg-velg-linje" class="velg-linje glass" hidden></div>
 
         <div class="logg-hovedknapper">
           <button type="button" class="knapp sekundaer" data-handling="logg-vare">Logg en vare</button>
@@ -555,6 +562,7 @@
   <script src="js/matlogg.js" defer></script>
   <script src="js/openfoodfacts.js" defer></script>
   <script src="js/maltid.js" defer></script>
+  <script src="js/rett.js" defer></script>
   <script src="js/annet.js" defer></script>
 </body>
 </html>

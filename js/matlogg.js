@@ -78,8 +78,42 @@ function validerMatlogg(liste) {
     // Valgfrie felt fra versjon 13: måltid og andel av en rett (0–1)
     if (MALTIDER.includes(l.maltid)) ut.maltid = l.maltid;
     if (typeof l.andel === 'number' && l.andel > 0 && l.andel <= 1) ut.andel = l.andel;
+    // Valgfritt fra versjon 15: ingrediensene i en rett (så den kan endres og deles opp)
+    if (Array.isArray(l.ingredienser) && l.ingredienser.length) ut.ingredienser = validerIngredienser(l.ingredienser);
     return ut;
   });
+}
+
+// Ingrediensene i en rett (loggføringer, rester, Mine retter og utkast):
+//   { matvareId, navn, gram }
+// og valgfritt, når varen ikke har en id i Matvaretabellen/Mine varer:
+//   per100: næringen per 100 g (for eksempel en vare du har skrevet inn)
+//   fast:   næringen for hele mengden når grammene ikke er kjent,
+//           med mengde og enhet («1 porsjon»)
+// Har den ingen av delene, er den ukjent: «Mangler næring».
+function validerIngredienser(liste) {
+  function naering(n) {
+    const ut = {};
+    NAERINGSTALL.forEach(function (t) { ut[t] = n && typeof n[t] === 'number' && isFinite(n[t]) ? n[t] : 0; });
+    return ut;
+  }
+  return (Array.isArray(liste) ? liste : []).filter(function (i) {
+    return i && typeof i.navn === 'string' && i.navn.trim() && typeof i.gram === 'number' && isFinite(i.gram) && i.gram >= 0;
+  }).map(function (i) {
+    const ut = { matvareId: typeof i.matvareId === 'string' && i.matvareId ? i.matvareId : null, navn: i.navn.trim(), gram: i.gram };
+    if (i.per100 && typeof i.per100 === 'object') ut.per100 = naering(i.per100);
+    if (i.fast && typeof i.fast === 'object') {
+      ut.fast = naering(i.fast);
+      if (typeof i.mengde === 'number') ut.mengde = i.mengde;
+      if (typeof i.enhet === 'string') ut.enhet = i.enhet;
+    }
+    return ut;
+  });
+}
+
+// Mangler ingrediensen næring?
+function erUkjent(i) {
+  return !i.matvareId && !i.per100 && !i.fast;
 }
 
 // En loggføring som tekst, for å finne like (når filer slås sammen)
@@ -209,6 +243,7 @@ function visMatlogg() {
   visLoggUke(logg, iDag);
   loggEl.sum.innerHTML = naeringTallHtml(dagensSum(logg, loggDato)); // naering.js
 
+  if (typeof visLoggUtkast === 'function') visLoggUtkast(); // rett.js
   visLoggRester();
 
   // Fire måltidskort. Gamle loggføringer uten måltid havner etter klokkeslett.
@@ -224,17 +259,7 @@ function visMatlogg() {
           <button type="button" class="pluss-knapp" data-handling="pluss" data-maltid="${m}" aria-label="Logg til ${m.toLowerCase()}">+</button>
         </div>
         ${rader.length ? `<ul class="logg-liste">${rader.map(function (x) {
-          const l = x.l;
-          return `<li class="logg-rad">
-              <button type="button" class="logg-rad-knapp" data-handling="endre" data-nr="${x.nr}" aria-label="Endre ${trygg(l.hva)}">
-                <span class="logg-hva">
-                  <strong>${trygg(l.hva)}</strong>
-                  <span class="dempet"><span>${trygg(mengdeTekst(l))}</span> · <span>${rundAv(l.protein)} g protein</span> · <span>${trygg(l.tid)}</span></span>
-                </span>
-                <span class="logg-kcal">${l.kcal} kcal</span>
-              </button>
-              <button type="button" class="ikonknapp" data-handling="slett" data-nr="${x.nr}" aria-label="Slett ${trygg(l.hva)}">${ODA_KRYSS}</button>
-            </li>`;
+          return loggRadHtml(x.l, x.nr);
         }).join('')}</ul>` : ''}
       </section>`;
   }).join('');
@@ -242,6 +267,32 @@ function visMatlogg() {
   visLoggIgjen(logg);
   visLoggSkjema();
   visMatloggAntall();
+}
+
+// Én loggføring. En rett (med ingredienser) har en pil og åpner «Endre rett».
+// Med «Velg» (se rett.js) får alle en avkrysningsboks i stedet.
+function loggRadHtml(l, nr) {
+  const erRett = Boolean(l.ingredienser && l.ingredienser.length);
+  const ukjente = erRett ? l.ingredienser.filter(erUkjent).length : 0;
+  const velger = typeof velgModus !== 'undefined' && velgModus; // rett.js
+  const valgt = velger && valgteNr.includes(nr);
+  const meta = erRett
+    ? ['Rett', brokTekst(l.andel || 1).toLowerCase(), l.ingredienser.length + (l.ingredienser.length === 1 ? ' ingrediens' : ' ingredienser'), l.tid]
+    : [mengdeTekst(l), rundAv(l.protein) + ' g protein', l.tid];
+  return `<li class="logg-rad${valgt ? ' valgt' : ''}">
+      <button type="button" class="logg-rad-knapp" data-handling="${velger ? 'velg-rad' : 'endre'}" data-nr="${nr}"
+        ${velger ? `role="checkbox" aria-checked="${valgt}"` : ''} aria-label="${velger ? 'Velg' : 'Endre'} ${trygg(l.hva)}">
+        ${velger ? '<span class="avkryssing" aria-hidden="true"></span>' : ''}
+        <span class="logg-hva">
+          <strong>${trygg(l.hva)}</strong>
+          <span class="dempet">${meta.map(function (m) { return '<span>' + trygg(m) + '</span>'; }).join(' · ')}</span>
+          ${ukjente ? `<span class="mangler-naering">${ukjente} ${ukjente === 1 ? 'ingrediens mangler' : 'ingredienser mangler'} næring</span>` : ''}
+        </span>
+        <span class="logg-kcal">${l.kcal} kcal</span>
+        ${erRett && !velger ? '<svg class="vare-pil" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' : ''}
+      </button>
+      ${velger ? '' : `<button type="button" class="ikonknapp" data-handling="slett" data-nr="${nr}" aria-label="Slett ${trygg(l.hva)}">${ODA_KRYSS}</button>`}
+    </li>`;
 }
 
 // Rester-kortene øverst: nyeste først
@@ -514,7 +565,8 @@ function visMatloggAntall() {
 
 // Husker loggen og restene slik de er nå, så «Angre» kan hente dem tilbake
 function taAngrePunkt() {
-  angrePunkt = { logg: hentMatlogg(), rester: typeof hentRester === 'function' ? hentRester() : null };
+  angrePunkt = { logg: hentMatlogg(), rester: typeof hentRester === 'function' ? hentRester() : null,
+    utkast: typeof hentUtkast === 'function' ? hentUtkast() : null }; // maltid.js og rett.js
 }
 
 function leggTilILogg(l) {
@@ -637,6 +689,7 @@ loggEl.side.addEventListener('click', function (event) {
   if (h === 'angre' && angrePunkt) {
     lagreMatlogg(angrePunkt.logg);
     if (angrePunkt.rester) lagreRester(angrePunkt.rester);
+    if (angrePunkt.utkast) lagreUtkast(angrePunkt.utkast);
     angrePunkt = null;
     loggEl.melding.hidden = true;
     visMatlogg();
