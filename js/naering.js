@@ -427,14 +427,18 @@ function gramFor(ingrediens, matvare, valg) {
 
 // Regner ut hele oppskriften. Svaret:
 //   { perPorsjon: { kcal, protein, karbo, fiber, fett, (fettyper) }, rader: [...], med, telles, utenFettyper }
-function regnUtNaering(oppskrift) {
+// utenBytter (valgfritt): ingrediensnavn der erstatningen du har valgt
+// IKKE skal brukes (true = ingen av dem). Brukes når du logger og tar
+// bort krysset i «Byttene dine blir med» (matlogg.js).
+function regnUtNaering(oppskrift, utenBytter) {
   const valg = hentNaeringValg();
   const sum = { kcal: 0, protein: 0, karbo: 0, fiber: 0, fett: 0 };
   const kjokken = typeof hentKjokken === 'function' ? hentKjokken() : [];
   const rader = oppskrift.ingredienser.map(function (ing) {
     // Har du valgt en erstatning («Bruk denne», kjokken.js)? Da regnes
     // næringen med kjøkkenvaren, og varianten du har valgt for den.
-    const erstattet = oppskrift.id && typeof valgtErstatning === 'function' ? valgtErstatning(oppskrift.id, ing.navn) : '';
+    const hopp = utenBytter === true || (Array.isArray(utenBytter) && utenBytter.includes(normaliser(ing.navn)));
+    const erstattet = !hopp && oppskrift.id && typeof valgtErstatning === 'function' ? valgtErstatning(oppskrift.id, ing.navn) : '';
     const brukt = erstattet && harVare(kjokken, erstattet) ? erstattet : '';
     const navn = brukt || ing.navn;
     const kjerne = kjerneNavn(navn);

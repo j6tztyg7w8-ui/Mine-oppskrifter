@@ -473,3 +473,47 @@ window.addEventListener('hashchange', function () {
 });
 
 visLoggUtkast();
+
+// ==========================================================
+// FRA OPPSKRIFT TIL INGREDIENSER (versjon 17)
+// En logget oppskrift kan gjøres om til en rett, så du kan bytte
+// ris med bygg, endre gram eller legge til noe i «Endre rett».
+// ----------------------------------------------------------
+// Ingrediensene i oppskriften for et antall porsjoner, i samme form
+// som validerIngredienser (matlogg.js) godtar:
+//   - funnet vare og vekt:  { matvareId, navn, gram }
+//     (gram = vekten i oppskriften × porsjoner ÷ oppskriftens porsjoner)
+//   - uten vare eller vekt: { matvareId: null, navn, gram: 0 } → «Mangler næring»
+//   - uten mengde eller «ikke regn med» (salt, pepper …): hoppes over
+// Har du valgt en erstatning («Bruk denne»), står erstatningen der,
+// unntatt for navnene i utenBytter (se regnUtNaering i naering.js).
+//
+// Summen stemmer med føringen (avrundet til 0,1 g per vare). Eksempel,
+// i konsollen med eksempeloppskriften «Chili sin carne med sorte bønner»:
+//   const o = tilstand.oppskrifter[0];
+//   Math.round(rettSum(oppskriftTilIngredienser(o, 1)).naering.kcal)  // 345
+//   Math.round(regnUtNaering(o).perPorsjon.kcal)                     // 345
+function oppskriftTilIngredienser(oppskrift, porsjoner, utenBytter) {
+  const r = regnUtNaering(oppskrift, utenBytter); // naering.js
+  const faktor = porsjoner / (oppskrift.porsjoner || 1);
+  const ut = [];
+  r.rader.forEach(function (rad) {
+    if (rad.status === 'uten-mengde' || rad.status === 'ikke-med') return;
+    const raa = rad.erstattetMed || rad.ingrediens.navn;
+    const navn = raa.charAt(0).toUpperCase() + raa.slice(1);
+    if (rad.status === 'ok') {
+      ut.push({ matvareId: rad.matvare.id, navn: navn, gram: Math.round(rad.vekt.gram * faktor * 10) / 10 });
+    } else {
+      ut.push({ matvareId: null, navn: navn, gram: 0 });
+    }
+  });
+  return ut;
+}
+
+// Hvor mange porsjoner av oppskriften en føring er («1 porsjon»,
+// «2 skiver» av 12, eller en andel av hele oppskriften), eller null
+function porsjonerIFoering(l, oppskrift) {
+  if (l.enhet === 'andel' || (l.andel && !l.ingredienser)) return (l.andel || l.mengde) * (oppskrift.porsjoner || 1);
+  const p = l.mengde * porsjonsandel(oppskrift, l.enhet); // matlogg.js
+  return p > 0 ? p : null;
+}
