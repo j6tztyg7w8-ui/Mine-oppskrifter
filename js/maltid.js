@@ -97,6 +97,7 @@ function slaaSammenMaltidData(fra) {
   if (fra.rester) lagreRester(slaaSammenListe(hentRester(), fra.rester, function (r) { return r.id; }));
   if (fra.mineRetter) lagreRetter(slaaSammenListe(hentRetter(), fra.mineRetter, function (r) { return r.id; }));
   if (fra.kjeler) lagreKjeler(slaaSammenListe(hentKjeler(), fra.kjeler, function (k) { return k.navn.toLowerCase(); }));
+  if (typeof visKjelerAntall === 'function') visKjelerAntall();
 }
 
 // ==========================================================
@@ -731,3 +732,276 @@ function apneSpisRest(id) {
     restGammel: dager > 4 ? dager : 0
   });
 }
+
+// ==========================================================
+// VEI KJELEN
+// Fra «Hvor mye spiste du?» › Gram › «Vei kjelen». To valg:
+//  - «Summen av ingrediensene» (standard): enkelt, men ris og pasta
+//    trekker vann og saus koker inn, så det blir ikke helt riktig.
+//  - «Vei kjelen med maten»: velg en lagret kjele (vekten når den er
+//    tom), skriv hva vekta viser, så regner appen ut hva maten veier.
+// «Bruk 480 g» setter «Hele retten veier» og går tilbake.
+// Kjelene kan også endres under Annet › Personlig › Kjeler.
+// ----------------------------------------------------------
+let kjeleAdmin = null; // { skjema } når arket er åpnet fra Annet
+
+// Tilstanden for kjele-delen: fra «Hvor mye» eller fra Annet
+function kjeleTilstand() {
+  return hvorMye && hvorMye.veiing ? hvorMye.veiing : kjeleAdmin;
+}
+
+function tegnKjeler() {
+  if (hvorMye && hvorMye.veiing) visVeiKjelen();
+  else if (kjeleAdmin) visKjeler();
+}
+
+// Hva «summen» heter for retten, oppskriften eller restene
+function sumNavn(h) {
+  if (h.kilde === 'oppskrift') return { tittel: 'Vekten i oppskriften', kort: 'vekten i oppskriften',
+    forklaring: 'Regnet ut fra vekten per porsjon. Ris og pasta trekker vann og saus koker inn, så kjelen kan veie noe annet.' };
+  if (h.kilde === 'rest') return { tittel: 'Vekten fra før', kort: 'vekten fra før',
+    forklaring: 'Det restene veide sist, regnet ut fra hele retten.' };
+  return { tittel: 'Summen av ingrediensene', kort: 'summen av ingrediensene',
+    forklaring: 'Enkelt, men ikke helt nøyaktig: ris og pasta trekker vann, og saus koker inn. Retten kan derfor veie mer eller mindre enn summen.' };
+}
+
+function apneVeiKjelen() {
+  const h = hvorMye;
+  if (!h.veiing) {
+    const kjeler = hentKjeler();
+    h.veiing = { valg: h.gramSum ? 'sum' : 'vei', kjele: kjeler.length ? kjeler[0].navn : null, vekta: null, skjema: null };
+  }
+  visVeiKjelen();
+}
+
+// Skjemaet for en ny kjele eller en du endrer (nr: -1 = ny)
+function kjeleSkjemaHtml(skjema) {
+  const k = skjema.nr >= 0 ? hentKjeler()[skjema.nr] : null;
+  return `<div class="kjele-skjema">
+      <div class="logg-felt kjele-felt">
+        <label><span>Navn</span><input name="kjele-navn" type="text" autocomplete="off" placeholder="For eksempel Stor kjele" value="${k ? trygg(k.navn) : ''}"></label>
+        <label><span>Tom vekt (g)</span><input name="kjele-gram" type="number" inputmode="decimal" min="0" step="any" value="${k ? k.gram : ''}"></label>
+      </div>
+      ${skjema.feil ? `<p class="melding feil">${trygg(skjema.feil)}</p>` : ''}
+      <div class="kjele-knapper">
+        <button type="button" class="knapp" data-ark="lagre-kjele">${k ? 'Lagre' : 'Legg til kjele'}</button>
+        <button type="button" class="knapp sekundaer" data-ark="avbryt-kjele">Avbryt</button>
+        ${k ? '<button type="button" class="knapp fare" data-ark="slett-kjele">Slett kjelen</button>' : ''}
+      </div>
+    </div>`;
+}
+
+function visVeiKjelen() {
+  const h = hvorMye;
+  const v = h.veiing;
+  const kjeler = hentKjeler();
+  const sn = sumNavn(h);
+  const valgt = kjeler.findIndex(function (k) { return k.navn === v.kjele; });
+
+  const valgKort = `
+    <div class="vei-valg" role="group" aria-label="Hvordan vil du finne vekten?">
+      <button type="button" class="vei-kort" data-ark="vei-valg" data-valg="sum" aria-pressed="${v.valg === 'sum'}"${h.gramSum ? '' : ' disabled'}>
+        <span class="vei-rund" aria-hidden="true"></span>
+        <span class="vei-tekst"><span class="vei-tittel"><strong>${sn.tittel}</strong><strong>${h.gramSum ? Math.round(h.gramSum) + ' g' : 'Ukjent'}</strong></span>
+          <span class="dempet liten">${h.gramSum ? sn.forklaring : 'Vi vet ikke hva denne veier. Vei kjelen i stedet.'}</span></span>
+      </button>
+      <button type="button" class="vei-kort" data-ark="vei-valg" data-valg="vei" aria-pressed="${v.valg === 'vei'}">
+        <span class="vei-rund" aria-hidden="true"></span>
+        <span class="vei-tekst"><span class="vei-tittel"><strong>Vei kjelen med maten</strong></span>
+          <span class="dempet liten">Mest nøyaktig. Sett kjelen med maten på vekta, så trekker appen fra vekten av den tomme kjelen.</span></span>
+      </button>
+    </div>`;
+
+  let veiDel = '';
+  if (v.valg === 'vei') {
+    const kjeleDel = v.skjema ? kjeleSkjemaHtml(v.skjema) : `
+      <div class="vare-brikker">
+        ${kjeler.map(function (k, i) {
+          return `<button type="button" class="vare-brikke" data-ark="velg-kjele" data-nr="${i}" aria-pressed="${i === valgt}">${trygg(k.navn)} · ${k.gram} g</button>`;
+        }).join('')}
+        <button type="button" class="vare-brikke ukjent" data-ark="ny-kjele">+ Ny kjele</button>
+      </div>
+      ${valgt >= 0 ? `<button type="button" class="tekstknapp" data-ark="endre-kjele" data-nr="${valgt}">Endre eller slett «${trygg(kjeler[valgt].navn)}»</button>` : ''}`;
+    veiDel = `
+      <h3 class="ark-deltittel">Hvilken kjele?</h3>
+      ${kjeleDel}
+      <div class="gram-rad">
+        <span class="gram-etikett"><strong>Vekta viser</strong><span class="dempet liten">Kjelen med maten i</span></span>
+        <button type="button" class="tall-knapp" data-ark="vekta-minus" aria-label="10 g mindre">−</button>
+        <label class="gram-felt stor"><input name="vekta" type="number" inputmode="decimal" min="0" step="any" value="${v.vekta === null ? '' : Math.round(v.vekta)}" aria-label="Hva vekta viser i gram"><span>g</span></label>
+        <button type="button" class="tall-knapp" data-ark="vekta-pluss" aria-label="10 g mer">+</button>
+      </div>`;
+  }
+
+  visArk(`
+    ${arkTopp('Hva veier hele retten?', h.kilde === 'rest' ? 'Rester: ' + h.navn : h.navn, 'tilbake-hvor-mye')}
+    ${valgKort}
+    ${veiDel}
+    <div id="vk-resultat"></div>`,
+    '<button type="button" class="knapp" id="vk-bruk" data-ark="bruk-vekt"></button>', true);
+  oppdaterVeiKjelen();
+}
+
+// Netto vekt i gram, eller null hvis noe mangler
+function veiNetto() {
+  const h = hvorMye;
+  const v = h.veiing;
+  if (v.valg === 'sum') return h.gramSum ? Math.round(h.gramSum) : null;
+  const k = hentKjeler().find(function (x) { return x.navn === v.kjele; });
+  if (!k || !(v.vekta > 0)) return null;
+  const netto = Math.round(v.vekta - k.gram);
+  return netto > 0 ? netto : null;
+}
+
+function oppdaterVeiKjelen() {
+  const h = hvorMye;
+  const v = h.veiing;
+  const netto = veiNetto();
+  let html = '';
+  if (v.valg === 'vei' && !v.skjema) {
+    const k = hentKjeler().find(function (x) { return x.navn === v.kjele; });
+    if (!k) html = '<p class="dempet">Velg en kjele, eller legg til en ny.</p>';
+    else if (!(v.vekta > 0)) html = '<p class="dempet">Skriv inn hva vekta viser.</p>';
+    else if (netto === null) html = `<p class="melding feil">Vekta viser mindre enn ${trygg(k.navn)} veier tom (${k.gram} g).</p>`;
+    else {
+      let forskjell = '';
+      if (h.gramSum) {
+        const d = netto - Math.round(h.gramSum);
+        const sn = sumNavn(h);
+        forskjell = Math.abs(d) < 1
+          ? `Det samme som ${sn.kort}.`
+          : `${Math.abs(d)} g ${d > 0 ? 'mer' : 'mindre'} enn ${sn.kort} (${Math.round(h.gramSum)} g).`;
+      }
+      html = `<div class="vei-resultat">
+          <div class="vei-linje"><span>Kjele og mat</span><span>${Math.round(v.vekta)} g</span></div>
+          <div class="vei-linje"><span>− ${trygg(k.navn)}</span><span>${k.gram} g</span></div>
+          <div class="vei-linje vei-netto"><span>Maten veier</span><strong>${netto} g</strong></div>
+          ${forskjell ? `<p class="dempet liten">${forskjell}</p>` : ''}
+        </div>`;
+    }
+  }
+  document.getElementById('vk-resultat').innerHTML = html;
+  const knapp = document.getElementById('vk-bruk');
+  knapp.hidden = !!v.skjema;
+  knapp.disabled = netto === null;
+  knapp.textContent = netto === null ? 'Bruk vekten' : 'Bruk ' + netto + ' g';
+}
+
+// Setter «Hele retten veier» og går tilbake til «Hvor mye spiste du?»
+function brukVekt() {
+  const h = hvorMye;
+  const netto = veiNetto();
+  if (netto === null) return;
+  // Sto «Jeg spiste» på alt (eller tomt), følger den med
+  if (h.gramSpist === null || (h.gramHele && Math.round(h.gramSpist) >= Math.round(h.gramHele)) || h.gramSpist > netto) h.gramSpist = netto;
+  h.gramHele = netto;
+  h.modus = 'gram';
+  visHvorMye();
+}
+
+// ----------------------------------------------------------
+// KJELENE (fra Annet › Personlig › Kjeler)
+// ----------------------------------------------------------
+function apneKjeler() {
+  kjeleAdmin = { skjema: null };
+  visKjeler();
+}
+
+function visKjeler() {
+  const kjeler = hentKjeler();
+  const liste = kjeler.length
+    ? `<ul class="kjele-liste">${kjeler.map(function (k, i) {
+        return `<li><button type="button" class="kjele-rad" data-ark="endre-kjele" data-nr="${i}">
+            <span><strong>${trygg(k.navn)}</strong><span class="dempet liten">${k.gram} g når den er tom</span></span><span class="tekstknapp" aria-hidden="true">Endre</span></button></li>`;
+      }).join('')}</ul>`
+    : '<p class="dempet">Ingen kjeler ennå. Vei en tom kjele, og legg den til her.</p>';
+  visArk(`
+    ${arkTopp('Kjeler', 'Vekten av de tomme kjelene dine, så du kan veie maten')}
+    ${kjeleAdmin.skjema ? kjeleSkjemaHtml(kjeleAdmin.skjema) : liste + '<button type="button" class="knapp sekundaer" data-ark="ny-kjele">+ Ny kjele</button>'}`, null, true);
+}
+
+// Teksten på raden under Annet › Personlig
+function visKjelerAntall() {
+  const felt = document.getElementById('kjeler-antall');
+  if (!felt) return;
+  const kjeler = hentKjeler();
+  felt.textContent = kjeler.length
+    ? kjeler.length + (kjeler.length === 1 ? ' kjele: ' : ' kjeler: ') + kjeler.map(function (k) { return k.navn; }).join(', ')
+    : 'Vekten av tomme kjeler, for å veie maten';
+}
+
+function lagreKjeleFraSkjema() {
+  const t = kjeleTilstand();
+  const navn = (ark.querySelector('[name=kjele-navn]').value || '').trim();
+  const gram = feltTall(ark.querySelector('[name=kjele-gram]'));
+  const kjeler = hentKjeler();
+  const nr = t.skjema.nr;
+  const feil = !navn ? 'Gi kjelen et navn.'
+    : !(gram > 0) ? 'Skriv inn hva kjelen veier når den er tom.'
+    : kjeler.some(function (k, i) { return i !== nr && k.navn.toLowerCase() === navn.toLowerCase(); }) ? 'Du har allerede en kjele som heter «' + navn + '».'
+    : '';
+  if (feil) {
+    // Behold det du har skrevet
+    t.skjema.feil = feil;
+    tegnKjeler();
+    ark.querySelector('[name=kjele-navn]').value = navn;
+    ark.querySelector('[name=kjele-gram]').value = gram === null ? '' : gram;
+    return;
+  }
+  const ny = { navn: navn, gram: Math.round(gram) };
+  if (nr >= 0) kjeler[nr] = ny; else kjeler.push(ny);
+  lagreKjeler(kjeler);
+  if (hvorMye && hvorMye.veiing) hvorMye.veiing.kjele = navn;
+  t.skjema = null;
+  visKjelerAntall();
+  tegnKjeler();
+}
+
+function slettKjele() {
+  const t = kjeleTilstand();
+  const kjeler = hentKjeler();
+  const k = kjeler[t.skjema.nr];
+  if (!k || !confirm('Slette «' + k.navn + '»?')) return;
+  kjeler.splice(t.skjema.nr, 1);
+  lagreKjeler(kjeler);
+  if (hvorMye && hvorMye.veiing && hvorMye.veiing.kjele === k.navn) hvorMye.veiing.kjele = kjeler.length ? kjeler[0].navn : null;
+  t.skjema = null;
+  visKjelerAntall();
+  tegnKjeler();
+}
+
+function endreVekta(endring) {
+  const v = hvorMye.veiing;
+  v.vekta = Math.max(0, Math.round(v.vekta || 0) + endring);
+  ark.querySelector('[name=vekta]').value = v.vekta;
+  oppdaterVeiKjelen();
+}
+
+Object.assign(arkHandlinger, {
+  'vei-kjelen': apneVeiKjelen,
+  'tilbake-hvor-mye': function () { visHvorMye(); },
+  'vei-valg': function (knapp) { hvorMye.veiing.valg = knapp.dataset.valg; visVeiKjelen(); },
+  'velg-kjele': function (knapp) { hvorMye.veiing.kjele = hentKjeler()[Number(knapp.dataset.nr)].navn; visVeiKjelen(); },
+  'ny-kjele': function () { kjeleTilstand().skjema = { nr: -1 }; tegnKjeler(); },
+  'endre-kjele': function (knapp) { kjeleTilstand().skjema = { nr: Number(knapp.dataset.nr) }; tegnKjeler(); },
+  'avbryt-kjele': function () { kjeleTilstand().skjema = null; tegnKjeler(); },
+  'lagre-kjele': lagreKjeleFraSkjema,
+  'slett-kjele': slettKjele,
+  'vekta-minus': function () { endreVekta(-10); },
+  'vekta-pluss': function () { endreVekta(10); },
+  'bruk-vekt': brukVekt
+});
+
+ark.addEventListener('input', function (event) {
+  if (event.target.name === 'vekta' && hvorMye && hvorMye.veiing) {
+    hvorMye.veiing.vekta = feltTall(event.target);
+    oppdaterVeiKjelen();
+  }
+});
+
+ark.addEventListener('close', function () {
+  kjeleAdmin = null;
+});
+
+document.getElementById('kjeler-knapp').addEventListener('click', apneKjeler);
+visKjelerAntall();

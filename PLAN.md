@@ -265,6 +265,8 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 
 **Spis av restene:** samme ark, men 100 % er det som er igjen (og «hele vekten» er `gramHele × andelIgjen`). Loggføringen heter «Rester: navn», og `andel` er andelen av hele retten slik den ble laget. «Behold X % som rester» (på som standard); står den av, forsvinner resten. Rester eldre enn 4 dager får merknaden «Laget for X dager siden», men stopper deg ikke.
 
+**Vei kjelen:** fra «Hvor mye spiste du?» › Gram › «Vei kjelen». To valg: «Summen av ingrediensene» (standard, med forklaring om at ris og pasta trekker vann og saus koker inn) eller «Vei kjelen med maten». Velg en lagret kjele eller «+ Ny kjele» (navn og vekt når den er tom), og skriv hva vekta viser. Appen viser netto vekt og forskjellen mot summen. «Bruk 480 g» setter «Hele retten veier». Kjelene endres og slettes her eller under Annet › Personlig › Kjeler, og blir med i oppskrifter.json.
+
 ### Filter: «Mye protein» og «Mye fiber»
 - Filterknappene på Oppskrifter kan kombineres: velger du flere, vises oppskrifter som passer **alle** (f.eks. Vegetar + Under 30 min + Mye fiber). «Alle» nullstiller.
 - «Mye protein» og «Mye fiber» regnes ut fra næringsinnholdet, med grensene fra reglene for ernæringspåstander (EU, gjelder i Norge):

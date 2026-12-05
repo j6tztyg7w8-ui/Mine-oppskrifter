@@ -4300,3 +4300,155 @@ h2, h3 {
   flex-direction: column;
   gap: 8px;
 }
+
+/* ---------- «Vei kjelen» og kjelene (maltid.js) ---------- */
+/* Radknappen «Kjeler» under Annet er en <button>, ikke en lenke */
+button.radknapp {
+  color: var(--tekst);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ark-deltittel {
+  margin: 6px 0 0;
+  font-size: 15px;
+}
+
+.vei-valg {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* To valg som runde avkrysninger */
+.vei-kort {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 1px solid var(--glass-kant);
+  border-radius: 16px;
+  background: var(--glass-valgt);
+  box-shadow: var(--glass-valgt-skygge);
+  color: var(--tekst);
+  font: inherit;
+  text-align: left;
+}
+
+.vei-kort[aria-pressed="true"] {
+  border-color: var(--gronn);
+  background: var(--lysgronn);
+  box-shadow: none;
+}
+
+.vei-kort:disabled {
+  opacity: 0.55;
+}
+
+.vei-rund {
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  border: 2px solid var(--kant);
+  border-radius: 50%;
+}
+
+.vei-kort[aria-pressed="true"] .vei-rund {
+  border: 7px solid var(--gronn);
+  background: var(--side);
+}
+
+.vei-tekst {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.vei-tittel {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.vei-resultat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--flate);
+}
+
+.vei-linje {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.vei-netto {
+  padding-top: 6px;
+  border-top: 1px solid var(--kant);
+  font-size: 17px;
+}
+
+.vei-resultat p {
+  margin: 0;
+}
+
+/* Skjema for en ny kjele, eller en du endrer */
+.kjele-skjema {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.logg-felt.kjele-felt {
+  grid-template-columns: 1.6fr 1fr;
+}
+
+.kjele-knapper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kjele-knapper .knapp {
+  flex: 1 1 auto;
+}
+
+.kjele-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kjele-rad {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--flate);
+  color: var(--tekst);
+  font: inherit;
+  text-align: left;
+}
+
+.kjele-rad > span:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
