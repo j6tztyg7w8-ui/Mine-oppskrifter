@@ -243,6 +243,12 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
   - `mineRetter`: `{ id, navn, maltid, ingredienser: [{ matvareId, navn, gram }] }`.
   - `kjeler`: `[{ navn, gram }]`, vekten av tomme kjeler.
 
+**Dagen delt i måltider:**
+- Øverst: rester-kort (nyeste først) med hvor mye som er igjen, ca. kcal og når den ble laget («fra i går»). «Spis av restene» og «Kastet» (med Angre). Eldre enn 4 dager: «Laget for X dager siden».
+- Fire måltidskort med fargestrek (Frokost `#e0a526`, Lunsj `#2F6B3F`, Middag `#2563eb`, Mellommåltid `#7c3aed`, rester `#d9822b`), sum kcal og +. Trykk på en loggføring for å endre måltid, mengde eller klokkeslett (næringen regnes om i samme forhold). × sletter, med Angre.
+- «Logg en vare» åpner søket som før. + på et måltid gjør det samme, med måltidet valgt. Skjemaene har knappene Frokost/Lunsj/Middag/Mellommåltid; standard er måltidet fra +, ellers klokkeslettet (og det følger klokkeslettet til du velger selv).
+- Endringer i loggen og restene kan angres med «Angre» i meldingen.
+
 ### Filter: «Mye protein» og «Mye fiber»
 - Filterknappene på Oppskrifter kan kombineres: velger du flere, vises oppskrifter som passer **alle** (f.eks. Vegetar + Under 30 min + Mye fiber). «Alle» nullstiller.
 - «Mye protein» og «Mye fiber» regnes ut fra næringsinnholdet, med grensene fra reglene for ernæringspåstander (EU, gjelder i Norge):

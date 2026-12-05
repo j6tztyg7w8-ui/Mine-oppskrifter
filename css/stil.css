@@ -3100,7 +3100,6 @@ p.naering-kort {
 .dialog,
 .logg-uke,
 #logg-sum,
-.logg-liste,
 .porsjoner,
 .del,
 .tilbake,
@@ -3727,17 +3726,232 @@ h2, h3 {
   color: var(--dempet);
 }
 
-.logg-liste {
-  padding: 4px 16px;
+/* ---------- Matlogg: måltider og rester (versjon 13) ---------- */
+.logg-rester,
+.logg-maltider {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.maltid-kort,
+.rest-kort {
+  padding: 12px 14px;
+}
+
+.maltid-topp {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.maltid-navn {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.maltid-navn strong {
+  font-size: 17px;
+}
+
+.maltid-navn .dempet {
+  font-size: 13px;
+}
+
+.pluss-knapp {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 1px solid var(--glass-kant);
+  border-radius: 999px;
+  background: var(--glass-valgt);
+  box-shadow: var(--glass-valgt-skygge);
+  color: var(--gronn-tekst);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.maltid-kort .logg-liste {
+  margin: 8px 0 0;
+  border-top: 1px solid var(--linje-lys);
 }
 
 .logg-liste .logg-rad:last-child {
   border-bottom: 0;
 }
 
-.logg-liste .tom-boks {
-  padding: 14px 0;
-  list-style: none;
+.logg-rad {
+  gap: 4px;
+  padding: 2px 0;
+}
+
+/* Hele raden er en knapp: trykk for å endre måltid og mengde */
+.logg-rad-knapp {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.rest-kort {
+  background: linear-gradient(var(--lysoransje), var(--lysoransje)), var(--glass);
+}
+
+.rest-etikett {
+  color: var(--oransje);
+}
+
+.rest-gammel {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--oransje);
+}
+
+.rest-knapper {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.rest-spis {
+  border-color: #9a4508;
+  background: #9a4508; /* mørk oransje: hvit tekst får god kontrast */
+}
+
+.logg-hovedknapper {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.logg-ny {
+  margin-top: 14px;
+  padding: 14px 16px;
+}
+
+.logg-ny .logg-undertittel {
+  margin: 0;
+}
+
+.logg-ny .tekstknapp {
+  display: block;
+}
+
+/* Frokost / Lunsj / Middag / Mellommåltid */
+.maltid-valg {
+  margin: 4px 0;
+}
+
+.maltid-valg {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.maltid-valg button {
+  min-width: 0;
+  padding: 2px 4px;
+  font-size: 13px;
+  line-height: 1.15;
+  hyphens: manual;
+}
+
+/* ---------- Arket nederfra ---------- */
+.ark {
+  width: 100%;
+  max-width: 100%;
+  max-height: 92vh;
+  max-height: 92dvh;
+  margin: auto 0 0;
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  overflow: hidden;
+}
+
+.ark[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.ark-innhold {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  padding: 10px 20px 16px;
+}
+
+/* Det lille håndtaket øverst */
+.ark-innhold::before {
+  content: '';
+  align-self: center;
+  width: 40px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--kant);
+}
+
+.ark-bunn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 20px calc(14px + var(--trygg-bunn));
+  border-top: 1px solid var(--linje);
+}
+
+.ark-topp {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ark-topp h2 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.ark-undertekst {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.ark-tilbake {
+  flex-shrink: 0;
+  background: var(--glass-valgt);
+  box-shadow: var(--glass-valgt-skygge);
+}
+
+.ark .knapp {
+  width: 100%;
+}
+
+.ark .logg-skjema-knapper .knapp {
+  width: auto;
+  flex: 1;
+}
+
+@media (min-width: 768px) {
+  .ark {
+    width: min(560px, calc(100% - 48px));
+    max-height: 86vh;
+    margin: auto;
+    border-bottom: 1px solid var(--glass-kant);
+    border-radius: 24px;
+  }
 }
 
 /* ---------- Faste knapperader nederst (Til Oda, Sjekk skjermbilde, Rediger) ---------- */

@@ -184,6 +184,9 @@ const loggEl = {
   skjema: document.getElementById('logg-skjema'),
   igjen: document.getElementById('logg-igjen'),
   uke: document.getElementById('logg-uke'),
+  rester: document.getElementById('logg-rester'),
+  ny: document.getElementById('logg-ny'),
+  nyTittel: document.getElementById('logg-ny-tittel'),
   melding: document.getElementById('logg-melding'),
   filvelger: document.getElementById('logg-filvelger'),
   antall: document.getElementById('matlogg-antall') // teksten på Annet-siden
@@ -191,7 +194,8 @@ const loggEl = {
 
 let loggDato = lokalDato(new Date()); // dagen som vises
 let loggValgt = null;                 // det du holder på å logge
-let forrigeLogg = null;               // for «Angre»
+let angrePunkt = null;                // { logg, rester } fra før siste endring, for «Angre»
+let loggMaltid = null;                // måltidet fra +-knappen (null = etter klokkeslett)
 let loggTidtaker = null;
 
 function visMatlogg() {
@@ -205,23 +209,88 @@ function visMatlogg() {
   visLoggUke(logg, iDag);
   loggEl.sum.innerHTML = naeringTallHtml(dagensSum(logg, loggDato)); // naering.js
 
+  visLoggRester();
+
+  // Fire måltidskort. Gamle loggføringer uten måltid havner etter klokkeslett.
   const dagens = logg.map(function (l, nr) { return { l: l, nr: nr }; }).filter(function (x) { return x.l.dato === loggDato; });
-  loggEl.liste.innerHTML = dagens.length ? dagens.map(function (x) {
-    const l = x.l;
-    return `<li class="logg-rad">
-        <span class="logg-tid">${trygg(l.tid)}</span>
-        <span class="logg-hva">
-          <strong>${trygg(l.hva)}</strong>
-          <span class="dempet"><span>${trygg(mengdeTekst(l))}</span> · <span>${rundAv(l.protein)} g protein</span> · <span>${rundAv(l.fiber)} g fiber</span></span>
-        </span>
-        <span class="logg-kcal">${l.kcal} kcal</span>
-        <button type="button" class="ikonknapp" data-handling="slett" data-nr="${x.nr}" aria-label="Slett ${trygg(l.hva)}">${ODA_KRYSS}</button>
-      </li>`;
-  }).join('') : '<li class="tom-boks">Ingenting logget denne dagen.</li>';
+  loggEl.liste.innerHTML = MALTIDER.map(function (m) {
+    const rader = dagens.filter(function (x) { return maltidFor(x.l) === m; });
+    const kcal = rader.reduce(function (sum, x) { return sum + x.l.kcal; }, 0);
+    return `<section class="maltid-kort glass" aria-label="${m}">
+        <div class="maltid-topp">
+          <span class="listestrek" style="background:${MALTID_FARGER[m]}" aria-hidden="true"></span>
+          <span class="maltid-navn"><strong>${m}</strong>
+            <span class="dempet">${rader.length ? kcal + ' kcal · ' + rader.length + (rader.length === 1 ? ' ting' : ' ting') : 'Ingenting logget'}</span></span>
+          <button type="button" class="pluss-knapp" data-handling="pluss" data-maltid="${m}" aria-label="Logg til ${m.toLowerCase()}">+</button>
+        </div>
+        ${rader.length ? `<ul class="logg-liste">${rader.map(function (x) {
+          const l = x.l;
+          return `<li class="logg-rad">
+              <button type="button" class="logg-rad-knapp" data-handling="endre" data-nr="${x.nr}" aria-label="Endre ${trygg(l.hva)}">
+                <span class="logg-hva">
+                  <strong>${trygg(l.hva)}</strong>
+                  <span class="dempet"><span>${trygg(mengdeTekst(l))}</span> · <span>${rundAv(l.protein)} g protein</span> · <span>${trygg(l.tid)}</span></span>
+                </span>
+                <span class="logg-kcal">${l.kcal} kcal</span>
+              </button>
+              <button type="button" class="ikonknapp" data-handling="slett" data-nr="${x.nr}" aria-label="Slett ${trygg(l.hva)}">${ODA_KRYSS}</button>
+            </li>`;
+        }).join('')}</ul>` : ''}
+      </section>`;
+  }).join('');
 
   visLoggIgjen(logg);
   visLoggSkjema();
   visMatloggAntall();
+}
+
+// Rester-kortene øverst: nyeste først
+function visLoggRester() {
+  const rester = typeof hentRester === 'function' ? hentRester() : []; // maltid.js
+  rester.sort(function (a, b) { return b.laget.localeCompare(a.laget); });
+  loggEl.rester.innerHTML = rester.map(function (r) {
+    const dager = dagerSiden(r.laget);
+    return `<section class="rest-kort glass" aria-label="Rester: ${trygg(r.navn)}">
+        <div class="maltid-topp">
+          <span class="listestrek" style="background:#d9822b" aria-hidden="true"></span>
+          <span class="maltid-navn">
+            <span class="kort-etikett rest-etikett">Rester</span>
+            <strong>${trygg(r.navn)}</strong>
+            <span class="dempet">${trygg(restIgjenTekst(r))} · ca. ${Math.round(r.hele.kcal * r.andelIgjen)} kcal · ${trygg(fraDagTekst(r.laget))}</span>
+            ${dager > 4 ? `<span class="rest-gammel">Laget for ${dager} dager siden</span>` : ''}
+          </span>
+        </div>
+        <div class="rest-knapper">
+          <button type="button" class="knapp rest-spis" data-handling="spis-rest" data-id="${trygg(r.id)}">Spis av restene</button>
+          <button type="button" class="knapp sekundaer" data-handling="kast-rest" data-id="${trygg(r.id)}">Kastet</button>
+        </div>
+      </section>`;
+  }).join('');
+}
+
+// «Halvparten igjen», «¼ igjen», «35 % igjen»
+function restIgjenTekst(r) {
+  const b = brokTekst(r.andelIgjen);
+  if (b === 'Alt') return 'Hele retten igjen';
+  if (b === '½') return 'Halvparten igjen';
+  return b + ' igjen';
+}
+
+// Hele dager fra datoen til i dag
+function dagerSiden(dato) {
+  const fra = new Date(dato + 'T12:00');
+  const til = new Date(lokalDato(new Date()) + 'T12:00');
+  return Math.round((til - fra) / 86400000);
+}
+
+// «fra i dag», «fra i går», «fra mandag», «fra 28. november»
+function fraDagTekst(dato) {
+  const dager = dagerSiden(dato);
+  if (dager <= 0) return 'fra i dag';
+  if (dager === 1) return 'fra i går';
+  const d = new Date(dato + 'T12:00');
+  if (dager < 7) return 'fra ' + d.toLocaleDateString('nb-NO', { weekday: 'long' });
+  return 'fra ' + d.toLocaleDateString('nb-NO', { day: 'numeric', month: 'long' });
 }
 
 // Ukestripa: mandag til søndag i uka til dagen som vises.
@@ -302,6 +371,27 @@ function visLoggTreff() {
   loggEl.treff.innerHTML = knapper.length ? knapper.join('') : '<li class="dempet">Ingen treff. Prøv et kortere ord.</li>';
 }
 
+// Knappene Frokost / Lunsj / Middag / Mellommåltid i skjemaene.
+// Standard: måltidet fra +-knappen, ellers etter klokkeslettet.
+function maltidValgHtml(valgt) {
+  return `<div class="segment maltid-valg" role="group" aria-label="Måltid">
+      ${MALTIDER.map(function (m) {
+        // «Mellom­måltid» kan deles på to linjer på smale skjermer (&shy;)
+        return `<button type="button" data-handling="velg-maltid" data-maltid="${m}" aria-pressed="${m === valgt}">${m.replace('Mellom', 'Mellom&shy;')}</button>`;
+      }).join('')}
+    </div>`;
+}
+
+function standardMaltid() {
+  return loggMaltid || maltidFraTid(lokalTid(new Date()));
+}
+
+// Måltidet som er valgt i et skjema (eller i arket)
+function valgtMaltidI(boks) {
+  const knapp = boks.querySelector('.maltid-valg [aria-pressed="true"]');
+  return knapp ? knapp.dataset.maltid : standardMaltid();
+}
+
 // Skjemaet for det du har valgt: mengde, enhet, klokkeslett
 function visLoggSkjema() {
   if (!loggValgt) { loggEl.skjema.hidden = true; loggEl.skjema.innerHTML = ''; return; }
@@ -316,6 +406,7 @@ function visLoggSkjema() {
   loggEl.skjema.hidden = false;
   loggEl.skjema.innerHTML = `
     <p class="logg-valgt"><strong>${trygg(navn)}</strong></p>
+    ${maltidValgHtml(standardMaltid())}
     <div class="logg-felt">
       <label><span>Mengde</span><input name="mengde" type="number" inputmode="decimal" min="0" step="any" value="${mengde}" required></label>
       <label><span>Enhet</span><select name="enhet">${enheter.map(function (e) {
@@ -342,6 +433,7 @@ function visLoggSkjema() {
 function visEgetSkjema() {
   loggEl.skjema.hidden = false;
   loggEl.skjema.innerHTML = `
+    ${maltidValgHtml(standardMaltid())}
     <label class="logg-bred"><span>Hva</span><input name="hva" type="text" placeholder="f.eks. Skyr naturell" required></label>
     <div class="logg-felt">
       <label><span>Mengde</span><input name="mengde" type="number" inputmode="decimal" min="0" step="any" value="1" required></label>
@@ -382,10 +474,13 @@ function lesLoggSkjema() {
     return {
       dato: loggDato, tid: s.querySelector('[name=tid]').value || lokalTid(new Date()), hva: hva, mengde: mengde,
       enhet: s.querySelector('[name=enhet]').value.trim() || 'stk',
-      kcal: Math.round(tall('kcal')), protein: enDesimal(tall('protein') || 0), karbo: enDesimal(tall('karbo') || 0), fiber: enDesimal(tall('fiber') || 0), fett: enDesimal(tall('fett') || 0)
+      kcal: Math.round(tall('kcal')), protein: enDesimal(tall('protein') || 0), karbo: enDesimal(tall('karbo') || 0), fiber: enDesimal(tall('fiber') || 0), fett: enDesimal(tall('fett') || 0),
+      maltid: valgtMaltidI(s)
     };
   }
-  return lagLoggforing(loggValgt, mengde, s.querySelector('[name=enhet]').value, loggDato, s.querySelector('[name=tid]').value || lokalTid(new Date()));
+  const l = lagLoggforing(loggValgt, mengde, s.querySelector('[name=enhet]').value, loggDato, s.querySelector('[name=tid]').value || lokalTid(new Date()));
+  if (l) l.maltid = valgtMaltidI(s);
+  return l;
 }
 
 function visLoggMelding(tekst, medAngre) {
@@ -401,13 +496,38 @@ function visMatloggAntall() {
   loggEl.antall.textContent = sum.kcal ? 'I dag: ' + Math.round(sum.kcal) + ' kcal' : 'Hva du spiser, med næring per dag';
 }
 
+// Husker loggen og restene slik de er nå, så «Angre» kan hente dem tilbake
+function taAngrePunkt() {
+  angrePunkt = { logg: hentMatlogg(), rester: typeof hentRester === 'function' ? hentRester() : null };
+}
+
 function leggTilILogg(l) {
-  forrigeLogg = hentMatlogg();
-  const logg = forrigeLogg.slice();
+  taAngrePunkt();
+  const logg = hentMatlogg();
   logg.push(l);
   lagreMatlogg(logg);
+  lukkLoggNy();
   visMatlogg();
-  visLoggMelding('La til ' + kortNavn(l.hva) + ' (' + l.kcal + ' kcal).', true);
+  visLoggMelding('La til ' + kortNavn(l.hva) + ' under ' + maltidFor(l).toLowerCase() + ' (' + l.kcal + ' kcal).', true);
+}
+
+// «Logg en vare» og + på et måltid åpner søket
+function apneLoggNy(maltid) {
+  loggMaltid = maltid || null;
+  loggEl.nyTittel.textContent = maltid ? 'Logg til ' + maltid.toLowerCase() : 'Logg en vare';
+  loggEl.ny.hidden = false;
+  loggValgt = null;
+  visLoggSkjema();
+  loggEl.ny.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  loggEl.sok.focus({ preventScroll: true });
+}
+
+function lukkLoggNy() {
+  loggEl.ny.hidden = true;
+  loggEl.sok.value = '';
+  loggEl.treff.innerHTML = '';
+  loggValgt = null;
+  loggMaltid = null;
 }
 
 // ----------------------------------------------------------
@@ -438,6 +558,27 @@ loggEl.side.addEventListener('click', function (event) {
     visMatlogg();
     return;
   }
+  if (h === 'velg-maltid') {
+    // Bare bytt hvilken knapp som er valgt, så det du har skrevet blir stående.
+    // «manuell» betyr at klokkeslettet ikke lenger skal bytte måltid.
+    knapp.parentElement.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b === knapp); });
+    knapp.parentElement.dataset.manuell = 'ja';
+    return;
+  }
+  if (h === 'pluss') apneLoggNy(knapp.dataset.maltid);
+  if (h === 'logg-vare') apneLoggNy(null);
+  if (h === 'lukk-ny') lukkLoggNy();
+  if (h === 'lag-maltid' && typeof apneLagMaltid === 'function') apneLagMaltid(); // maltid.js
+  if (h === 'spis-rest' && typeof apneSpisRest === 'function') apneSpisRest(knapp.dataset.id); // maltid.js
+  if (h === 'endre' && typeof apneEndreLogg === 'function') apneEndreLogg(Number(knapp.dataset.nr)); // maltid.js
+  if (h === 'kast-rest') {
+    taAngrePunkt();
+    const rester = hentRester();
+    const borte = rester.find(function (r) { return r.id === knapp.dataset.id; });
+    lagreRester(rester.filter(function (r) { return r !== borte; }));
+    visMatlogg();
+    if (borte) visLoggMelding('Kastet restene: ' + kortNavn(borte.navn) + '.', true);
+  }
   if (h === 'velg-oppskrift' || h === 'velg-matvare') {
     loggValgt = h === 'velg-oppskrift'
       ? { type: 'oppskrift', oppskrift: tilstand.oppskrifter.find(function (o) { return o.id === knapp.dataset.id; }) }
@@ -461,27 +602,37 @@ loggEl.side.addEventListener('click', function (event) {
     visLoggSkjema();
   }
   if (h === 'igjen') {
-    // Samme vare og mengde, nå (på dagen som vises)
-    const l = Object.assign({}, hentMatlogg()[Number(knapp.dataset.nr)], { dato: loggDato, tid: lokalTid(new Date()) });
+    // Samme vare og mengde, nå (på dagen som vises), i måltidet som er valgt
+    const l = Object.assign({}, hentMatlogg()[Number(knapp.dataset.nr)], { dato: loggDato, tid: lokalTid(new Date()), maltid: standardMaltid() });
     leggTilILogg(l);
   }
   if (h === 'slett') {
-    forrigeLogg = hentMatlogg();
-    const logg = forrigeLogg.slice();
+    taAngrePunkt();
+    const logg = hentMatlogg();
     const borte = logg.splice(Number(knapp.dataset.nr), 1)[0];
     lagreMatlogg(logg);
     visMatlogg();
     visLoggMelding('Slettet ' + kortNavn(borte.hva) + '.', true);
   }
-  if (h === 'angre' && forrigeLogg) {
-    lagreMatlogg(forrigeLogg);
-    forrigeLogg = null;
+  if (h === 'angre' && angrePunkt) {
+    lagreMatlogg(angrePunkt.logg);
+    if (angrePunkt.rester) lagreRester(angrePunkt.rester);
+    angrePunkt = null;
     loggEl.melding.hidden = true;
     visMatlogg();
   }
 });
 
 loggEl.skjema.addEventListener('input', visLoggForhandsvisning);
+
+// Endrer du klokkeslettet, følger måltidet med (før 10:30 frokost osv.),
+// så lenge du ikke har trykket på et måltid selv eller kom fra +-knappen.
+loggEl.skjema.addEventListener('change', function (event) {
+  const valg = loggEl.skjema.querySelector('.maltid-valg');
+  if (event.target.name !== 'tid' || !valg || valg.dataset.manuell || loggMaltid || !event.target.value) return;
+  const m = maltidFraTid(event.target.value);
+  valg.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.maltid === m); });
+});
 loggEl.skjema.addEventListener('change', visLoggForhandsvisning);
 
 loggEl.skjema.addEventListener('submit', function (event) {
@@ -543,7 +694,7 @@ function slaaInnMatlogg(tekst) {
   const logg = hentMatlogg();
   const finnes = logg.map(loggNokkel);
   const nye = fraFila.filter(function (l) { return !finnes.includes(loggNokkel(l)); });
-  forrigeLogg = logg;
+  taAngrePunkt();
   lagreMatlogg(logg.concat(nye));
   visMatlogg();
   visLoggMelding(nye.length ? 'Hentet ' + nye.length + (nye.length === 1 ? ' ny loggføring.' : ' nye loggføringer.') : 'Ingen nye loggføringer i fila.', nye.length > 0);

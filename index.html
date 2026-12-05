@@ -183,18 +183,32 @@
         <div id="logg-uke" class="logg-uke" role="group" aria-label="Velg dag i uka"></div>
 
         <div id="logg-sum"></div>
-        <ul id="logg-liste" class="logg-liste"></ul>
+
+        <!-- Rester og måltidene for dagen. Fylles av matlogg.js -->
+        <div id="logg-rester" class="logg-rester"></div>
+        <div id="logg-liste" class="logg-maltider"></div>
         <p id="logg-melding" class="melding" role="status" hidden></p>
 
-        <h2 class="logg-undertittel">Logg mat</h2>
-        <div class="naering-sok">
-          <input id="logg-sok" type="search" placeholder="Søk etter oppskrift eller matvare" aria-label="Søk etter oppskrift eller matvare" autocomplete="off" enterkeyhint="search">
+        <div class="logg-hovedknapper">
+          <button type="button" class="knapp sekundaer" data-handling="logg-vare">Logg en vare</button>
+          <button type="button" class="knapp" data-handling="lag-maltid">Lag et måltid</button>
         </div>
-        <ul id="logg-treff" class="naering-treff"></ul>
-        <button type="button" class="tekstknapp" data-handling="strekkode">+ Strekkode (Open Food Facts)</button>
-        <button type="button" class="tekstknapp" data-handling="egen">+ Skriv inn selv (står ikke i tabellen)</button>
-        <form id="logg-skjema" class="naering-panel logg-skjema" hidden></form>
-        <div id="logg-igjen"></div>
+
+        <!-- «Logg en vare» (og + på et måltid): søket som før -->
+        <div id="logg-ny" class="logg-ny glass" hidden>
+          <div class="tittelrad">
+            <h2 id="logg-ny-tittel" class="logg-undertittel">Logg en vare</h2>
+            <button type="button" class="tekstknapp" data-handling="lukk-ny">Lukk</button>
+          </div>
+          <div class="naering-sok">
+            <input id="logg-sok" type="search" placeholder="Søk etter oppskrift eller matvare" aria-label="Søk etter oppskrift eller matvare" autocomplete="off" enterkeyhint="search">
+          </div>
+          <ul id="logg-treff" class="naering-treff"></ul>
+          <button type="button" class="tekstknapp" data-handling="strekkode">+ Strekkode (Open Food Facts)</button>
+          <button type="button" class="tekstknapp" data-handling="egen">+ Skriv inn selv (står ikke i tabellen)</button>
+          <form id="logg-skjema" class="logg-skjema" hidden></form>
+          <div id="logg-igjen"></div>
+        </div>
 
         <h2 class="logg-undertittel">iCloud</h2>
         <div class="radknapper">
@@ -463,6 +477,10 @@
       </section>
     </main>
   </div>
+
+  <!-- Arket nederfra i matloggen: endre, «Lag et måltid», «Hvor mye spiste du?»,
+       rester og kjeler. Innholdet tegnes av js/maltid.js -->
+  <dialog id="ark" class="dialog ark" aria-labelledby="ark-tittel"></dialog>
 
   <!-- DIALOG: Lim inn oppskrift
        <dialog> er et innebygd vindu som legger seg over siden. -->
