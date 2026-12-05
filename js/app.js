@@ -446,8 +446,27 @@ function visVakenKnapp() {
 //   #oppskrifter               lista
 //   #oppskrift/chili-sin-carne en oppskrift
 //   #hva-har-jeg, #til-oda, #annet
-// Fordelen er at tilbake-sveip og lenker virker av seg selv.
+// Sidebytter legger IKKE noe i historikken (se gaaTil), så sveip fra
+// venstre kant blar ikke tilbake gjennom sidene du har vært på.
 // ----------------------------------------------------------
+
+// Bytter side uten å lage en ny oppføring i historikken.
+// location.replace bytter adressen (og utløser hashchange som før),
+// men erstatter oppføringen du står på i stedet for å legge til en ny.
+function gaaTil(hash) {
+  if (location.hash === hash) return; // samme side: ingenting skjer, som med en lenke
+  location.replace(hash);
+}
+
+// Alle interne lenker (<a href="#...">) går gjennom gaaTil
+document.addEventListener('click', function (event) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+  const lenke = event.target.closest('a[href^="#"]');
+  if (!lenke) return;
+  event.preventDefault();
+  gaaTil(lenke.getAttribute('href'));
+});
+
 function visSideFraAdresse() {
   const raa = location.hash.slice(1); // fjerner «#»
 

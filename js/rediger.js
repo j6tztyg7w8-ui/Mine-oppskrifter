@@ -25,7 +25,7 @@ let utkast = null;
 function startUtkast(felt) {
   utkast = felt;
   if (location.hash === '#ny-oppskrift') visRedigering(null);
-  else location.hash = '#ny-oppskrift';
+  else gaaTil('#ny-oppskrift');
 }
 
 // Punktet som skal være midt i rammen, [x, y] i prosent. [50, 50] er midten.
@@ -351,7 +351,7 @@ redigerSide.addEventListener('submit', async function (event) {
   }
 
   brukNyListe(liste); // app.js: lagrer, merker ulagret og tegner på nytt
-  location.hash = '#oppskrift/' + encodeURIComponent(oppskrift.id);
+  gaaTil('#oppskrift/' + encodeURIComponent(oppskrift.id));
 });
 
 // Alle knappene i skjemaet, styrt av data-handling
@@ -377,7 +377,7 @@ redigerSide.addEventListener('click', function (event) {
       nummererSteg();
       break;
     case 'avbryt':
-      location.hash = redigeres ? '#oppskrift/' + encodeURIComponent(redigeres.id) : '#oppskrifter';
+      gaaTil(redigeres ? '#oppskrift/' + encodeURIComponent(redigeres.id) : '#oppskrifter');
       break;
     case 'slett':
       flyttTilSoppel(redigeres);
@@ -465,5 +465,5 @@ function flyttTilSoppel(oppskrift) {
 
   const liste = tilstand.oppskrifter.filter(function (o) { return o.id !== oppskrift.id; });
   brukNyListe(liste); // app.js
-  location.hash = '#oppskrifter';
+  gaaTil('#oppskrifter');
 }

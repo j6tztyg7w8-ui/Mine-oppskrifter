@@ -317,3 +317,6 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - Fanelinja svever nederst på telefon. På iPad er sidemenyen et høyt glasskort.
 - Små visningstillegg: undertitler («6 oppskrifter · 2 kan lages nå», «8 varer · 2 i kjøleskapet»), kortet øverst på Oppskrifter med oppskriften du har mest til («Kan lages nå» når du har alt, ellers «Nærmest»), farget strek etter tagg i lista, ukestripe i matloggen (trykk på en dag for å vise den), og «Hold våken» som pille øverst på oppskriften (skjules der skjermlås ikke støttes).
 - Ikke med (finnes ikke i appen ennå): måltider (frokost/lunsj/middag) og «Rester» i matloggen. Fargene til måltidene er bestemt hvis det kommer.
+
+## Samlet bestilling (versjon 15)
+- **Ingen sveip tilbake:** alle sidebytter går gjennom `gaaTil(hash)` i `app.js`, som bruker `location.replace`. Adressen byttes og `hashchange` skjer som før, men det lages ingen ny oppføring i historikken. En klikklytter på `document` sender alle interne lenker (`a[href^="#"]`) gjennom `gaaTil`. Sveip fra venstre kant blar derfor ikke tilbake gjennom sidene.

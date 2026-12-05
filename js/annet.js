@@ -428,7 +428,7 @@ annetEl.knappLeggTil.addEventListener('click', async function () {
 
   // Én oppskrift limt inn? Åpne den med en gang.
   if (!erHeleFila && fra.oppskrifter.length === 1) {
-    location.hash = '#oppskrift/' + encodeURIComponent(fra.oppskrifter[0].id);
+    gaaTil('#oppskrift/' + encodeURIComponent(fra.oppskrifter[0].id));
   }
   ventende = null;
 });
@@ -517,7 +517,7 @@ function taImotNyOppskrift(kodetTekst) {
   const feil = behandleTekst(tekst, false);
   if (feil) {
     // Vis feilen på Annet-siden, så du ser hva som gikk galt
-    location.hash = '#annet';
+    gaaTil('#annet');
     visMelding('Oppskriften fra skanneren kunne ikke leses. ' + feil, 'feil');
   }
 }
