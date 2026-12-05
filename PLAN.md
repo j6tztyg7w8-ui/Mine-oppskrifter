@@ -265,3 +265,4 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - Appen ser først i «Mine varer», så i Open Food Facts (`https://world.openfoodfacts.org/api/v2/product/{strekkode}.json`). Finnes ikke varen, fyller du inn tallene selv.
 - Lagrede varer ligger i localStorage (`mineVarer`) med næring per 100 g og valgfrie porsjoner (`porsjon`, `pakke`). De er med i søket og i næringsutregningen, og i `oppskrifter.json` (versjon 6, feltet `mineVarer`).
 - Koden ligger i `js/openfoodfacts.js`.
+- **Mine varer først:** i alle søk etter matvarer (matloggen, og når du retter en ingrediens på næringskortet) står egne varer først, merket «Min vare». Appens automatiske valg av matvare for en ingrediens er som før.

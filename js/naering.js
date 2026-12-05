@@ -291,8 +291,16 @@ function friSok(tekst, antall) {
     const alt = v.navn.toLowerCase() + ' ' + v.sokLiten.join(' ');
     return ord.every(function (o) { return alt.includes(o); });
   }).sort(function (a, b) {
-    return (a.hoved.startsWith(ord[0]) ? 0 : 1) - (b.hoved.startsWith(ord[0]) ? 0 : 1) || a.navn.length - b.navn.length;
+    // Mine varer (egen) først, så de beste treffene
+    return (b.egen ? 1 : 0) - (a.egen ? 1 : 0) ||
+      (a.hoved.startsWith(ord[0]) ? 0 : 1) - (b.hoved.startsWith(ord[0]) ? 0 : 1) || a.navn.length - b.navn.length;
   }).slice(0, antall);
+}
+
+// Mine varer først i en treffliste. Sorteringen er stabil, så
+// rekkefølgen innenfor hver gruppe blir som før.
+function egneForst(liste) {
+  return liste.slice().sort(function (a, b) { return (b.egen ? 1 : 0) - (a.egen ? 1 : 0); });
 }
 
 // ----------------------------------------------------------
@@ -623,17 +631,20 @@ function endrePanel(rad) {
 }
 
 function treffHtml(rad, tekst) {
-  // Den valgte matvaren først, så appens forslag for ordene, så fritt søk
+  // Den valgte matvaren først, så appens forslag for ordene og fritt søk
   const ord = tekst.trim() || rad.kjerne;
-  const liste = [];
-  [rad.matvare ? [rad.matvare] : [], sokMatvarer(ord, rad.enhet, 8), friSok(ord, 8)].forEach(function (del) {
-    del.forEach(function (v) { if (v && !liste.includes(v) && liste.length < 8) liste.push(v); });
+  // Mine varer kommer først blant forslagene (egneForst)
+  const forslag = [];
+  [sokMatvarer(ord, rad.enhet, 16), friSok(ord, 16)].forEach(function (del) {
+    del.forEach(function (v) { if (v && !forslag.includes(v)) forslag.push(v); });
   });
+  const liste = rad.matvare ? [rad.matvare] : [];
+  egneForst(forslag).forEach(function (v) { if (!liste.includes(v) && liste.length < 8) liste.push(v); });
   if (!liste.length) return '<li class="dempet">Ingen treff. Prøv et kortere ord.</li>';
   return liste.map(function (v) {
     const valgt = rad.matvare && rad.matvare.id === v.id;
     return `<li><button type="button" class="naering-treff-knapp${valgt ? ' valgt' : ''}" data-handling="velg" data-id="${trygg(v.id)}">
-      <span>${trygg(v.navn)}</span><span class="dempet">${rundAv(v.kcal)} kcal/100 g</span></button></li>`;
+      <span>${trygg(v.navn)}</span><span class="dempet">${v.egen ? 'Min vare · ' : ''}${rundAv(v.kcal)} kcal/100 g</span></button></li>`;
   }).join('');
 }
 

@@ -236,9 +236,8 @@ function visLoggTreff() {
     // Næringstabellen er ikke lastet ennå: last den og søk på nytt
     hentMatvarer().then(visLoggTreff).catch(function () {});
   } else {
-    // Mine varer først, så Matvaretabellen (sort er stabil, så
-    // rekkefølgen innenfor hver gruppe beholdes)
-    friSok(tekst, 16).sort(function (a, b) { return (b.egen ? 1 : 0) - (a.egen ? 1 : 0); }).slice(0, 8).forEach(function (v) {
+    // Mine varer først, så Matvaretabellen (egneForst i naering.js)
+    egneForst(friSok(tekst, 16)).slice(0, 8).forEach(function (v) {
       knapper.push(`<li><button type="button" class="naering-treff-knapp" data-handling="velg-matvare" data-id="${trygg(v.id)}">
         <span>${trygg(v.navn)}</span><span class="dempet">${v.egen ? 'Min vare · ' : ''}${rundAv(v.kcal)} kcal/100 g</span></button></li>`);
     });
