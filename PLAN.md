@@ -344,3 +344,9 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - **Del 3:** Fett-ruten i dagsummen og på næringskortet folder ut «Fett fordelt på typer». Åpen/lukket huskes i `fettApen`.
 - **Del 4:** Nye loggføringer får fettypene, `matvareId` eller `oppskriftId`. `matlogg.json` har ellers samme form; alle nye felt er valgfrie.
 - **Del 5:** `js/fettyper.js`, siden `#fettyper` («Fyll inn fettyper»). Bruker fordelingen fra kilden ganget med føringens fett. Endrer aldri kcal, protein, karbo eller fiber, overskriver ingenting, merker `fettyperEtterfylt: true` og tar kopi i `matloggForFettyper` først. «Rester: navn» finnes igjen som oppskriften «navn».
+
+## Bytte ingredienser (versjon 17)
+- **Del 1:** `oppskriftTilIngredienser(oppskrift, porsjoner, utenBytter)` i `js/rett.js` gjør en oppskrift om til ingredienser i gram for valgt antall porsjoner. Den bygger på `regnUtNaering(...).rader`, så summen blir lik kcal-tallet. Rader uten matvare eller vekt blir med som ukjente (0 g). Rader uten mengde eller «ikke med» hoppes over.
+- **Del 2:** En føring med `oppskriftId` uten ingredienser får kortet «Brukte du noe annet enn oppskriften?» i «Endre». Det åpner «Endre rett» med ingrediensene for porsjonene som ble logget. Ingenting lagres før «Lagre endringer». Er oppskriften slettet, vises en melding i stedet.
+- **Del 3:** «Bytt» på hver ingrediens. Forslagene er inntil 5 varer fra samme ingrediensgruppe, med kjøkkenet («Har») først. Grammene beholdes. «Byttet fra» vises bare mens du endrer.
+- **Del 4:** Oppskrifter logges som retter fra start, med `ingredienser`, `oppskriftId` og `andel`. Boksen «Byttene dine blir med» har én avkrysning per bytte. Gamle føringer er uendret til du lagrer.
