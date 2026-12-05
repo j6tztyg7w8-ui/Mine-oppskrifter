@@ -4452,3 +4452,83 @@ button.radknapp {
   flex-direction: column;
   gap: 2px;
 }
+
+/* ---------- Luft i «Logg en vare» (versjon 13) ----------
+   Skjemaet, søket og «Logg igjen» står i en kolonne med jevn
+   avstand, så navn, felt og knapper ikke klistrer seg til hverandre. */
+.logg-ny:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.logg-ny #logg-treff {
+  margin-top: 0;
+}
+
+.logg-ny .tekstknapp {
+  min-height: 44px;
+  text-align: left;
+}
+
+.logg-skjema:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--kant);
+}
+
+.logg-skjema .logg-valgt {
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.logg-skjema p {
+  margin: 0;
+}
+
+/* Bare plass til tekst når det er tekst der */
+.logg-skjema p:empty {
+  display: none;
+}
+
+/* Feltene i to rader (næring) får litt mer luft */
+.logg-felt {
+  gap: 12px 10px;
+}
+
+.logg-skjema-knapper {
+  gap: 10px;
+  margin-top: 4px;
+}
+
+/* «Logg igjen» under skjemaet */
+.logg-ny #logg-igjen:not(:empty) {
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--kant);
+}
+
+.logg-ny #logg-igjen .logg-undertittel {
+  margin: 0 0 12px;
+}
+
+.logg-igjen-knapper {
+  gap: 10px;
+}
+
+/* Klokka: iPhone lar ikke tidsfeltet krympe, så det stakk ut på høyre side */
+.logg-felt input[type=time] {
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+  max-width: 100%;
+  line-height: 46px;
+  text-align: left;
+}
+
+.logg-felt input[type=time]::-webkit-date-and-time-value {
+  text-align: left;
+}

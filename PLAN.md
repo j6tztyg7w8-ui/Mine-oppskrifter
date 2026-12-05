@@ -267,6 +267,8 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 
 **Vei kjelen:** fra «Hvor mye spiste du?» › Gram › «Vei kjelen». To valg: «Summen av ingrediensene» (standard, med forklaring om at ris og pasta trekker vann og saus koker inn) eller «Vei kjelen med maten». Velg en lagret kjele eller «+ Ny kjele» (navn og vekt når den er tom), og skriv hva vekta viser. Appen viser netto vekt og forskjellen mot summen. «Bruk 480 g» setter «Hele retten veier». Kjelene endres og slettes her eller under Annet › Personlig › Kjeler, og blir med i oppskrifter.json.
 
+**Mer luft i «Logg en vare» (versjon 14):** skjemaet, søket og «Logg igjen» står i en kolonne med jevn avstand og en tynn strek mellom delene. Klokke-feltet stikker ikke lenger ut på iPhone.
+
 ### Filter: «Mye protein» og «Mye fiber»
 - Filterknappene på Oppskrifter kan kombineres: velger du flere, vises oppskrifter som passer **alle** (f.eks. Vegetar + Under 30 min + Mye fiber). «Alle» nullstiller.
 - «Mye protein» og «Mye fiber» regnes ut fra næringsinnholdet, med grensene fra reglene for ernæringspåstander (EU, gjelder i Norge):
