@@ -204,14 +204,13 @@ function fyllInnUkjent(navn, matvareId) {
   visMatlogg();
 }
 
-// Setter næringstallene i en loggføring (avrundet som ellers i loggen)
+// Setter næringstallene i en loggføring (avrundet som ellers i loggen).
+// Fett og fettyper: ukjent lagres ikke (som 0), og gamle verdier tas bort.
 function settNaering(l, n) {
-  l.kcal = Math.round(n.kcal);
-  l.protein = enDesimal(n.protein);
-  l.karbo = enDesimal(n.karbo);
-  l.fiber = enDesimal(n.fiber);
-  // Fett: ukjent (gamle loggføringer) lagres ikke som 0
-  if (kjentTall(n.fett)) l.fett = enDesimal(n.fett); else delete l.fett;
+  const r = rundTilLogg(n); // naering.js
+  ['kcal', 'protein', 'karbo', 'fiber', 'fett'].concat(FETTYPER).forEach(function (t) {
+    if (t in r) l[t] = r[t]; else delete l[t];
+  });
 }
 
 // «Skann» og «Skriv inn» for en ukjent ingrediens: strekkode-skjemaet
@@ -282,6 +281,7 @@ function delOppRett() {
   taAngrePunkt();
   const nye = r.ingredienser.filter(function (i) { return i.gram > 0 || i.fast; }).map(function (i) {
     const ny = { dato: l.dato, tid: l.tid, hva: i.navn, mengde: 0, enhet: 'g', kcal: 0, protein: 0, karbo: 0, fiber: 0, fett: 0, maltid: r.maltid };
+    if (i.matvareId) ny.matvareId = i.matvareId;
     if (i.fast) {
       // Kjent mengde («1 porsjon»), ikke gram
       ny.mengde = enDesimal((i.mengde || 1) * e.andel);
@@ -361,8 +361,8 @@ function loggTilIngredienser(l) {
       return kopi;
     });
   }
-  const n = { kcal: l.kcal, protein: l.protein, karbo: l.karbo, fiber: l.fiber, fett: l.fett || 0 };
-  const m = matvarer ? matvarer.find(function (v) { return v.navn === l.hva; }) : null;
+  const n = gangerNaering(l, 1); // naering.js: med fett og fettypene som er kjent
+  const m = l.matvareId && matvarer ? matvareMedId(l.matvareId) : matvarer ? matvarer.find(function (v) { return v.navn === l.hva; }) : null;
   const gramPer = { g: 1, kg: 1000, ml: 1, dl: 100, l: 1000 };
   let gram = gramPer[l.enhet] ? l.mengde * gramPer[l.enhet] : null;
   if (gram === null && m && m.porsjoner && m.porsjoner[l.enhet]) gram = l.mengde * m.porsjoner[l.enhet];

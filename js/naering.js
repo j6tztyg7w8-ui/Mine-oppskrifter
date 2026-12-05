@@ -55,6 +55,17 @@ function gangerNaering(n, faktor) {
   return leggTilNaering({ kcal: 0, protein: 0, karbo: 0, fiber: 0 }, n, faktor);
 }
 
+// Avrundet slik loggen lagrer det: kcal som heltall, protein, karbo,
+// fiber og fett med én desimal, fettypene med to (omega-3 er ofte små
+// tall). Fett og fettyper tas bare med når de er kjent.
+function rundTilLogg(n) {
+  function desimaler(x, d) { const f = Math.pow(10, d); return Math.round(x * f) / f; }
+  const ut = { kcal: Math.round(n.kcal || 0), protein: desimaler(n.protein || 0, 1), karbo: desimaler(n.karbo || 0, 1), fiber: desimaler(n.fiber || 0, 1) };
+  if (kjentTall(n.fett)) ut.fett = desimaler(n.fett, 1);
+  FETTYPER.forEach(function (t) { if (kjentTall(n[t])) ut[t] = desimaler(n[t], 2); });
+  return ut;
+}
+
 // Mangler fordelingen av fettet? (fett over 0, eller ukjent fett,
 // og ingen av de fire typene)
 function manglerFettyper(n) {

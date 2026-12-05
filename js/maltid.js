@@ -39,11 +39,10 @@ function erTall(x) {
   return typeof x === 'number' && isFinite(x);
 }
 
-// Næring { kcal, protein, karbo, fiber, fett } med tall (mangler = 0)
+// Næring { kcal, protein, karbo, fiber, fett, (fettyper) }.
+// kcal, protein, karbo, fiber: mangler = 0. Fett og fettyper bare når de er kjent.
 function rensNaering(n) {
-  const ut = {};
-  NAERINGSTALL.forEach(function (t) { ut[t] = n && erTall(n[t]) ? n[t] : 0; }); // matlogg.js
-  return ut;
+  return gangerNaering(n || {}, 1); // naering.js
 }
 
 // ---------- Rester ----------
@@ -193,7 +192,8 @@ function endretLogg() {
     mengde: ny, tid: ark.querySelector('[name=tid]').value || l.tid, maltid: valgtMaltidI(ark),
     kcal: Math.round(l.kcal * faktor), protein: enDesimal(l.protein * faktor), karbo: enDesimal(l.karbo * faktor), fiber: enDesimal(l.fiber * faktor)
   });
-  if (typeof l.fett === 'number') ut.fett = enDesimal(l.fett * faktor);
+  // Fett og fettypene følger mengden (bare de som er kjent)
+  ['fett'].concat(FETTYPER).forEach(function (t) { if (kjentTall(l[t])) ut[t] = rundTilLogg(gangerNaering(l, faktor))[t]; }); // naering.js
   if (typeof l.andel === 'number') ut.andel = Math.min(1, l.andel * faktor);
   return ut;
 }
@@ -659,11 +659,9 @@ function ganger(n, a) {
   return gangerNaering(n, a); // naering.js
 }
 
-// Én desimal, så fila blir ryddig (kcal: heltall)
+// Én desimal, så fila blir ryddig (kcal: heltall, fettypene to desimaler)
 function rundNaering(n) {
-  const ut = {};
-  NAERINGSTALL.forEach(function (t) { ut[t] = t === 'kcal' ? Math.round(n[t] || 0) : enDesimal(n[t] || 0); });
-  return ut;
+  return rundTilLogg(n); // naering.js
 }
 
 function prosent(a) {
@@ -794,10 +792,10 @@ function loggHvorMye() {
   const l = {
     dato: loggDato, tid: lokalTid(new Date()), hva: h.kilde === 'rest' ? 'Rester: ' + h.navn : h.navn,
     mengde: h.modus === 'andel' ? Math.round(avHele * 1000) / 1000 : Math.round(h.gramSpist),
-    enhet: h.modus === 'andel' ? 'andel' : 'g',
-    kcal: Math.round(n.kcal), protein: enDesimal(n.protein), karbo: enDesimal(n.karbo), fiber: enDesimal(n.fiber), fett: enDesimal(n.fett),
-    maltid: h.maltid, andel: Math.round(avHele * 1000) / 1000
+    enhet: h.modus === 'andel' ? 'andel' : 'g'
   };
+  Object.assign(l, rundTilLogg(n), { maltid: h.maltid, andel: Math.round(avHele * 1000) / 1000 }); // naering.js: med fettypene
+  if (h.kilde === 'oppskrift' && h.oppskrift) l.oppskriftId = h.oppskrift.id;
   // Ingrediensene følger med, så retten kan endres og deles opp senere
   const ingredienser = h.kilde === 'rett' ? h.rett.ingredienser : h.kilde === 'rest' ? h.rest.ingredienser : null;
   if (ingredienser && ingredienser.length) l.ingredienser = JSON.parse(JSON.stringify(ingredienser));

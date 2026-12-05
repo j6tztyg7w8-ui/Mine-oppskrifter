@@ -6,6 +6,10 @@
 // Hver loggføring lagres med ferdig utregnet næring:
 //   { dato: '2026-12-04', tid: '12:30', hva: 'Chili sin carne',
 //     mengde: 1, enhet: 'porsjon', kcal: 520, protein: 22, karbo: 68, fiber: 14, fett: 12 }
+// Fra versjon 16 også (valgfritt): fettypene (mettet, enumettet,
+// flerumettet, trans, omega3, omega6, bare de som er kjent),
+// matvareId eller oppskriftId (så appen kan regne om senere) og
+// fettyperEtterfylt: true (fettypene er fylt inn i ettertid, fettyper.js).
 // Da endrer ikke loggen seg selv om du senere endrer oppskriften.
 //
 // Loggen er personlig, så den ligger i en egen fil, matlogg.json,
@@ -77,6 +81,12 @@ function validerMatlogg(liste) {
       kcal: l.kcal, protein: l.protein, karbo: l.karbo, fiber: l.fiber };
     // fett tas med når det finnes (gamle loggføringer har det ikke)
     if (typeof l.fett === 'number' && isFinite(l.fett)) ut.fett = l.fett;
+    // Valgfritt fra versjon 16: fettypene (bare de som er kjent), hvor
+    // føringen kom fra, og om fettypene er fylt inn i ettertid
+    FETTYPER.forEach(function (t) { if (kjentTall(l[t]) && l[t] >= 0) ut[t] = l[t]; }); // naering.js
+    if (typeof l.matvareId === 'string' && l.matvareId) ut.matvareId = l.matvareId;
+    if (typeof l.oppskriftId === 'string' && l.oppskriftId) ut.oppskriftId = l.oppskriftId;
+    if (l.fettyperEtterfylt === true) ut.fettyperEtterfylt = true;
     // Valgfrie felt fra versjon 13: måltid og andel av en rett (0–1)
     if (MALTIDER.includes(l.maltid)) ut.maltid = l.maltid;
     if (typeof l.andel === 'number' && l.andel > 0 && l.andel <= 1) ut.andel = l.andel;
@@ -97,6 +107,8 @@ function validerIngredienser(liste) {
   function naering(n) {
     const ut = {};
     NAERINGSTALL.forEach(function (t) { ut[t] = n && typeof n[t] === 'number' && isFinite(n[t]) ? n[t] : 0; });
+    // Fettypene bare når de er kjent (versjon 16)
+    FETTYPER.forEach(function (t) { if (n && kjentTall(n[t]) && n[t] >= 0) ut[t] = n[t]; }); // naering.js
     return ut;
   }
   return (Array.isArray(liste) ? liste : []).filter(function (i) {
@@ -192,16 +204,19 @@ function lagLoggforing(valgt, mengde, enhet, dato, tid) {
     const porsjoner = mengde * porsjonsandel(valgt.oppskrift, enhet);
     n = gangerNaering(regnUtNaering(valgt.oppskrift).perPorsjon, porsjoner); // naering.js
     hva = valgt.oppskrift.tittel;
+    n.oppskriftId = valgt.oppskrift.id;
   } else {
     const gram = gramForMatvare(valgt.matvare, mengde, enhet);
     if (gram === null) return null;
     n = gangerNaering(valgt.matvare, gram / 100); // naering.js (med fettypene)
     hva = valgt.matvare.navn;
+    n.matvareId = valgt.matvare.id;
   }
-  return {
-    dato: dato, tid: tid, hva: hva, mengde: mengde, enhet: enhet,
-    kcal: Math.round(n.kcal), protein: enDesimal(n.protein), karbo: enDesimal(n.karbo), fiber: enDesimal(n.fiber), fett: enDesimal(n.fett)
-  };
+  // Næringen avrundet, med fettypene som er kjent (naering.js)
+  const l = Object.assign({ dato: dato, tid: tid, hva: hva, mengde: mengde, enhet: enhet }, rundTilLogg(n));
+  if (n.oppskriftId) l.oppskriftId = n.oppskriftId;
+  if (n.matvareId) l.matvareId = n.matvareId;
+  return l;
 }
 
 // ----------------------------------------------------------
@@ -544,7 +559,7 @@ function visEgetSkjema() {
       <label><span>Protein g</span><input name="protein" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
       <label><span>Karbo g</span><input name="karbo" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
       <label><span>Fiber g</span><input name="fiber" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
-      <label><span>Fett g</span><input name="fett" type="number" inputmode="decimal" min="0" step="any" value="0"></label>
+      <label><span>Fett g</span><input name="fett" type="number" inputmode="decimal" min="0" step="any" placeholder="–"></label>
     </div>
     <div class="logg-skjema-knapper">
       <button type="submit" class="knapp">Logg</button>
@@ -558,7 +573,8 @@ function visLoggForhandsvisning() {
   const felt = document.getElementById('logg-forhandsvis');
   if (!felt || !loggValgt) return;
   const l = lesLoggSkjema();
-  felt.textContent = l ? '= ' + l.kcal + ' kcal · ' + rundAv(l.protein) + ' g protein · ' + rundAv(l.karbo) + ' g karbohydrater · ' + rundAv(l.fiber) + ' g fiber · ' + rundAv(l.fett) + ' g fett' : '';
+  felt.textContent = l ? '= ' + l.kcal + ' kcal · ' + rundAv(l.protein) + ' g protein · ' + rundAv(l.karbo) + ' g karbohydrater · ' + rundAv(l.fiber) + ' g fiber' +
+    (kjentTall(l.fett) ? ' · ' + rundAv(l.fett) + ' g fett' : '') : '';
 }
 
 function lesLoggSkjema() {
@@ -569,12 +585,16 @@ function lesLoggSkjema() {
   if (loggValgt.type === 'egen') {
     const hva = s.querySelector('[name=hva]').value.trim();
     if (!hva || !(tall('kcal') >= 0)) return null;
-    return {
+    const egen = {
       dato: loggDato, tid: s.querySelector('[name=tid]').value || lokalTid(new Date()), hva: hva, mengde: mengde,
       enhet: s.querySelector('[name=enhet]').value.trim() || 'stk',
-      kcal: Math.round(tall('kcal')), protein: enDesimal(tall('protein') || 0), karbo: enDesimal(tall('karbo') || 0), fiber: enDesimal(tall('fiber') || 0), fett: enDesimal(tall('fett') || 0),
+      kcal: Math.round(tall('kcal')), protein: enDesimal(tall('protein') || 0), karbo: enDesimal(tall('karbo') || 0), fiber: enDesimal(tall('fiber') || 0),
       maltid: valgtMaltidI(s)
     };
+    // Tomt fett-felt = ukjent fett (lagres ikke som 0)
+    const fettTekst = s.querySelector('[name=fett]').value.trim();
+    if (fettTekst !== '' && tall('fett') >= 0) egen.fett = enDesimal(tall('fett'));
+    return egen;
   }
   const l = lagLoggforing(loggValgt, mengde, s.querySelector('[name=enhet]').value, loggDato, s.querySelector('[name=tid]').value || lokalTid(new Date()));
   if (l) l.maltid = valgtMaltidI(s);
