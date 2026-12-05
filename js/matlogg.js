@@ -16,7 +16,9 @@
 const MATLOGG_NOKKEL = 'matlogg';
 const MATLOGG_FILNAVN = 'matlogg.json';
 const NAERINGSTALL = ['kcal', 'protein', 'karbo', 'fiber', 'fett'];
-// Fett kom med senere. Eldre loggføringer uten fett regnes som 0 g.
+// Fett kom med senere. Eldre loggføringer uten fett har ukjent fett:
+// de telles ikke med i fettet (ikke som 0 g), og vises i teksten under
+// «Fett fordelt på typer». Fettypene (FETTYPER, naering.js) er valgfrie.
 const MAA_HA = ['kcal', 'protein', 'karbo', 'fiber'];
 
 // Måltidene (versjon 13). En loggføring kan ha feltet «maltid».
@@ -134,11 +136,12 @@ function enDesimal(x) {
   return Math.round(x * 10) / 10;
 }
 
-// Summen for én dag
+// Summen for én dag. Fett og fettyper: bare det som er kjent
+// (leggTilNaering i naering.js). Mangler alle fett, er fett ukjent.
 function dagensSum(logg, dato) {
-  const sum = { kcal: 0, protein: 0, karbo: 0, fiber: 0, fett: 0 };
+  const sum = { kcal: 0, protein: 0, karbo: 0, fiber: 0 };
   logg.forEach(function (l) {
-    if (l.dato === dato) NAERINGSTALL.forEach(function (n) { sum[n] += l[n] || 0; });
+    if (l.dato === dato) leggTilNaering(sum, l, 1);
   });
   return sum;
 }
@@ -184,17 +187,15 @@ function lagLoggforing(valgt, mengde, enhet, dato, tid) {
   let n;
   let hva;
   if (valgt.type === 'oppskrift') {
-    n = regnUtNaering(valgt.oppskrift).perPorsjon; // naering.js
     // «2 skiver» av et brød som deles i 12 = 2/12 porsjon.
     // «90 g» av et brød på 900 g = 1/10 porsjon.
     const porsjoner = mengde * porsjonsandel(valgt.oppskrift, enhet);
-    n = { kcal: n.kcal * porsjoner, protein: n.protein * porsjoner, karbo: n.karbo * porsjoner, fiber: n.fiber * porsjoner, fett: n.fett * porsjoner };
+    n = gangerNaering(regnUtNaering(valgt.oppskrift).perPorsjon, porsjoner); // naering.js
     hva = valgt.oppskrift.tittel;
   } else {
     const gram = gramForMatvare(valgt.matvare, mengde, enhet);
     if (gram === null) return null;
-    n = {};
-    NAERINGSTALL.forEach(function (x) { n[x] = (valgt.matvare[x] || 0) * gram / 100; });
+    n = gangerNaering(valgt.matvare, gram / 100); // naering.js (med fettypene)
     hva = valgt.matvare.navn;
   }
   return {

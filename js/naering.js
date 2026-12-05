@@ -33,6 +33,45 @@ function kjentTall(x) {
   return typeof x === 'number' && isFinite(x);
 }
 
+// Legger næringen n × faktor til sum, og gir sum tilbake.
+// kcal, protein, karbo og fiber: et tall som mangler regnes som 0 (som før).
+// Fett og fettypene: bare det som er kjent legges til. Har ingen av
+// tingene en fettype, finnes den ikke i summen (ukjent, vises som «–»).
+// Har bare noen den, er summen det som er kjent, og resten av fettet
+// havner i «Ukjent fordeling» (se fettFordeling).
+function leggTilNaering(sum, n, faktor) {
+  if (!n) return sum;
+  ['kcal', 'protein', 'karbo', 'fiber'].forEach(function (t) {
+    sum[t] = (sum[t] || 0) + (kjentTall(n[t]) ? n[t] * faktor : 0);
+  });
+  ['fett'].concat(FETTYPER).forEach(function (t) {
+    if (kjentTall(n[t])) sum[t] = (kjentTall(sum[t]) ? sum[t] : 0) + n[t] * faktor;
+  });
+  return sum;
+}
+
+// Næringen n ganget med faktor (en ny kopi)
+function gangerNaering(n, faktor) {
+  return leggTilNaering({ kcal: 0, protein: 0, karbo: 0, fiber: 0 }, n, faktor);
+}
+
+// Mangler fordelingen av fettet? (fett over 0, eller ukjent fett,
+// og ingen av de fire typene)
+function manglerFettyper(n) {
+  if (!n || (kjentTall(n.fett) && n.fett <= 0)) return false;
+  return !FETT_DELER.some(function (t) { return kjentTall(n[t]); });
+}
+
+// Fett fordelt på typer for en sum: { fett, mettet, …, ukjent }.
+// ukjent = totalt fett minus de fire typene (aldri under 0).
+function fettFordeling(n) {
+  const ut = { fett: kjentTall(n.fett) ? n.fett : null };
+  FETTYPER.forEach(function (t) { ut[t] = kjentTall(n[t]) ? n[t] : null; });
+  const typer = FETT_DELER.reduce(function (s, t) { return s + (ut[t] || 0); }, 0);
+  ut.ukjent = ut.fett === null ? null : Math.max(0, ut.fett - typer);
+  return ut;
+}
+
 // Når appen ikke vet vekten. Gjennomsnitt, godt nok for et anslag.
 const STANDARD_VEKT = { boks: 400, fedd: 5, pakke: 400, pose: 200, beger: 300, neve: 30, bunt: 50, potte: 30, klype: 0.5 };
 
@@ -376,7 +415,7 @@ function gramFor(ingrediens, matvare, valg) {
 // ----------------------------------------------------------
 
 // Regner ut hele oppskriften. Svaret:
-//   { perPorsjon: { kcal, protein, karbo, fiber, fett }, rader: [...], med, mangler, utenMengde }
+//   { perPorsjon: { kcal, protein, karbo, fiber, fett, (fettyper) }, rader: [...], med, telles, utenFettyper }
 function regnUtNaering(oppskrift) {
   const valg = hentNaeringValg();
   const sum = { kcal: 0, protein: 0, karbo: 0, fiber: 0, fett: 0 };
@@ -404,20 +443,22 @@ function regnUtNaering(oppskrift) {
     rad.status = 'ok';
     const faktor = rad.vekt.gram / 100;
     rad.kcal = rad.matvare.kcal * faktor;
-    Object.keys(sum).forEach(function (n) { sum[n] += (rad.matvare[n] || 0) * faktor; });
+    leggTilNaering(sum, rad.matvare, faktor); // fettypene bare når de er kjent
     return rad;
   });
 
   const porsjoner = oppskrift.porsjoner || 1;
-  const perPorsjon = {};
-  Object.keys(sum).forEach(function (n) { perPorsjon[n] = sum[n] / porsjoner; });
+  const perPorsjon = gangerNaering(sum, 1 / porsjoner);
 
   const telles = rader.filter(function (r) { return r.status !== 'uten-mengde' && r.status !== 'ikke-med'; });
+  const ok = telles.filter(function (r) { return r.status === 'ok'; });
   return {
     perPorsjon: perPorsjon,
     rader: rader,
-    med: telles.filter(function (r) { return r.status === 'ok'; }).length,
-    telles: telles.length
+    med: ok.length,
+    telles: telles.length,
+    // Ingrediensene med fett, men uten fettyper (til teksten under fordelingen)
+    utenFettyper: ok.filter(function (r) { return manglerFettyper(r.matvare); }).map(function (r) { return r.ingrediens.navn; })
   };
 }
 

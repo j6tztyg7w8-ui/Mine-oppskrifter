@@ -210,7 +210,8 @@ function settNaering(l, n) {
   l.protein = enDesimal(n.protein);
   l.karbo = enDesimal(n.karbo);
   l.fiber = enDesimal(n.fiber);
-  l.fett = enDesimal(n.fett);
+  // Fett: ukjent (gamle loggføringer) lagres ikke som 0
+  if (kjentTall(n.fett)) l.fett = enDesimal(n.fett); else delete l.fett;
 }
 
 // «Skann» og «Skriv inn» for en ukjent ingrediens: strekkode-skjemaet
@@ -391,8 +392,8 @@ async function apneSlaSammen() {
 function visSlaSammen() {
   const logg = hentMatlogg();
   const ting = sammen.nr.map(function (nr) { return logg[nr]; });
-  const sum = { kcal: 0, protein: 0, karbo: 0, fiber: 0, fett: 0 };
-  ting.forEach(function (l) { NAERINGSTALL.forEach(function (t) { sum[t] += l[t] || 0; }); });
+  const sum = { kcal: 0, protein: 0, karbo: 0, fiber: 0 };
+  ting.forEach(function (l) { leggTilNaering(sum, l, 1); }); // naering.js
   const forslag = rettNavn({ navn: '', ingredienser: ting.map(function (l) { return { navn: l.hva }; }) });
   visArk(`
     ${arkTopp('Slå sammen til én rett', ting.length + ' ting fra loggen')}
@@ -420,8 +421,8 @@ function slaSammen() {
   const navn = (navnFelt && navnFelt.value.trim()) || forslag;
   const ingredienser = [];
   ting.forEach(function (l) { loggTilIngredienser(l).forEach(function (i) { ingredienser.push(i); }); });
-  const sum = { kcal: 0, protein: 0, karbo: 0, fiber: 0, fett: 0 };
-  ting.forEach(function (l) { NAERINGSTALL.forEach(function (t) { sum[t] += l[t] || 0; }); });
+  const sum = { kcal: 0, protein: 0, karbo: 0, fiber: 0 };
+  ting.forEach(function (l) { leggTilNaering(sum, l, 1); }); // naering.js
   const tidligst = ting.map(function (l) { return l.tid; }).sort()[0];
   const ny = { dato: ting[0].dato, tid: tidligst, hva: navn, mengde: 1, enhet: 'andel', kcal: 0, protein: 0, karbo: 0, fiber: 0, fett: 0,
     maltid: sammen.maltid, andel: 1, ingredienser: ingredienser };

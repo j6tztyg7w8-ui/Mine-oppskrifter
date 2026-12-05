@@ -291,14 +291,13 @@ function startGram(matvare, navn) {
 //  - fra matvaren (Matvaretabellen eller Mine varer) per 100 g
 //  - eller fra per100 (en vare uten id), eller fast (hele mengden)
 //  - ukjent (mangler næring): 0, og telles som «+ 1 ukjent»
+//  Fettypene følger med når kilden har dem (naering.js: gangerNaering).
 function ingrediensNaering(i) {
   const v = i.matvareId ? matvareMedId(i.matvareId) : null;
   const kilde = v || i.per100;
-  const n = {};
-  NAERINGSTALL.forEach(function (t) {
-    n[t] = kilde ? (kilde[t] || 0) * i.gram / 100 : i.fast ? (i.fast[t] || 0) : 0;
-  });
-  return n;
+  if (kilde) return gangerNaering(kilde, i.gram / 100);
+  if (i.fast) return gangerNaering(i.fast, 1);
+  return { kcal: 0, protein: 0, karbo: 0, fiber: 0, fett: 0 };
 }
 
 // «445 kcal + 1 ukjent»
@@ -312,8 +311,7 @@ function rettSum(ingredienser) {
   const sum = { kcal: 0, protein: 0, karbo: 0, fiber: 0, fett: 0 };
   let gram = 0;
   ingredienser.forEach(function (i) {
-    const n = ingrediensNaering(i);
-    NAERINGSTALL.forEach(function (t) { sum[t] += n[t]; });
+    leggTilNaering(sum, ingrediensNaering(i), 1); // naering.js
     gram += i.gram;
   });
   return { naering: sum, gram: gram };
@@ -656,10 +654,9 @@ function hvorMyeAndel() {
   return Math.min(1, h.gramSpist / h.gramHele);
 }
 
+// Næringen ganget med a. Fett og fettyper bare når de er kjent.
 function ganger(n, a) {
-  const ut = {};
-  NAERINGSTALL.forEach(function (t) { ut[t] = (n[t] || 0) * a; });
-  return ut;
+  return gangerNaering(n, a); // naering.js
 }
 
 // Én desimal, så fila blir ryddig (kcal: heltall)
