@@ -5203,3 +5203,37 @@ button.erstatt-merke::after {
 .logg-fettyper-rad {
   margin-top: 16px;
 }
+
+/* ==========================================================
+   BYTTE INGREDIENSER I EN LOGGET OPPSKRIFT (versjon 17)
+   ========================================================== */
+/* «Brukte du noe annet enn oppskriften?» (mockup 17) */
+.endre-ingr-kort {
+  margin-top: 16px;
+  padding: 16px;
+}
+.endre-ingr-kort h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.endre-ingr-kort p {
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+.endre-ingr-kort .knapp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  border-radius: 999px;
+}
+.knapp-pil {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

@@ -176,7 +176,8 @@ function apneEndreLogg(nr) {
       <label><span>Enhet</span><input type="text" value="${erAndel ? '%' : trygg(l.enhet)}" disabled></label>
       <label><span>Klokka</span><input name="tid" type="time" value="${trygg(l.tid)}"></label>
     </div>
-    <p class="dempet liten" id="endre-forhandsvis"></p>`,
+    <p class="dempet liten" id="endre-forhandsvis"></p>
+    ${typeof endreIngredienserHtml === 'function' ? endreIngredienserHtml(l) : ''}`,
     '<button type="button" class="knapp" data-ark="lagre-endring">Lagre</button>');
   visEndreForhandsvisning();
 }
@@ -404,7 +405,8 @@ function visLagMaltid() {
     </div>` : '';
 
   const topp = endre
-    ? arkTopp('Endre rett', endre.l.maltid ? maltidFor(endre.l) + ' · logget ' + endre.l.tid + ' · spiste ' + brokTekst(endre.andel).toLowerCase() : 'Logget ' + endre.l.tid)
+    ? arkTopp('Endre rett', maltidFor(endre.l) + ' · logget ' + endre.l.tid + ' · ' +
+      (endre.fra && endre.l.enhet !== 'andel' ? mengdeTekst(endre.l) : 'spiste ' + brokTekst(endre.andel).toLowerCase()))
     : arkTopp('Lag et måltid');
 
   visArk(`
@@ -422,7 +424,7 @@ function visLagMaltid() {
       ${kjokken.length ? `<div class="vare-brikker">${kjokkenKnapper}</div>` : '<p class="dempet liten">Kjøkkenet er tomt. Legg inn varer under «Hva har jeg?», eller søk under.</p>'}
     </div>`}
     <div class="ark-del i-retten glass">
-      <h3 class="kort-etikett">I retten</h3>
+      <h3 class="kort-etikett">I retten${endre && endre.fra ? ' · fra oppskriften, ' + trygg(rundAv(endre.fra.porsjoner)) + ' av ' + (endre.fra.oppskrift.porsjoner || 1) + ' porsjoner' : ''}</h3>
       ${r.ingredienser.length ? `<ul class="rett-liste">${rader}</ul>` : '<p class="dempet liten">Ingenting ennå. Trykk på en vare over, eller søk.</p>'}
       ${sokDel}
     </div>

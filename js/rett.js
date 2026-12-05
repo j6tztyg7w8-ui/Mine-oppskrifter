@@ -236,14 +236,61 @@ function fyllInnMedSkjema(nr, utenKode) {
 // Samme ark som «Lag et måltid», med «Hvor mye du spiste» og
 // «Før: 459 kcal → Nå: …».
 // ----------------------------------------------------------
-function apneEndreRett(nr) {
+// fra (valgfritt): { ingredienser, oppskrift, porsjoner } når en logget
+// oppskrift gjøres om til en rett («Endre ingredienser»). Ingrediensene
+// skrives først til loggen når du trykker «Lagre endringer».
+function apneEndreRett(nr, fra) {
   const l = hentMatlogg()[nr];
-  if (!l || !l.ingredienser) return;
+  if (!l || (!l.ingredienser && !fra)) return;
+  let kilde = null;
+  // Kom retten fra en oppskrift? Da står det «fra oppskriften, 1 av 4 porsjoner».
+  if (fra) kilde = { oppskrift: fra.oppskrift, porsjoner: fra.porsjoner };
+  else if (l.oppskriftId) {
+    const o = tilstand.oppskrifter.find(function (x) { return x.id === l.oppskriftId; });
+    const p = o && l.enhet !== 'andel' ? porsjonerIFoering(l, o) : o ? o.porsjoner : null;
+    if (o && p) kilde = { oppskrift: o, porsjoner: p };
+  }
   apneLagMaltid({
-    navn: l.hva, maltid: maltidFor(l), ingredienser: JSON.parse(JSON.stringify(l.ingredienser)),
-    endre: { nr: nr, l: l, andel: l.andel || 1, foer: l.kcal }
+    navn: l.hva, maltid: maltidFor(l), ingredienser: JSON.parse(JSON.stringify(fra ? fra.ingredienser : l.ingredienser)),
+    endre: { nr: nr, l: l, andel: fra ? 1 : l.andel || 1, foer: l.kcal, fra: kilde }
   });
 }
+
+// Kortet i «Endre» for en logget oppskrift uten ingredienser (mockup 17)
+function endreIngredienserHtml(l) {
+  if (l.ingredienser && l.ingredienser.length) return '';
+  const o = oppskriftFor(l); // fettyper.js: på oppskriftId, ellers på navnet
+  if (!o && !l.oppskriftId) return '';
+  const p = o ? porsjonerIFoering(l, o) : null;
+  return `<section class="glass endre-ingr-kort" id="endre-ingr-kort">
+      <h3>Brukte du noe annet enn oppskriften?</h3>
+      <p class="dempet">Gjør loggføringen om til en rett med ingrediensene fra oppskriften${p ? ', regnet om til ' + trygg(String(rundAv(p))) + ' ' + (p === 1 ? 'porsjon' : 'porsjoner') : ''}. Så kan du bytte ris med bygg, endre gram eller legge til noe.</p>
+      <button type="button" class="knapp" data-ark="endre-ingredienser">Endre ingredienser<svg class="knapp-pil" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </section>`;
+}
+
+// «Endre ingredienser ›»: oppskriften som ingredienser, og «Endre rett».
+// Ingenting lagres før «Lagre endringer».
+async function endreIngredienser() {
+  const nr = endreNr; // maltid.js: føringen i «Endre»
+  const l = hentMatlogg()[nr];
+  if (!l) return;
+  const o = oppskriftFor(l);
+  const p = o ? porsjonerIFoering(l, o) : null;
+  if (!o || !p) {
+    const kort = document.getElementById('endre-ingr-kort');
+    if (kort) kort.innerHTML = '<p class="melding">' + (o ? 'Fant ikke hvor mange porsjoner føringen er.' : 'Oppskriften finnes ikke lenger. Bruk «Del opp i enkeltvarer» eller endre mengden.') + '</p>';
+    return;
+  }
+  try { await hentMatvarer(); } catch (feil) { return; } // naering.js
+  // Står føringen i «Andel av hele oppskriften», er retten hele oppskriften
+  const helOppskrift = l.enhet === 'andel';
+  const ingredienser = oppskriftTilIngredienser(o, helOppskrift ? o.porsjoner : p);
+  apneEndreRett(nr, { ingredienser: ingredienser, oppskrift: o, porsjoner: helOppskrift ? o.porsjoner : p, andel: helOppskrift ? l.mengde : 1 });
+  if (helOppskrift && lagRett) { lagRett.endre.andel = l.mengde; visLagMaltid(); }
+}
+
+Object.assign(arkHandlinger, { 'endre-ingredienser': endreIngredienser }); // maltid.js
 
 function lagreRettEndring() {
   const r = lagRett;
@@ -251,17 +298,21 @@ function lagreRettEndring() {
   const logg = hentMatlogg();
   const l = logg[e.nr];
   if (!l) return;
-  const ingredienser = r.ingredienser.filter(function (i) { return i.gram > 0 || i.fast; });
-  if (!ingredienser.length) return;
+  // Varer som mangler næring blir med, så de kan fylles inn senere
+  const ingredienser = r.ingredienser.filter(function (i) { return i.gram > 0 || i.fast || erUkjent(i); });
+  if (!ingredienser.some(function (i) { return !erUkjent(i); })) return;
   taAngrePunkt();
-  const gammelAndel = l.andel || 1;
+  const gammelAndel = e.fra ? 1 : l.andel || 1;
   l.hva = rettNavn(r);
   l.maltid = r.maltid;
   l.ingredienser = JSON.parse(JSON.stringify(ingredienser));
   l.andel = Math.round(e.andel * 1000) / 1000;
   // Mengden: andelen, eller grammene i samme forhold som andelen
   if (l.enhet === 'andel') l.mengde = l.andel;
-  else if (Math.abs(gammelAndel - e.andel) > 0.0005) l.mengde = Math.round(l.mengde * e.andel / gammelAndel);
+  else if (Math.abs(gammelAndel - e.andel) > 0.0005) {
+    const ny = l.mengde * e.andel / gammelAndel;
+    l.mengde = l.enhet === 'g' ? Math.round(ny) : Math.round(ny * 100) / 100; // «0,5 porsjon», ikke 1
+  }
   settNaering(l, ganger(rettSum(ingredienser).naering, e.andel));
   lagreMatlogg(logg);
   lagRett = null;
