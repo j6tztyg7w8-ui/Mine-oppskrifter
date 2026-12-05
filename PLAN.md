@@ -350,3 +350,12 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - **Del 2:** En føring med `oppskriftId` uten ingredienser får kortet «Brukte du noe annet enn oppskriften?» i «Endre». Det åpner «Endre rett» med ingrediensene for porsjonene som ble logget. Ingenting lagres før «Lagre endringer». Er oppskriften slettet, vises en melding i stedet.
 - **Del 3:** «Bytt» på hver ingrediens. Forslagene er inntil 5 varer fra samme ingrediensgruppe, med kjøkkenet («Har») først. Grammene beholdes. «Byttet fra» vises bare mens du endrer.
 - **Del 4:** Oppskrifter logges som retter fra start, med `ingredienser`, `oppskriftId` og `andel`. Boksen «Byttene dine blir med» har én avkrysning per bytte. Gamle føringer er uendret til du lagrer.
+
+## Kjøkkenet, Mine varer og innliming av varer (versjon 18)
+- **Del 1:** Søkefeltet i «Legg til»-rader tar all ledig plass, og «Legg til» er en liten pille på 44 px. Feilen kom fra `.ark .knapp { width: 100% }`.
+- **Del 2:** «Koble til vare i kjøkkenet» vises alltid, også når kjøkkenet er tomt. «+ Legg i kjøkkenet» åpner en rad med navn (kjernenavnet), sted og «Legg til». Varen kobles med en gang. Hjelperne `leggIKjokken` og `stedValgHtml` ligger i `kjokken.js`.
+- **Del 3:** «Velg fra Mine varer» i variantpanelet. Treffene sorteres slik: navnet som eget ord først, så navnet inni et ord, så resten. Varer som allerede er varianter av kjøkkenvaren vises ikke.
+- **Del 4:** `STEDER = Kjøleskap, Fryser, Skap, Krydder`. Sted velges i en nedtrekksmeny (`.sted-velger`), og «Ligger i» i panelet flytter varen. Ukjent sted blir «Skap». `STED_BESTEMT` gir «kjøleskapet», «fryseren» osv.
+- **Del 5:** «+ Skriv inn selv» åpner skjemaet per 100 g (`startStrekkode` med `utenKode`) og lagrer i Mine varer. «Bare logg én gang» åpner det gamle skjemaet (`visEgetSkjema`).
+- **Del 6:** «Lim inn oppskrift eller vare». JSON med `per_100g` er en vare, og `apneVareSkjema` (openfoodfacts.js) åpner skjemaet. `skannerTilVare` bruker `kilde` fra JSON-en. Ugyldig tekst gir «Fant ingen oppskrift eller vare i teksten.» Merk: Mine varer lagrer fortsatt tomme hovedtall (protein, karbo, fiber, fett) som 0. Bare fettypene kan være ukjente.
+- **Del 7:** `brikkeInnhold(navn, bak, foran)` og `brikkeAttr(tekst)` i `app.js`. Navnet kuttes med «…», og mengden synes alltid.
