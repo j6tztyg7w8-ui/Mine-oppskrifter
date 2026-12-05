@@ -4993,3 +4993,26 @@ button.erstatt-merke::after {
   border-radius: 999px;
   line-height: 1.2;
 }
+
+/* ==========================================================
+   FETTYPER (versjon 16)
+   ========================================================== */
+/* «Fettyper (valgfritt)» i skjemaet for Mine varer */
+.fettyper-knapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-left: 0;
+}
+.fettyper-knapp .vare-pil {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
+}
+.fettyper-knapp[aria-expanded="true"] .vare-pil {
+  transform: rotate(90deg);
+}
+.fettyper-felt {
+  margin-bottom: 8px;
+}

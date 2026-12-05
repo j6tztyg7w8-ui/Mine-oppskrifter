@@ -32,6 +32,9 @@ const SKANNER_SKRIPT = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js
 
 // Næringstallene vi lagrer per 100 g (samme navn som i matvarer.json)
 const VARE_TALL = ['kcal', 'protein', 'karbo', 'fiber', 'fett'];
+// Fettypene (FETTYPER i naering.js) heter slik hos Open Food Facts
+const FETT_OFF = { mettet: 'saturated-fat_100g', enumettet: 'monounsaturated-fat_100g', flerumettet: 'polyunsaturated-fat_100g',
+  trans: 'trans-fat_100g', omega3: 'omega-3-fat_100g', omega6: 'omega-6-fat_100g' };
 
 // ----------------------------------------------------------
 // MINE VARER (lagret på denne enheten)
@@ -53,6 +56,8 @@ function validerMineVarer(liste) {
   }).map(function (v) {
     const ut = { id: v.id, navn: v.navn.trim(), sok: Array.isArray(v.sok) ? v.sok.filter(function (s) { return typeof s === 'string'; }) : [] };
     VARE_TALL.forEach(function (t) { ut[t] = typeof v[t] === 'number' && isFinite(v[t]) ? v[t] : 0; });
+    // Fettypene er valgfrie: bare de som finnes (mangler = ukjent)
+    FETTYPER.forEach(function (t) { if (kjentTall(v[t]) && v[t] >= 0) ut[t] = v[t]; }); // naering.js
     // porsjoner: { 'porsjon': 30, 'pakke': 400 } = gram per enhet
     ut.porsjoner = {};
     Object.keys(v.porsjoner || {}).forEach(function (e) {
@@ -136,13 +141,16 @@ function offTilVare(kode, p) {
   if (tall(p.serving_quantity) > 0) porsjoner.porsjon = Math.round(tall(p.serving_quantity));
   if (tall(p.product_quantity) > 0) porsjoner.pakke = Math.round(tall(p.product_quantity));
 
-  return {
+  const vare = {
     id: 'egen-' + kode, navn: navn, sok: merke ? [merke.toLowerCase()] : [],
     kcal: kcal === null ? null : Math.round(kcal),
     protein: tall(n.proteins_100g), karbo: tall(n.carbohydrates_100g),
     fiber: tall(n.fiber_100g), fett: tall(n.fat_100g),
     porsjoner: porsjoner, strekkode: kode, kilde: 'Open Food Facts'
   };
+  // Fettypene: bare de Open Food Facts har (mangler = tomt felt)
+  FETTYPER.forEach(function (t) { vare[t] = tall(n[FETT_OFF[t]]); });
+  return vare;
 }
 
 // En tom vare, når Open Food Facts ikke har den. Du fyller inn selv.
@@ -249,11 +257,23 @@ function vareFelt(v) {
     return `<label><span>${tekst}</span><input name="${navn}" type="number" inputmode="decimal" min="0" step="any" value="${verdi(x)}"${navn === 'kcal' ? ' required' : ''}></label>`;
   }
   const p = v.porsjoner || {};
+  // Fettypene ligger bak en knapp, så skjemaet ikke blir lengre til vanlig.
+  // Har varen noen av dem, er de åpne fra start.
+  const harTyper = FETTYPER.some(function (t) { return kjentTall(v[t]); });
   return `
     <label class="logg-bred"><span>Navn</span><input name="navn" type="text" value="${trygg(v.navn)}" placeholder="f.eks. Skyr naturell, Tine" required></label>
     <p class="dempet liten">Per 100 g (som på pakken):</p>
     <div class="logg-felt logg-felt-fire">
       ${felt('kcal', 'kcal', v.kcal)}${felt('protein', 'Protein g', v.protein)}${felt('karbo', 'Karbo g', v.karbo)}${felt('fiber', 'Fiber g', v.fiber)}${felt('fett', 'Fett g', v.fett)}
+    </div>
+    <button type="button" class="tekstknapp fettyper-knapp" data-off="fettyper" aria-expanded="${harTyper}" aria-controls="off-fettyper">
+      Fettyper (valgfritt)<svg class="vare-pil" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <div id="off-fettyper" class="fettyper-felt"${harTyper ? '' : ' hidden'}>
+      <p class="dempet liten">Per 100 g. La feltet stå tomt hvis det ikke står på pakken.</p>
+      <div class="logg-felt logg-felt-fire">
+        ${FETTYPER.map(function (t) { return felt(t, FETT_NAVN[t].replace(' fett', '').replace('fett', '') + ' g', v[t]); }).join('')}
+      </div>
     </div>
     <p class="dempet liten">Valgfritt: hvor mye veier én porsjon og hele pakken? Da kan du logge «1 porsjon» i stedet for gram.</p>
     <div class="logg-felt">
@@ -320,6 +340,12 @@ async function lagreStrekkodeVare() {
     kcal: Math.round(kcal), protein: tall('protein') || 0, karbo: tall('karbo') || 0, fiber: tall('fiber') || 0, fett: tall('fett') || 0,
     porsjoner: {}, kilde: okt.vare.kilde || 'Egen'
   };
+  // Fettypene: tomt felt = ukjent, og lagres ikke
+  FETTYPER.forEach(function (t) { if (tall(t) >= 0 && tall(t) !== null) vare[t] = tall(t); });
+  // Andre enheter fra skanneren («beger» = 160 g) beholdes
+  Object.keys(okt.vare.porsjoner || {}).forEach(function (e) {
+    if (e !== 'porsjon' && e !== 'pakke') vare.porsjoner[e] = okt.vare.porsjoner[e];
+  });
   if (okt.vare.strekkode) vare.strekkode = okt.vare.strekkode;
   if (tall('porsjon') > 0) vare.porsjoner.porsjon = tall('porsjon');
   if (tall('pakke') > 0) vare.porsjoner.pakke = tall('pakke');
@@ -403,6 +429,12 @@ document.addEventListener('click', function (event) {
   const h = knapp.dataset.off;
   if (h === 'sok') slaaOppStrekkode(okt.boks.querySelector('[name=kode]').value);
   if (h === 'kamera') startKamera();
+  if (h === 'fettyper') {
+    const apen = knapp.getAttribute('aria-expanded') !== 'true';
+    knapp.setAttribute('aria-expanded', apen);
+    okt.boks.querySelector('#off-fettyper').hidden = !apen;
+    if (apen) okt.boks.querySelector('[name=mettet]').focus();
+  }
   if (h === 'koble') {
     // Husk det du har skrevet i feltene, så tegn knappene på nytt
     okt.kobling = knapp.dataset.kjerne;
@@ -422,3 +454,84 @@ document.addEventListener('submit', function (event) {
   event.preventDefault();
   sendStrekkodeSkjema();
 });
+
+// ----------------------------------------------------------
+// #vare= FRA SKANNEREN (versjon 16)
+// Oppskriftsskanneren (Claude-artefakten) kan lese næringsdeklarasjonen
+// på en pakke og åpne appen med #vare=<URL-kodet JSON>:
+//   { navn, merke, pakning_g, strekkode,
+//     per_100g: { kcal, fett, mettet_fett, enumettet_fett, flerumettet_fett,
+//                 transfett, omega_3, omega_6, karbohydrater, fiber, protein, … },
+//     enheter: [{ navn: '1 beger', gram: 160 }] }
+// Appen gjør den om til samme form som Mine varer, åpner matloggen
+// og viser skjemaet ferdig utfylt. Du sjekker tallene og lagrer.
+// ----------------------------------------------------------
+const SKANNER_FELT = {
+  kcal: 'kcal', protein: 'protein', karbo: 'karbohydrater', fiber: 'fiber', fett: 'fett',
+  mettet: 'mettet_fett', enumettet: 'enumettet_fett', flerumettet: 'flerumettet_fett',
+  trans: 'transfett', omega3: 'omega_3', omega6: 'omega_6'
+};
+
+// Skannerens JSON → en vare i samme form som Mine varer.
+// Tall som mangler blir null (tomme felt i skjemaet), ikke 0.
+function skannerTilVare(d) {
+  if (!d || typeof d !== 'object' || !d.per_100g || typeof d.per_100g !== 'object') return null;
+  function tall(x) {
+    const t = typeof x === 'string' ? Number(x.replace(',', '.')) : x;
+    return kjentTall(t) && t >= 0 ? t : null; // naering.js
+  }
+  const merke = typeof d.merke === 'string' ? d.merke.trim() : '';
+  let navn = typeof d.navn === 'string' ? d.navn.trim() : '';
+  if (merke && !navn.toLowerCase().includes(merke.toLowerCase())) navn = navn ? navn + ', ' + merke : merke;
+  const kode = renStrekkode(d.strekkode);
+  const gyldigKode = kode.length >= 8 && kode.length <= 14;
+
+  const vare = { id: gyldigKode ? 'egen-' + kode : 'egen-' + Date.now(), navn: navn, sok: merke ? [merke.toLowerCase()] : [],
+    porsjoner: {}, kilde: 'Skanner' };
+  Object.keys(SKANNER_FELT).forEach(function (felt) { vare[felt] = tall(d.per_100g[SKANNER_FELT[felt]]); });
+  if (vare.kcal !== null) vare.kcal = Math.round(vare.kcal);
+  if (gyldigKode) vare.strekkode = kode;
+  if (tall(d.pakning_g) > 0) vare.porsjoner.pakke = Math.round(tall(d.pakning_g));
+  // «1 beger» = 160 g → porsjoner.beger = 160. «2 skiver» = 70 g → skiver = 35.
+  (Array.isArray(d.enheter) ? d.enheter : []).forEach(function (e) {
+    if (!e || typeof e.navn !== 'string' || !(tall(e.gram) > 0)) return;
+    const m = e.navn.trim().toLowerCase().replace(/\(.*?\)/g, '').match(/^([\d.,]+)?\s*(.+)$/);
+    if (!m) return;
+    const antall = m[1] ? Number(m[1].replace(',', '.')) : 1;
+    const enhet = m[2].trim();
+    if (enhet && antall > 0 && enhet !== 'g') vare.porsjoner[enhet] = Math.round(tall(e.gram) / antall * 10) / 10;
+  });
+  return vare;
+}
+
+// Kalles fra app.js med teksten etter «#vare=». Adressen er da
+// allerede byttet til #matlogg.
+function taImotVare(kodetTekst) {
+  let vare = null;
+  try {
+    vare = skannerTilVare(JSON.parse(decodeURIComponent(kodetTekst)));
+  } catch (feil) {
+    vare = null;
+  }
+  if (!vare) {
+    visLoggMelding('Varen fra skanneren kunne ikke leses. Prøv å sende den på nytt.'); // matlogg.js
+    return;
+  }
+  // Har du varen i Mine varer fra før (samme strekkode)? Da oppdateres den.
+  const lagret = vare.strekkode && hentMineVarer().find(function (v) { return v.strekkode === vare.strekkode; });
+  if (lagret) vare.id = lagret.id;
+
+  apneLoggNy(null); // matlogg.js
+  loggValgt = { type: 'strekkode' };
+  startStrekkode(loggEl.skjema, {
+    ferdig: strekkodeTilLogg, vare: vare, kode: vare.strekkode || '',
+    status: (lagret ? 'Du har denne i Mine varer fra før. ' : '') + 'Fra skanneren. Sjekk tallene mot pakken før du lagrer.' +
+      (vare.kcal === null ? ' kcal mangler, så den må du fylle inn.' : '')
+  });
+  // Rett til skjemaet (ikke søkefeltet, som apneLoggNy ga fokus)
+  setTimeout(function () {
+    if (document.activeElement === loggEl.sok) loggEl.sok.blur();
+    const navn = loggEl.skjema.querySelector('[name=navn]');
+    (navn || loggEl.skjema).scrollIntoView({ block: 'center' });
+  }, 50);
+}

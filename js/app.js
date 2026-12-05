@@ -535,6 +535,15 @@ function visSideFraAdresse() {
     return;
   }
 
+  // #vare=<vare> kommer også fra skanneren (Næringsdeklarasjon).
+  // Matloggen åpnes med skjemaet for Mine varer ferdig utfylt.
+  if (raa.startsWith('vare=')) {
+    history.replaceState(null, '', location.pathname + location.search + '#matlogg');
+    visSideFraAdresse();
+    taImotVare(raa.slice('vare='.length)); // openfoodfacts.js
+    return;
+  }
+
   // decodeURIComponent gjør %C3%B8 om til «ø». try/catch i tilfelle
   // adressen er ødelagt.
   let adresse = raa;

@@ -16,6 +16,23 @@
 
 const NAERING_NOKKEL = 'naering';
 
+// ----------------------------------------------------------
+// FETTYPER (versjon 16)
+// Alle i gram, ved siden av «fett». Omega-3 og omega-6 er en del av
+// det flerumettede fettet. Et tall som mangler er UKJENT, ikke 0:
+// det lagres ikke, og vises som «–».
+// ----------------------------------------------------------
+const FETTYPER = ['mettet', 'enumettet', 'flerumettet', 'trans', 'omega3', 'omega6'];
+// De fire som til sammen er (nesten) hele fettet
+const FETT_DELER = ['mettet', 'enumettet', 'flerumettet', 'trans'];
+const FETT_NAVN = { mettet: 'Mettet fett', enumettet: 'Enumettet fett', flerumettet: 'Flerumettet fett', trans: 'Transfett', omega3: 'Omega-3', omega6: 'Omega-6' };
+// Matvaretabellens navn (nutrientId) på fettypene
+const FETT_MVT = { mettet: 'Mettet', enumettet: 'Enumet', flerumettet: 'Flerum', trans: 'Trans', omega3: 'Omega-3', omega6: 'Omega-6' };
+
+function kjentTall(x) {
+  return typeof x === 'number' && isFinite(x);
+}
+
 // Når appen ikke vet vekten. Gjennomsnitt, godt nok for et anslag.
 const STANDARD_VEKT = { boks: 400, fedd: 5, pakke: 400, pose: 200, beger: 300, neve: 30, bunt: 50, potte: 30, klype: 0.5 };
 
@@ -32,9 +49,9 @@ const BESKRIVELSER = ['fersk', 'ferske', 'finhakket', 'hakket', 'grovhakket', 'r
 
 // ----------------------------------------------------------
 // MATVARENE
-// Lastes først når en oppskrift vises (fila er ca. 60 kB).
+// Lastes først når en oppskrift vises (fila er ca. 80 kB pakket, 500 kB utpakket).
 // ----------------------------------------------------------
-let matvarer = null;      // [{ id, navn, sok, kcal, protein, karbo, fiber, fett, porsjoner }]
+let matvarer = null;      // [{ id, navn, sok, kcal, protein, karbo, fiber, fett, (fettyper), porsjoner }]
 let matvareHentet = '';  // når GitHub sist hentet Matvaretabellen
 let kallenavn = {};       // «rødløk» → { matvare (navnet i tabellen), enhet, vekter }
 let matvareLofte = null;
@@ -69,12 +86,15 @@ function hentMatvarer() {
 
 // Har du oppdatert tabellen i appen («Oppdater tabellen»), ligger
 // en nyere kopi i localStorage. Den nyeste av de to brukes.
+// En kopi uten fettyper (eldre enn versjon 2) brukes ikke.
 const TABELL_NOKKEL = 'matvaretabell';
+const TABELL_VERSJON = 2;
 
 function nyesteTabell(fraFila) {
   try {
     const lagret = JSON.parse(localStorage.getItem(TABELL_NOKKEL) || 'null');
-    if (lagret && Array.isArray(lagret.varer) && lagret.hentet >= (fraFila.hentet || '')) return lagret;
+    if (lagret && Array.isArray(lagret.varer) && (lagret.versjon || 1) >= (fraFila.versjon || 1) &&
+      lagret.hentet >= (fraFila.hentet || '')) return lagret;
   } catch (feil) { /* ødelagt kopi: bruk fila */ }
   return fraFila;
 }
@@ -94,22 +114,35 @@ const MAAL = {
   'kopp': 'kopp', 'glass': 'glass', 'plate': 'plate', 'filet': 'filet', 'terning': 'terning', 'stang': 'stang'
 };
 
+// Tallet for et næringsstoff, eller null når det mangler i tabellen
+function naeringEllerNull(mat, id) {
+  const c = (mat.constituents || []).find(function (x) { return x.nutrientId === id; });
+  return c && kjentTall(c.quantity) ? c.quantity : null;
+}
+
 function krympMatvare(mat) {
+  // De fem vanlige tallene: mangler de, regnes de som 0 (som før)
   function naering(id) {
-    const c = (mat.constituents || []).find(function (x) { return x.nutrientId === id; });
-    return c && typeof c.quantity === 'number' ? c.quantity : 0;
+    const tall = naeringEllerNull(mat, id);
+    return tall === null ? 0 : tall;
   }
   const porsjoner = {};
   (mat.portions || []).forEach(function (p) {
     const enhet = MAAL[p.portionName];
     if (enhet && p.unit === 'g' && !(enhet in porsjoner)) porsjoner[enhet] = p.quantity;
   });
-  return {
+  const vare = {
     id: mat.foodId, navn: mat.foodName, sok: mat.searchKeywords || [],
     kcal: mat.calories ? mat.calories.quantity : 0,
-    protein: naering('Protein'), karbo: naering('Karbo'), fiber: naering('Fiber'), fett: naering('Fett'),
-    porsjoner: porsjoner
+    protein: naering('Protein'), karbo: naering('Karbo'), fiber: naering('Fiber'), fett: naering('Fett')
   };
+  // Fettypene tas bare med når de finnes (mangler = ukjent, ikke 0)
+  FETTYPER.forEach(function (felt) {
+    const tall = naeringEllerNull(mat, FETT_MVT[felt]);
+    if (tall !== null) vare[felt] = tall;
+  });
+  vare.porsjoner = porsjoner;
+  return vare;
 }
 
 async function oppdaterMatvaretabell() {
@@ -118,6 +151,7 @@ async function oppdaterMatvaretabell() {
   const data = await svar.json();
   if (!data || !Array.isArray(data.foods) || data.foods.length < 500) throw new Error('Uventet svar fra Matvaretabellen');
   const tabell = {
+    versjon: TABELL_VERSJON,
     kilde: 'Matvaretabellen, Mattilsynet, www.matvaretabellen.no (CC BY 4.0)',
     hentet: new Date().toISOString().slice(0, 10),
     varer: data.foods.map(krympMatvare).filter(function (v) { return v.id && v.navn; })
