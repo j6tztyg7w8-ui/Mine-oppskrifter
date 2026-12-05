@@ -4046,3 +4046,122 @@ h2, h3 {
     font-weight: 800;
   }
 }
+
+/* ---------- «Lag et måltid» (maltid.js) ---------- */
+.ark-del {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vare-brikker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vare-brikke {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--glass-kant);
+  border-radius: 999px;
+  background: var(--glass-valgt);
+  box-shadow: var(--glass-valgt-skygge);
+  color: var(--tekst);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.vare-brikke::first-letter {
+  text-transform: uppercase;
+}
+
+.vare-brikke[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--lysgronn);
+  box-shadow: none;
+  color: var(--gronn-tekst);
+}
+
+/* Varer som ikke står i tabellen: stiplet kant, trykk for å søke */
+.vare-brikke.ukjent {
+  border: 1px dashed var(--kant);
+  background: transparent;
+  box-shadow: none;
+  color: var(--dempet);
+}
+
+.rett-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rett-rad {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--linje-lys);
+}
+
+.rett-rad:last-child {
+  border-bottom: 0;
+}
+
+.rett-navn {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.rett-navn .dempet {
+  font-size: 13px;
+}
+
+.tall-knapp {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border: 1px solid var(--kant);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tekst);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.gram-felt {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 700;
+}
+
+.gram-felt input {
+  width: 58px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 1px solid var(--glass-kant);
+  border-radius: 12px;
+  background: var(--glass-valgt);
+  color: var(--tekst);
+  font: inherit;
+  font-size: 16px; /* minst 16 px, ellers zoomer iPhone inn */
+  font-weight: 700;
+  text-align: right;
+}
+
+.ark-sum {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 14px;
+}
+
+.ark-sum span {
+  color: var(--dempet);
+}

@@ -249,6 +249,13 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - «Logg en vare» åpner søket som før. + på et måltid gjør det samme, med måltidet valgt. Skjemaene har knappene Frokost/Lunsj/Middag/Mellommåltid; standard er måltidet fra +, ellers klokkeslettet (og det følger klokkeslettet til du velger selv).
 - Endringer i loggen og restene kan angres med «Angre» i meldingen.
 
+**«Lag et måltid»** (arket nederfra, `js/maltid.js`):
+- Måltid og navn (valgfritt; tomt navn blir de to første ingrediensene, «Egg og ris»).
+- «Mine retter» (lagrede retter) fyller inn alle ingrediensene med ett trykk.
+- «Fra kjøkkenet mitt»: varene fra kjøkkenlista. Matvaren finnes med samme kobling som næringsutregningen for oppskrifter (også Mine varer og valgene du har gjort). Startvekt: 1 stk/porsjon når tabellen har det, ellers 100 g. Trykk igjen tar varen ut. Varer appen ikke finner, står med stiplet kant; trykk for å søke.
+- «I retten»: −/+ 10 g, et felt for gram, kcal og ×. «Søk etter flere ingredienser» legger treffet i retten.
+- Nederst: «Hele retten: … kcal · … g protein · … g fiber» og «Neste: Hvor mye spiste du?».
+
 ### Filter: «Mye protein» og «Mye fiber»
 - Filterknappene på Oppskrifter kan kombineres: velger du flere, vises oppskrifter som passer **alle** (f.eks. Vegetar + Under 30 min + Mye fiber). «Alle» nullstiller.
 - «Mye protein» og «Mye fiber» regnes ut fra næringsinnholdet, med grensene fra reglene for ernæringspåstander (EU, gjelder i Norge):
