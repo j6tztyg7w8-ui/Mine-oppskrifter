@@ -96,7 +96,7 @@ function visUlagret() {
 async function lagreIIcloud(visTekst) {
   const innhold = {
     app: 'oppskriftsbok',
-    versjon: 5,
+    versjon: 6,
     lagret: new Date().toISOString(),
     // Eksempeloppskriftene er ikke dine, så de lagres ikke
     oppskrifter: tilstand.erEksempler ? [] : tilstand.oppskrifter,
@@ -105,7 +105,8 @@ async function lagreIIcloud(visTekst) {
     regler: hentMineRegler(),
     bilder: bilderTilFila(),
     oda: { liste: hentOda(), lenke: hentOdaLenke() }, // oda.js
-    naering: hentNaeringValg() // naering.js: matvarer og vekter du har rettet
+    naering: hentNaeringValg(), // naering.js: matvarer og vekter du har rettet
+    mineVarer: hentMineVarer() // openfoodfacts.js: varer du har lagt inn selv (fra versjon 6)
   };
   // null, 2 gir pent innrykk, så fila er lett å lese
   try {
@@ -199,7 +200,9 @@ function behandleTekst(tekst, fraFil) {
     // Rettingene dine for næringsinnhold (fra versjon 5)
     naering: erHeleFila && data.naering && typeof data.naering === 'object'
       ? validerNaeringValg(data.naering)
-      : null
+      : null,
+    // Mine varer (fra versjon 6)
+    mineVarer: erHeleFila && Array.isArray(data.mineVarer) ? validerMineVarer(data.mineVarer) : null
   };
 
   // Oppskrifter med feil hoppes over. Vi viser hvorfor sammen med advarslene.
@@ -265,6 +268,9 @@ function visForhandsvisning(fra, merknader, fraFil) {
     if (fra.naering) {
       const antall = Object.keys(fra.naering.koblinger).length + Object.keys(fra.naering.vekter).length;
       if (antall) html += `<p>Næringsinnhold: ${antall} ${antall === 1 ? 'retting' : 'rettinger'} av matvarer og vekter.</p>`;
+    }
+    if (fra.mineVarer && fra.mineVarer.length) {
+      html += `<p>Mine varer: ${fra.mineVarer.length}. Nye legges til, de du har her beholdes.</p>`;
     }
     if (fra.regler) {
       html += `<p>Ingrediensgrupper: ${fra.regler.grupper.length} grupper og ${fra.regler.basisvarer.length} basisvarer. De erstatter dine.</p>`;
@@ -382,6 +388,7 @@ annetEl.knappLeggTil.addEventListener('click', async function () {
     localStorage.setItem(NAERING_NOKKEL, JSON.stringify(slaaSammenNaeringValg(hentNaeringValg(), fra.naering)));
     merkeHuske = new Map(); // naering.js: tallene kan ha endret seg
   }
+  if (fra.mineVarer) slaaSammenMineVarer(fra.mineVarer); // openfoodfacts.js
   ryddBilder(); // bilder.js: sletter bilder til oppskrifter som er borte
 
   // Prikken i menyen: borte hvis alt er likt fila, ellers på

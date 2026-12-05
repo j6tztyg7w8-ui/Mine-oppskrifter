@@ -50,7 +50,10 @@ function hentMatvarer() {
         const k = svar[1].kallenavn[navn];
         kallenavn[normaliser(navn)] = typeof k === 'string' ? { matvare: k } : k;
       });
-      const egne = (svar[1].varer || []).map(function (v) { return Object.assign({ sok: [], porsjoner: {}, egen: true }, v); });
+      // Mine varer (lagret i appen, f.eks. fra strekkode, se openfoodfacts.js)
+      // kommer først, så varene fra data/egne-varer.json.
+      const mine = typeof hentMineVarer === 'function' ? hentMineVarer() : [];
+      const egne = mine.concat(svar[1].varer || []).map(function (v) { return Object.assign({ sok: [], porsjoner: {}, egen: true }, v); });
       const egneNavn = egne.map(function (v) { return v.navn.toLowerCase(); });
       // Egne varer med samme navn som i Matvaretabellen erstatter dem
       matvarer = egne.concat(svar[0].varer.filter(function (v) { return !egneNavn.includes(v.navn.toLowerCase()); }));

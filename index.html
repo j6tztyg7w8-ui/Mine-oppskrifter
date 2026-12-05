@@ -183,6 +183,7 @@
           <input id="logg-sok" type="search" placeholder="Søk etter oppskrift eller matvare" aria-label="Søk etter oppskrift eller matvare" autocomplete="off" enterkeyhint="search">
         </div>
         <ul id="logg-treff" class="naering-treff"></ul>
+        <button type="button" class="tekstknapp" data-handling="strekkode">+ Strekkode (Open Food Facts)</button>
         <button type="button" class="tekstknapp" data-handling="egen">+ Skriv inn selv (står ikke i tabellen)</button>
         <form id="logg-skjema" class="naering-panel logg-skjema" hidden></form>
         <div id="logg-igjen"></div>
@@ -449,7 +450,7 @@
           </div>
           <p class="dempet liten">Automatisk følger innstillingen på iPhonen eller iPaden.</p>
           <!-- Økes ved hver endring, så du kan se at du har nyeste versjon -->
-          <p class="dempet liten versjon">Versjon 2026-12-04 · 11</p>
+          <p class="dempet liten versjon">Versjon 2026-12-05 · 12</p>
         </div>
       </section>
     </main>
@@ -517,6 +518,7 @@
   <script src="js/naering.js" defer></script>
   <script src="js/snarveier.js" defer></script>
   <script src="js/matlogg.js" defer></script>
+  <script src="js/openfoodfacts.js" defer></script>
   <script src="js/annet.js" defer></script>
 </body>
 </html>

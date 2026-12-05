@@ -2979,3 +2979,28 @@ p.naering-kort {
 .snarvei-reserve[hidden] {
   display: none;
 }
+
+/* ---------- Strekkode / Open Food Facts (openfoodfacts.js) ---------- */
+.off-rad {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.off-rad .logg-bred {
+  flex: 1;
+  margin: 0;
+}
+.off-kamera-knapp {
+  width: 100%;
+  margin-top: 10px;
+}
+.off-kamera {
+  margin-top: 10px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #000;
+}
+.off-kamera video {
+  width: 100% !important;
+  display: block;
+}

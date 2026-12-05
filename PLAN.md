@@ -259,3 +259,9 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - **Oppskriftsskanneren:** https://claude.ai/artifact/Te5wemJ897PHJ8yGzXj7dL. Den lager oppskrift-JSON fra bilder.
 - **Oda-handleliste:** En Claude-artefakt som bruker Oda-connectoren. Den bygges i Claude-chatten.
 - **Snarveier:** «Lagre oppskrifter» lagrer fila i iCloud. Oppskrift steg for steg i `SNARVEIER.md`.
+
+## Strekkode og Open Food Facts (versjon 12)
+- «+ Strekkode (Open Food Facts)» i matloggen: skriv eller skann strekkoden (kamera via html5-qrcode 2.3.8 fra unpkg, lastes først når du trykker).
+- Appen ser først i «Mine varer», så i Open Food Facts (`https://world.openfoodfacts.org/api/v2/product/{strekkode}.json`). Finnes ikke varen, fyller du inn tallene selv.
+- Lagrede varer ligger i localStorage (`mineVarer`) med næring per 100 g og valgfrie porsjoner (`porsjon`, `pakke`). De er med i søket og i næringsutregningen, og i `oppskrifter.json` (versjon 6, feltet `mineVarer`).
+- Koden ligger i `js/openfoodfacts.js`.

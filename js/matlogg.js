@@ -236,9 +236,11 @@ function visLoggTreff() {
     // Næringstabellen er ikke lastet ennå: last den og søk på nytt
     hentMatvarer().then(visLoggTreff).catch(function () {});
   } else {
-    friSok(tekst, 8).forEach(function (v) {
+    // Mine varer først, så Matvaretabellen (sort er stabil, så
+    // rekkefølgen innenfor hver gruppe beholdes)
+    friSok(tekst, 16).sort(function (a, b) { return (b.egen ? 1 : 0) - (a.egen ? 1 : 0); }).slice(0, 8).forEach(function (v) {
       knapper.push(`<li><button type="button" class="naering-treff-knapp" data-handling="velg-matvare" data-id="${trygg(v.id)}">
-        <span>${trygg(v.navn)}</span><span class="dempet">${rundAv(v.kcal)} kcal/100 g</span></button></li>`);
+        <span>${trygg(v.navn)}</span><span class="dempet">${v.egen ? 'Min vare · ' : ''}${rundAv(v.kcal)} kcal/100 g</span></button></li>`);
     });
   }
   loggEl.treff.innerHTML = knapper.length ? knapper.join('') : '<li class="dempet">Ingen treff. Prøv et kortere ord.</li>';
@@ -248,6 +250,7 @@ function visLoggTreff() {
 function visLoggSkjema() {
   if (!loggValgt) { loggEl.skjema.hidden = true; loggEl.skjema.innerHTML = ''; return; }
   if (loggValgt.type === 'egen') { visEgetSkjema(); return; }
+  if (loggValgt.type === 'strekkode') { visStrekkodeSkjema(); return; } // openfoodfacts.js
   const enheter = enheterFor(loggValgt);
   // Standard: 1 av første mål (1 beger, 1 stk), eller 100 g.
   // For en oppskrift: den første enheten (1 skive, eller 1 porsjon).
@@ -387,6 +390,11 @@ loggEl.side.addEventListener('click', function (event) {
     loggValgt = { type: 'egen' };
     visLoggSkjema();
   }
+  if (h === 'strekkode') {
+    // Skjemaet og oppslaget ligger i openfoodfacts.js
+    loggValgt = { type: 'strekkode', kode: '', vare: null, status: '' };
+    visLoggSkjema();
+  }
   if (h === 'avbryt') {
     loggValgt = null;
     visLoggSkjema();
@@ -417,6 +425,8 @@ loggEl.skjema.addEventListener('change', visLoggForhandsvisning);
 
 loggEl.skjema.addEventListener('submit', function (event) {
   event.preventDefault();
+  // Strekkode-skjemaet har sin egen «send» (openfoodfacts.js)
+  if (loggValgt && loggValgt.type === 'strekkode') { sendStrekkodeSkjema(); return; }
   const l = lesLoggSkjema();
   if (!l) return;
   loggValgt = null;

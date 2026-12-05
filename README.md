@@ -24,6 +24,7 @@ Se [PLAN.md](PLAN.md) for hva appen skal gjøre og i hvilken rekkefølge den byg
 | `sw.js` | Sørger for at appen på hjem-skjermen alltid henter nyeste versjon (og åpner uten nett). |
 | `js/snarveier.js` | Lagring uten delingsmeny: kopierer til utklippstavla og starter snarveiene «Lagre oppskrifter/kjøkken/matlogg» og «Hent oppskrifter/matlogg». |
 | `js/matlogg.js` | Matloggen (Annet › Personlig): hva du spiser, sum per dag, og matlogg.json til iCloud. |
+| `js/openfoodfacts.js` | Strekkode i matloggen: slår opp i Mine varer og Open Food Facts, og lagrer varen i Mine varer. |
 | `js/annet.js` | Siden «Annet»: lagre i og hente fra iCloud, lim inn og lys/mørk modus. |
 | `data/ingrediensgrupper.json` | Varer som kan erstatte hverandre («Kan funke»), og basisvarer som ikke telles. |
 | `data/matvarer.json` | Matvaretabellen (Mattilsynet, CC BY 4.0), krympet til det appen trenger. Lages av `verktoy/hent-matvarer.mjs`. |
