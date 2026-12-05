@@ -568,3 +568,100 @@ function porsjonerIFoering(l, oppskrift) {
   const p = l.mengde * porsjonsandel(oppskrift, l.enhet); // matlogg.js
   return p > 0 ? p : null;
 }
+
+// ==========================================================
+// «BYTT» EN INGREDIENS I «ENDRE RETT» (versjon 17, mockup 18)
+// Forslag fra samme ingrediensgruppe (data/ingrediensgrupper.json og
+// dine egne grupper, se kjokken.js): først det du har i kjøkkenet,
+// så andre varer i gruppen fra Mine varer og Matvaretabellen.
+// Velger du en, beholder raden grammene og får ny vare og nytt navn.
+// ----------------------------------------------------------
+
+// Gruppene ingrediensen står i (på navnet, eller varens navn)
+function grupperFor(i) {
+  const v = i.matvareId ? matvareMedId(i.matvareId) : null;
+  return ingrediensregler.grupper.filter(function (g) { // kjokken.js
+    return g.some(function (x) { return likNavn(x, i.navn) || (v && likNavn(x, v.navn)); });
+  });
+}
+
+// Maks 5 forslag: [{ vare, har }]
+function byttForslag(i) {
+  const grupper = grupperFor(i);
+  const medlemmer = [];
+  grupper.forEach(function (g) { g.forEach(function (x) { if (!medlemmer.includes(x)) medlemmer.push(x); }); });
+  const andre = medlemmer.filter(function (x) { return !likNavn(x, i.navn); });
+  const ut = [];
+  function legg(v, har) {
+    if (!v || v.id === i.matvareId || ut.some(function (f) { return f.vare.id === v.id || f.vare.navn === v.navn; }) || ut.length >= 5) return;
+    ut.push({ vare: v, har: har });
+  }
+  // 1. Fra kjøkkenet, i samme gruppe
+  hentKjokken().forEach(function (k) {
+    if (andre.some(function (x) { return likNavn(x, k.navn); })) legg(matvareForNavn(k.navn), true); // maltid.js
+  });
+  // 2. Andre varer i gruppen (Mine varer og Matvaretabellen)
+  andre.forEach(function (x) { legg(finnMatvare(x, ''), false); }); // naering.js
+  return { forslag: ut, gruppe: medlemmer.slice(0, 3).join(', ') };
+}
+
+function visByttPanel() {
+  const nr = lagRett.bytt;
+  const i = lagRett.ingredienser[nr];
+  if (!i) { lagRett.bytt = null; return; }
+  const b = byttForslag(i);
+  const gram = Math.round(i.gram);
+  ark.insertAdjacentHTML('beforeend', `
+    <div class="bytt-hinne" data-ark="lukk-bytt"></div>
+    <section class="bytt-panel" role="group" aria-labelledby="bytt-tittel">
+      <div class="ark-topp">
+        <div>
+          <h2 id="bytt-tittel" tabindex="-1">Bytt ${trygg(forsteDel(i.navn).toLowerCase())} med …</h2>
+          <p class="dempet ark-undertekst">Beholder ${gram} g${b.gruppe ? ' · samme gruppe: ' + trygg(b.gruppe) : ''}</p>
+        </div>
+        <button type="button" class="tekstknapp" data-ark="lukk-bytt">Lukk</button>
+      </div>
+      ${b.forslag.length ? `<ul class="bytt-liste">${b.forslag.map(function (f) {
+        return `<li><button type="button" class="bytt-valg" data-ark="velg-bytt" data-id="${trygg(f.vare.id)}">
+            <span class="bytt-valg-tekst"><strong>${trygg(f.vare.navn)}</strong>
+              <span class="dempet">${f.har ? 'Fra kjøkkenet ditt' : f.vare.egen ? 'Mine varer' : 'Matvaretabellen'}</span></span>
+            ${f.har ? '<span class="naering-merke">Har</span>' : ''}
+            <span class="bytt-kcal">${Math.round((f.vare.kcal || 0) * i.gram / 100)} kcal</span>
+          </button></li>`;
+      }).join('')}</ul>` : '<p class="dempet">Fant ingen andre varer i samme ingrediensgruppe. Søk etter varen i stedet.</p>'}
+      <button type="button" class="tekstknapp bytt-sok" data-ark="bytt-sok">Søk etter en annen vare</button>
+    </section>`);
+  document.getElementById('bytt-tittel').focus({ preventScroll: true });
+}
+
+// Ny vare på raden: samme gram, nytt navn, «Byttet fra …»
+function byttIngrediens(nr, m) {
+  const i = lagRett.ingredienser[nr];
+  if (!i || !m) return;
+  if (!i.byttetFra) i.byttetFra = i.navn; // det opprinnelige navnet, også etter flere bytter
+  i.matvareId = m.id;
+  i.navn = m.navn;
+  delete i.per100;
+  delete i.fast;
+  if (i.byttetFra === i.navn) delete i.byttetFra; // byttet tilbake
+  lagRett.bytt = null;
+  lagRett.erstatt = null;
+  lagRett.sok = '';
+  visLagMaltid();
+}
+
+Object.assign(arkHandlinger, { // maltid.js
+  'bytt': function (knapp) { lagRett.bytt = Number(knapp.dataset.nr); visLagMaltid(); },
+  'lukk-bytt': function () { lagRett.bytt = null; visLagMaltid(); },
+  'velg-bytt': function (knapp) { byttIngrediens(lagRett.bytt, matvareMedId(knapp.dataset.id)); },
+  'bytt-sok': function () {
+    // Det vanlige søket i «I retten», som «Finn vare»: grammene blir stående
+    lagRett.erstatt = lagRett.bytt;
+    lagRett.bytt = null;
+    lagRett.sok = '';
+    visLagMaltid();
+    const felt = document.getElementById('rett-sok');
+    felt.scrollIntoView({ block: 'center' });
+    felt.focus({ preventScroll: true });
+  }
+});

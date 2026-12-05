@@ -365,7 +365,9 @@ function visLagMaltid() {
     return `<li class="rett-rad${ukjent ? ' ukjent-rad' : ''}">
             <span class="rett-navn"><strong>${trygg(kortNavn(i.navn))}</strong>${ukjent
               ? ''
-              : `<span class="dempet" data-kcal="${nr}">${Math.round(ingrediensNaering(i).kcal)} kcal</span>`}</span>
+              : `<span class="rett-under"><span class="dempet" data-kcal="${nr}">${Math.round(ingrediensNaering(i).kcal)} kcal</span>${endre && i.matvareId
+                ? `<button type="button" class="bytt-knapp" data-ark="bytt" data-nr="${nr}" aria-label="Bytt ${trygg(i.navn)}">Bytt</button>` : ''}</span>`}
+              ${i.byttetFra ? `<span class="byttet-fra">Byttet fra ${trygg(kortNavn(i.byttetFra))}</span>` : ''}</span>
             ${mengde}
             <button type="button" class="ikonknapp" data-ark="fjern" data-nr="${nr}" aria-label="Ta ut ${trygg(i.navn)}">${ODA_KRYSS}</button>
             ${ukjent ? `<span class="mangler-naering ukjent-tekst">Mangler næring – fyll inn ${endre ? 'nå eller ' : ''}senere</span>
@@ -440,6 +442,7 @@ function visLagMaltid() {
          </div>`,
     true);
   visRettTreff();
+  if (r.bytt !== undefined && r.bytt !== null && typeof visByttPanel === 'function') visByttPanel(); // rett.js
 }
 
 // Summen nederst, uten å tegne alt på nytt
@@ -552,6 +555,11 @@ Object.assign(arkHandlinger, {
   },
   'legg-til': function (knapp) {
     const m = matvareMedId(knapp.dataset.id);
+    if (lagRett.erstatt !== null && lagRett.ingredienser[lagRett.erstatt] && !erUkjent(lagRett.ingredienser[lagRett.erstatt])) {
+      // «Søk etter en annen vare» fra «Bytt» (rett.js): samme gram, ny vare
+      byttIngrediens(lagRett.erstatt, m);
+      return;
+    }
     if (lagRett.erstatt !== null && lagRett.ingredienser[lagRett.erstatt]) {
       // «Finn vare» for en ukjent ingrediens: den får næring, overalt (rett.js)
       const navn = lagRett.ingredienser[lagRett.erstatt].navn;
