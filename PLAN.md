@@ -263,6 +263,8 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - Loggføringen får `enhet: "andel"` (eller `"g"`), `andel` og `maltid`.
 - Oppskrifter: i skjemaet for en oppskrift står «Andel av hele oppskriften …». Andelen gjelder alle porsjonene til sammen (hele kjelen). Hele vekten er `porsjonsvekt × porsjoner` når den er kjent, ellers skriver du den inn eller veier kjelen.
 
+**Spis av restene:** samme ark, men 100 % er det som er igjen (og «hele vekten» er `gramHele × andelIgjen`). Loggføringen heter «Rester: navn», og `andel` er andelen av hele retten slik den ble laget. «Behold X % som rester» (på som standard); står den av, forsvinner resten. Rester eldre enn 4 dager får merknaden «Laget for X dager siden», men stopper deg ikke.
+
 ### Filter: «Mye protein» og «Mye fiber»
 - Filterknappene på Oppskrifter kan kombineres: velger du flere, vises oppskrifter som passer **alle** (f.eks. Vegetar + Under 30 min + Mye fiber). «Alle» nullstiller.
 - «Mye protein» og «Mye fiber» regnes ut fra næringsinnholdet, med grensene fra reglene for ernæringspåstander (EU, gjelder i Norge):

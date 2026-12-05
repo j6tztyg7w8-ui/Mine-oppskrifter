@@ -713,3 +713,21 @@ function apneOppskriftAndel(oppskrift, maltid) {
     gramSum: v ? v.gram * porsjoner : null
   });
 }
+
+// ==========================================================
+// SPIS AV RESTENE
+// Samme ark som «Hvor mye spiste du?», men 100 % er det som er igjen.
+// Loggføringen heter «Rester: navn». «Behold X % som rester» av gjør
+// at resten forsvinner etter loggingen.
+// ----------------------------------------------------------
+function apneSpisRest(id) {
+  const rest = hentRester().find(function (r) { return r.id === id; });
+  if (!rest) return;
+  const dager = dagerSiden(rest.laget); // matlogg.js
+  apneHvorMye({
+    kilde: 'rest', navn: rest.navn, maltid: standardMaltid(), rest: rest,
+    hele: ganger(rest.hele, rest.andelIgjen),
+    gramSum: rest.gramHele ? rest.gramHele * rest.andelIgjen : null,
+    restGammel: dager > 4 ? dager : 0
+  });
+}
