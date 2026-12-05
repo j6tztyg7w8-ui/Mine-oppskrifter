@@ -365,7 +365,7 @@ function visErstatninger(erstattes, kjokken) {
       <h4 id="erstatt-tittel" class="erstatt-tittel">${ERSTATT_IKON}Kan erstattes med det du har</h4>
       ${erstattes.map(function (e) {
         const vare = kjokken.find(function (v) { return v.navn === e.vare; });
-        const sted = vare ? (vare.sted === 'Skap' ? 'fra skapet' : 'fra kjøleskapet') : '';
+        const sted = vare && STED_BESTEMT[vare.sted] ? 'fra ' + STED_BESTEMT[vare.sted] : ''; // kjokken.js
         const forklaring = e.grunn === 'gruppe'
           ? 'Samme gruppe i ingrediensgruppene.'
           : 'Samme vare uten type' + (kjerneNavn(e.vare).length < kjerneNavn(e.ingrediens.navn).length

@@ -37,11 +37,14 @@ function visKjokken() {
 // ----------------------------------------------------------
 function visVarer() {
   const kjokken = hentKjokken();
-  // «9 varer · 4 i kjøleskapet» under overskriften
-  const iKjoleskap = kjokken.filter(function (v) { return v.sted === 'Kjøleskap'; }).length;
-  document.getElementById('kjokken-undertittel').textContent = kjokken.length
-    ? kjokken.length + (kjokken.length === 1 ? ' vare' : ' varer') + ' · ' + iKjoleskap + ' i kjøleskapet'
-    : 'Ingen varer ennå';
+  // «24 varer · 9 i kjøleskapet · 3 i fryseren» under overskriften
+  // (kjøleskapet og fryseren, når det er noe der)
+  const deler = [kjokken.length + (kjokken.length === 1 ? ' vare' : ' varer')];
+  ['Kjøleskap', 'Fryser'].forEach(function (sted) {
+    const antall = kjokken.filter(function (v) { return v.sted === sted; }).length;
+    if (antall) deler.push(antall + ' i ' + STED_BESTEMT[sted]); // kjokken.js
+  });
+  document.getElementById('kjokken-undertittel').textContent = kjokken.length ? deler.join(' · ') : 'Ingen varer ennå';
 
   if (kjokken.length === 0) {
     kjEl.lister.innerHTML = '<p class="dempet">Kjøkkenet er tomt. Skriv inn det du har, for eksempel egg, løk og ris.</p>';
@@ -160,6 +163,9 @@ function variantPanelHtml(v, ider, valgt) {
         <ul class="naering-treff" id="variant-mine-treff"></ul>
       </div>
       <form class="variant-skjema logg-skjema" hidden></form>
+      <label class="sted-rad flytt-rad"><span>Ligger i</span>
+        ${stedValgHtml('data-flytt="' + trygg(v.navn) + '" aria-label="Flytt ' + trygg(v.navn) + ' til et annet sted"', v.sted)}
+      </label>
       <button type="button" class="tekstknapp fjern-vare" data-handling="fjern-vare" data-navn="${trygg(v.navn)}">Fjern ${trygg(v.navn)} fra kjøkkenet</button>
     </div>`;
 }
@@ -252,9 +258,19 @@ function velgMineVare(id) {
 }
 
 function visStedValg() {
-  kjEl.stedValg.querySelectorAll('button').forEach(function (knapp) {
-    knapp.setAttribute('aria-pressed', knapp.dataset.sted === valgtSted);
-  });
+  kjEl.stedValg.value = valgtSted;
+}
+
+// Flytter en vare til et annet sted (nedtrekksmenyen i panelet)
+function flyttVare(navn, sted) {
+  const kjokken = hentKjokken();
+  const vare = kjokken.find(function (v) { return v.navn === navn; });
+  if (!vare || !STEDER.includes(sted) || vare.sted === sted) return;
+  vare.sted = sted;
+  brukNyttKjokken(kjokken);
+  visKjokkenMelding('Flyttet ' + trygg(navn) + ' til ' + STED_BESTEMT[sted] + '.');
+  const rad = kjEl.lister.querySelector('.vare-rad-boks.apen .vare-rad');
+  if (rad) { rad.scrollIntoView({ block: 'nearest' }); rad.focus(); }
 }
 
 // Lagrer en ny kjøkkenliste og tegner alt på nytt.
@@ -288,7 +304,7 @@ kjEl.skjema.addEventListener('submit', function (event) {
   const kjokken = hentKjokken();
   const finnes = kjokken.find(function (v) { return v.navn === navn; });
   if (finnes) {
-    visKjokkenMelding('Du har allerede ' + trygg(navn) + ' i ' + finnes.sted.toLowerCase() + '.');
+    visKjokkenMelding('Du har allerede ' + trygg(navn) + ' i ' + (STED_BESTEMT[finnes.sted] || finnes.sted.toLowerCase()) + '.');
   } else {
     kjokken.push({ navn: navn, sted: valgtSted });
     brukNyttKjokken(kjokken);
@@ -298,12 +314,9 @@ kjEl.skjema.addEventListener('submit', function (event) {
   kjEl.nyVare.focus(); // tastaturet blir stående, så du kan skrive neste vare
 });
 
-// Velg Kjøleskap eller Skap
-kjEl.stedValg.addEventListener('click', function (event) {
-  const knapp = event.target.closest('button');
-  if (!knapp) return;
-  valgtSted = knapp.dataset.sted;
-  visStedValg();
+// Velg sted for nye varer (Kjøleskap, Fryser, Skap eller Krydder)
+kjEl.stedValg.addEventListener('change', function () {
+  valgtSted = kjEl.stedValg.value;
 });
 
 // Trykk på en vare for å se variantene, og knappene i panelet
@@ -337,6 +350,11 @@ kjEl.lister.addEventListener('click', function (event) {
 // Søket i «Velg fra Mine varer»
 kjEl.lister.addEventListener('input', function (event) {
   if (event.target.id === 'variant-mine-sok') visMineVarerTreff();
+});
+
+// «Ligger i»: flytt varen
+kjEl.lister.addEventListener('change', function (event) {
+  if (event.target.dataset.flytt) flyttVare(event.target.dataset.flytt, event.target.value);
 });
 
 function fjernVare(navn) {

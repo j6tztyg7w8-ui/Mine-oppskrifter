@@ -130,10 +130,14 @@
               <input id="ny-vare" type="text" placeholder="Ny vare, f.eks. egg" aria-label="Ny vare" autocomplete="off" enterkeyhint="done">
               <button type="submit" class="knapp">Legg til</button>
             </div>
-            <div id="sted-valg" class="segment" role="group" aria-label="Hvor ligger varen?">
-              <button type="button" data-sted="Kjøleskap">Kjøleskap</button>
-              <button type="button" data-sted="Skap">Skap</button>
-            </div>
+            <label class="sted-rad"><span>Legg i</span>
+              <select id="sted-valg" class="sted-velger" aria-label="Hvor ligger varen?">
+                <option value="Kjøleskap">Kjøleskap</option>
+                <option value="Fryser">Fryser</option>
+                <option value="Skap">Skap</option>
+                <option value="Krydder">Krydder</option>
+              </select>
+            </label>
           </form>
 
           <p id="kjokken-melding" class="angre" role="status" hidden></p>

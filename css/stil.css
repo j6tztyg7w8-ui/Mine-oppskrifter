@@ -5485,3 +5485,16 @@ button.erstatt-merke::after {
   background: var(--glass-valgt);
   border-color: var(--glass-kant);
 }
+
+/* «Legg i: [Kjøleskap ▾]» og «Ligger i» (versjon 18) */
+.sted-rad {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sted-rad .sted-velger {
+  flex: 0 1 auto;
+  min-width: 150px;
+}

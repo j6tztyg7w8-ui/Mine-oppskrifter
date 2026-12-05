@@ -9,7 +9,10 @@
 'use strict';
 
 const KJOKKEN_NOKKEL = 'kjokken';
-const STEDER = ['Kjøleskap', 'Skap'];
+// Fire steder (versjon 18). Gamle filer har bare Kjøleskap og Skap.
+const STEDER = ['Kjøleskap', 'Fryser', 'Skap', 'Krydder'];
+// «i kjøleskapet», «fra fryseren» osv.
+const STED_BESTEMT = { 'Kjøleskap': 'kjøleskapet', 'Fryser': 'fryseren', 'Skap': 'skapet', 'Krydder': 'krydderhylla' };
 
 // REGLENE FOR MATCHING
 // grupper:    varer som kan erstatte hverandre («Kan funke»)
@@ -181,12 +184,13 @@ function lagreKjokken(liste) {
 
 // Rydder en kjøkkenliste fra fila i iCloud: gyldige navn, kjent sted,
 // og ingen doble varer. Godtar også ren tekst («egg»).
+// Et ukjent sted (eller ingen) blir «Skap».
 function validerKjokken(liste) {
   const ryddet = [];
   (Array.isArray(liste) ? liste : []).forEach(function (vare) {
     const navn = normaliser(typeof vare === 'string' ? vare : vare && vare.navn);
     if (!navn) return;
-    const sted = vare && STEDER.includes(vare.sted) ? vare.sted : 'Kjøleskap';
+    const sted = vare && STEDER.includes(vare.sted) ? vare.sted : 'Skap';
     if (!ryddet.some(function (v) { return v.navn === navn; })) {
       ryddet.push({ navn: navn, sted: sted });
     }
