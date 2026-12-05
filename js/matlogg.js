@@ -430,7 +430,8 @@ function visLoggIgjen(logg) {
     <div class="logg-igjen-knapper">
       ${nylig.map(function (i) {
         const l = logg[i];
-        return `<button type="button" class="filterknapp" data-handling="igjen" data-nr="${i}">${trygg(kortNavn(l.hva))} · ${trygg(mengdeTekst(l))}</button>`;
+        const bak = ' · ' + mengdeTekst(l);
+        return `<button type="button" class="filterknapp brikke-kutt" data-handling="igjen" data-nr="${i}"${brikkeAttr('Logg igjen: ' + l.hva + bak)}>${brikkeInnhold(kortNavn(l.hva), bak)}</button>`;
       }).join('')}
     </div>` : '';
 }

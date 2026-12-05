@@ -55,6 +55,18 @@ function trygg(tekst) {
     .replace(/"/g, '&quot;');
 }
 
+// Brikker med lange navn (versjon 18): navnet kuttes med «…», mens
+// det foran («+ », «✓ ») og mengden bak («· 100 g») alltid synes.
+// Hele teksten ligger i aria-label og title (brikkeAttr).
+function brikkeInnhold(navn, bak, foran) {
+  return (foran ? `<span class="brikke-fast">${trygg(foran)}</span>` : '') +
+    `<span class="brikke-navn">${trygg(navn)}</span>` +
+    (bak ? `<span class="brikke-fast">${trygg(bak)}</span>` : '');
+}
+function brikkeAttr(tekst) {
+  return ` aria-label="${trygg(tekst)}" title="${trygg(tekst)}"`;
+}
+
 // Ikonet med kniv og gaffel, brukt som bilde i lista og på oppskriften.
 const BESTIKK_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-2 0-3.5 2.5-3.5 7H17"/></svg>';
 

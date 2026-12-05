@@ -233,7 +233,7 @@ function koblingHtml(s) {
         <button type="button" class="vare-brikke ny-kjokken-brikke" data-off="ny-kjokken" aria-expanded="${apen}" aria-controls="ny-kjokken-rad">+ Legg i kjøkkenet</button>
         ${varer.map(function (k) {
           const kjerne = kjerneNavn(k.navn);
-          return `<button type="button" class="vare-brikke" data-off="koble" data-kjerne="${trygg(kjerne)}" aria-pressed="${s.kobling === kjerne}" title="${trygg(k.navn)}"><span class="brikke-navn">${trygg(k.navn)}</span></button>`;
+          return `<button type="button" class="vare-brikke brikke-kutt" data-off="koble" data-kjerne="${trygg(kjerne)}" aria-pressed="${s.kobling === kjerne}"${brikkeAttr(k.navn)}>${brikkeInnhold(k.navn)}</button>`; // app.js
         }).join('')}
         <button type="button" class="vare-brikke" data-off="koble" data-kjerne="" aria-pressed="${!s.kobling}">Ingen</button>
       </div>

@@ -5506,3 +5506,49 @@ button.erstatt-merke::after {
 .bare-en-gang + .dempet {
   margin-top: -14px;
 }
+
+/* ---------- Versjon 18: lange navn går ikke ut av skjermen ----------
+   Brikker og pilleknapper blir aldri bredere enn plassen de har.
+   Navnet kuttes med «…», mens mengden («· 100 g») alltid synes. */
+.vare-brikke,
+.filterknapp {
+  max-width: 100%;
+  min-width: 0;
+}
+.brikke-kutt {
+  display: inline-flex;
+  align-items: center;
+  overflow: hidden;
+}
+.brikke-kutt .brikke-navn {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.brikke-kutt .brikke-fast {
+  flex: 0 0 auto;
+  white-space: pre; /* mellomrommet i «· 100 g» og «+ » blir stående */
+}
+/* Stor forbokstav, som før (::first-letter virker ikke på en flex-boks) */
+.vare-brikke.brikke-kutt::first-letter {
+  text-transform: none;
+}
+.vare-brikke .brikke-navn::first-letter {
+  text-transform: uppercase;
+}
+/* Rader og treff med lange navn: bryt heller ordet enn å gjøre siden bredere */
+.naering-treff-knapp,
+.variant-tekst,
+.vare-rad-tekst,
+.logg-rad,
+.bytt-valg {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.vare-brikker,
+.logg-igjen-knapper {
+  min-width: 0;
+  max-width: 100%;
+}

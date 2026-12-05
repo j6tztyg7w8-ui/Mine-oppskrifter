@@ -349,10 +349,10 @@ function visLagMaltid() {
     const m = matvareForNavn(vare.navn);
     const navn = vare.navn.charAt(0).toUpperCase() + vare.navn.slice(1);
     if (!m) {
-      return `<button type="button" class="vare-brikke ukjent" data-ark="sok-vare" data-navn="${trygg(vare.navn)}" title="Fant ikke varen i tabellen. Trykk for å søke.">${trygg(navn)}?</button>`;
+      return `<button type="button" class="vare-brikke ukjent brikke-kutt" data-ark="sok-vare" data-navn="${trygg(vare.navn)}" aria-label="${trygg(navn)}: fant ikke varen i tabellen. Trykk for å søke." title="${trygg(navn)}: fant ikke varen i tabellen. Trykk for å søke.">${brikkeInnhold(navn, '?')}</button>`;
     }
     const med = iRetten.includes(m.id);
-    return `<button type="button" class="vare-brikke" data-ark="kjokken-vare" data-navn="${trygg(vare.navn)}" aria-pressed="${med}">${med ? '✓ ' : '+ '}${trygg(navn)}</button>`;
+    return `<button type="button" class="vare-brikke brikke-kutt" data-ark="kjokken-vare" data-navn="${trygg(vare.navn)}" aria-pressed="${med}"${brikkeAttr(navn)}>${brikkeInnhold(navn, '', med ? '✓ ' : '+ ')}</button>`;
   }).join('');
 
   const rader = r.ingredienser.map(function (i, nr) {
@@ -419,7 +419,7 @@ function visLagMaltid() {
     ${!endre && retter.length ? `<div class="ark-del">
       <h3 class="kort-etikett">Mine retter</h3>
       <div class="vare-brikker">${retter.map(function (rett) {
-        return `<button type="button" class="vare-brikke" data-ark="bruk-rett" data-id="${trygg(rett.id)}">${trygg(rett.navn)}</button>`;
+        return `<button type="button" class="vare-brikke brikke-kutt" data-ark="bruk-rett" data-id="${trygg(rett.id)}"${brikkeAttr(rett.navn)}>${brikkeInnhold(rett.navn)}</button>`;
       }).join('')}</div></div>` : ''}
     ${endre ? '' : `<div class="ark-del">
       <h3 class="kort-etikett">Fra kjøkkenet mitt</h3>
@@ -991,7 +991,7 @@ function visVeiKjelen() {
     const kjeleDel = v.skjema ? kjeleSkjemaHtml(v.skjema) : `
       <div class="vare-brikker">
         ${kjeler.map(function (k, i) {
-          return `<button type="button" class="vare-brikke" data-ark="velg-kjele" data-nr="${i}" aria-pressed="${i === valgt}">${trygg(k.navn)} · ${k.gram} g</button>`;
+          return `<button type="button" class="vare-brikke brikke-kutt" data-ark="velg-kjele" data-nr="${i}" aria-pressed="${i === valgt}"${brikkeAttr(k.navn + ' · ' + k.gram + ' g')}>${brikkeInnhold(k.navn, ' · ' + k.gram + ' g')}</button>`;
         }).join('')}
         <button type="button" class="vare-brikke ukjent" data-ark="ny-kjele">+ Ny kjele</button>
       </div>
