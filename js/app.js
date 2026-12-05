@@ -590,7 +590,7 @@ function visSideFraAdresse() {
 
   // Marker aktiv lenke i menyen. Undersidene hører til en menylenke:
   // søppelbøtta og gruppene ligger under «Annet», redigering under «Oppskrifter».
-  const UNDERSIDER = { soppelbotte: 'annet', grupper: 'annet', matlogg: 'annet', rediger: 'oppskrifter', skjermbilde: 'hva-har-jeg', naering: 'oppskrifter' };
+  const UNDERSIDER = { soppelbotte: 'annet', grupper: 'annet', matlogg: 'annet', fettyper: 'annet', rediger: 'oppskrifter', skjermbilde: 'hva-har-jeg', naering: 'oppskrifter' };
   const menySide = UNDERSIDER[side] || side;
   document.querySelectorAll('.meny a').forEach(function (lenke) {
     if (lenke.dataset.side === menySide) {
@@ -665,6 +665,10 @@ function visSideFraAdresse() {
   }
   if (side === 'matlogg') {
     visMatlogg(); // matlogg.js
+  }
+  if (side === 'fettyper') {
+    visFettyperSide(); // fettyper.js
+    window.scrollTo(0, 0);
   }
   if (side === 'naering') {
     visNaeringSide(naeringId); // naering.js

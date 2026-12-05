@@ -283,6 +283,7 @@ function visMatlogg() {
   visLoggIgjen(logg);
   visLoggSkjema();
   visMatloggAntall();
+  if (typeof visFettyperRad === 'function') visFettyperRad(logg); // fettyper.js
 }
 
 // Dagsummen øverst, med Fett-ruten som folder ut fettypene (naering.js)
@@ -298,21 +299,6 @@ function visLoggSum(logg, iDag) {
     fett: { id: 'logg-fett', mangler: mangler, antall: dagens.length, hva: 'føringer',
       utenFett: dagens.filter(function (l) { return !kjentTall(l.fett); }).length }
   });
-}
-
-// Hvor kommer loggføringen fra? Brukes for å fylle inn fettyper i
-// ettertid (fettyper.js) og i teksten under fettypene.
-//   'rett'      har ingredienser
-//   'oppskrift' har oppskriftId, eller samme navn som en oppskrift
-//   'vare'      har matvareId, eller samme navn som en vare i tabellen/Mine varer
-//   'selv'      ingen av delene (tastet inn selv)
-// Er Matvaretabellen ikke lastet ennå, kan vi ikke se om det er en vare: null.
-function loggKilde(l) {
-  if (l.ingredienser && l.ingredienser.length) return 'rett';
-  if (l.oppskriftId || tilstand.oppskrifter.some(function (o) { return o.tittel === l.hva; })) return 'oppskrift';
-  if (l.matvareId) return 'vare';
-  if (!matvarer) return null; // naering.js
-  return matvarer.some(function (v) { return v.navn === l.hva; }) ? 'vare' : 'selv';
 }
 
 // Én loggføring. En rett (med ingredienser) har en pil og åpner «Endre rett».

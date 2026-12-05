@@ -336,3 +336,11 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
   - «Bruk denne» husker erstatningen for oppskriften. Raden viser «Har (kjøttdeig)», og næringen regnes med kjøkkenvaren (og varianten du har valgt). «Kjøp likevel (+ Oda)» legger varen i Til Oda.
   - «Hva har jeg?» teller erstatninger som «har» og viser «Kan funke: …».
   - Valgte erstatninger lagres per oppskrift (`erstatninger`) og i `oppskrifter.json` (versjon 8).
+
+## Fett delt i fettyper (versjon 16)
+- Felles liste `FETTYPER` i `js/naering.js`: `mettet`, `enumettet`, `flerumettet`, `trans`, `omega3`, `omega6` (gram). Et tall som mangler er **ukjent**: det lagres ikke og vises som «–», aldri 0. Gamle loggføringer uten `fett` telles ikke som 0 g.
+- **Del 1:** `data/matvarer.json` har fettypene (versjon 2 av fila, ca. 500 kB, ca. 80 kB pakket). En eldre kopi fra «Oppdater tabellen» uten fettyper brukes ikke. Open Food Facts og Mine varer har dem også, og skjemaet har «Fettyper (valgfritt)». `#vare=` fra skanneren åpner matloggen med skjemaet ferdig utfylt (`taImotVare` i `openfoodfacts.js`).
+- **Del 2:** `leggTilNaering`/`gangerNaering` summerer bare det som er kjent. «Ukjent fordeling» = fett minus de fire typene, vist når den er over 0,5 g.
+- **Del 3:** Fett-ruten i dagsummen og på næringskortet folder ut «Fett fordelt på typer». Åpen/lukket huskes i `fettApen`.
+- **Del 4:** Nye loggføringer får fettypene, `matvareId` eller `oppskriftId`. `matlogg.json` har ellers samme form; alle nye felt er valgfrie.
+- **Del 5:** `js/fettyper.js`, siden `#fettyper` («Fyll inn fettyper»). Bruker fordelingen fra kilden ganget med føringens fett. Endrer aldri kcal, protein, karbo eller fiber, overskriver ingenting, merker `fettyperEtterfylt: true` og tar kopi i `matloggForFettyper` først. «Rester: navn» finnes igjen som oppskriften «navn».

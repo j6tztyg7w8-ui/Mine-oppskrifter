@@ -217,6 +217,17 @@
           <div id="logg-igjen"></div>
         </div>
 
+        <!-- «Fyll inn fettyper»: bare når noen føringer kan fylles inn (js/fettyper.js) -->
+        <div id="logg-fettyper-rad" class="radknapper logg-fettyper-rad" hidden>
+          <a href="#fettyper" class="radknapp">
+            <span class="radikon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M9 14.5a3 3 0 0 0 3 3"/></svg></span>
+            <span class="radtekst">
+              <span class="radtittel">Fyll inn fettyper</span>
+              <span id="logg-fettyper-antall" class="radbeskrivelse">For eldre loggføringer</span>
+            </span>
+          </a>
+        </div>
+
         <h2 class="logg-undertittel">iCloud</h2>
         <div class="radknapper">
           <button type="button" id="knapp-lagre-matlogg" class="radknapp">
@@ -238,6 +249,9 @@
         <button type="button" id="knapp-velg-matlogg-fil" class="tekstknapp">Eller velg matlogg.json i Filer</button>
         <input type="file" id="logg-filvelger" accept=".json,application/json" hidden>
       </section>
+
+      <!-- SIDE: FYLL INN FETTYPER (Annet › Matlogg). Tegnes av js/fettyper.js -->
+      <section id="side-fettyper" class="side enkel-side" hidden></section>
 
       <!-- SIDE: NÆRINGSINNHOLD for én oppskrift. Tegnes av js/naering.js -->
       <section id="side-naering" class="side enkel-side" hidden></section>
@@ -488,7 +502,7 @@
           </div>
           <p class="dempet liten">Automatisk følger innstillingen på iPhonen eller iPaden.</p>
           <!-- Økes ved hver endring, så du kan se at du har nyeste versjon -->
-          <p class="dempet liten versjon">Versjon 2026-12-05 · 15</p>
+          <p class="dempet liten versjon">Versjon 2026-12-05 · 16</p>
         </div>
       </section>
     </main>
@@ -563,6 +577,7 @@
   <script src="js/openfoodfacts.js" defer></script>
   <script src="js/maltid.js" defer></script>
   <script src="js/rett.js" defer></script>
+  <script src="js/fettyper.js" defer></script>
   <script src="js/annet.js" defer></script>
 </body>
 </html>

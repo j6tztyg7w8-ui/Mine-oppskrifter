@@ -5142,3 +5142,64 @@ button.erstatt-merke::after {
 #logg-sum .naering-kcal span {
   font-size: 16px;
 }
+
+/* «Fyll inn fettyper» (mockup 16) */
+.fett-ingress {
+  margin: 4px 0 16px;
+}
+.fett-kort {
+  padding: 16px 18px 18px;
+}
+.fett-kort .fett-tittel {
+  margin-bottom: 4px;
+}
+.fett-grupper {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fett-gruppe {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--linje);
+}
+.fett-gruppe-tekst {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.fett-gruppe-tekst strong {
+  font-size: 17px;
+}
+.fett-gruppe-tekst .dempet {
+  font-size: 14px;
+}
+.fett-gruppe-tall {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.fett-bunn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+.fett-bunn .knapp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  width: 100%;
+  min-height: 52px;
+  border-radius: 999px;
+}
+.fett-bunn .melding {
+  margin: 0;
+}
+.logg-fettyper-rad {
+  margin-top: 16px;
+}
