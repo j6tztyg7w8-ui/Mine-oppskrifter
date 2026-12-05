@@ -507,7 +507,7 @@ annetEl.knappLimInnFil.addEventListener('click', async function () {
 });
 
 // ----------------------------------------------------------
-// LIM INN OPPSKRIFT (tekst fra skanneren)
+// LIM INN OPPSKRIFT ELLER VARE (tekst fra skanneren eller Claude)
 // ----------------------------------------------------------
 annetEl.knappLimInn.addEventListener('click', function () {
   annetEl.limInnTekst.value = '';
@@ -516,8 +516,58 @@ annetEl.knappLimInn.addEventListener('click', function () {
   annetEl.limInnTekst.focus();
 });
 
+// Versjon 18: dialogen ser selv om teksten er en vare eller en oppskrift.
+// En vare har per_100g (samme form som skanneren sender med #vare=).
+const INGEN_TREFF = 'Fant ingen oppskrift eller vare i teksten.';
+
+// Finner JSON-en i teksten. Står det noe rundt den (f.eks. en setning
+// fra Claude), prøver vi fra den første { til den siste }.
+function tolkInnlimt(tekst) {
+  const tolket = tolkJson(tekst); // oppskrifter.js
+  if (!tolket.feil) return tolket;
+  const t = String(tekst || '');
+  const start = t.indexOf('{');
+  const slutt = t.lastIndexOf('}');
+  if (start >= 0 && slutt > start) {
+    const igjen = tolkJson(t.slice(start, slutt + 1));
+    if (!igjen.feil) return igjen;
+  }
+  return tolket;
+}
+
+function erVareJson(data) {
+  return Boolean(data && !Array.isArray(data) && data.per_100g && typeof data.per_100g === 'object');
+}
+
 annetEl.knappFortsett.addEventListener('click', function () {
-  const feil = behandleTekst(annetEl.limInnTekst.value, false);
+  const tekst = annetEl.limInnTekst.value;
+  const tolket = tolkInnlimt(tekst);
+  let feil;
+  if (!tekst.trim()) {
+    feil = 'Feltet er tomt. Lim inn oppskriften eller varen.';
+  } else if (tolket.feil) {
+    feil = INGEN_TREFF;
+  } else if (erVareJson(tolket.data)) {
+    const vare = skannerTilVare(tolket.data); // openfoodfacts.js
+    if (vare) {
+      annetEl.dialogLimInn.close();
+      // Til matloggen med en gang (ikke vente på hashchange), så skjemaet blir stående
+      history.replaceState(null, '', location.pathname + location.search + '#matlogg');
+      visSideFraAdresse(); // app.js
+      apneVareSkjema(vare, 'Fra teksten du limte inn. Sjekk tallene før du lagrer.'); // openfoodfacts.js
+      setTimeout(function () {
+        if (document.activeElement === loggEl.sok) loggEl.sok.blur();
+        const navn = loggEl.skjema.querySelector('[name=navn]');
+        (navn || loggEl.skjema).scrollIntoView({ block: 'center' });
+      }, 50);
+      return;
+    }
+    feil = INGEN_TREFF;
+  } else {
+    feil = behandleTekst(JSON.stringify(tolket.data), false);
+    // «Fant ingen oppskrifter …» blir til den felles meldingen (med detaljene under)
+    if (feil && feil.startsWith('Fant ingen oppskrifter')) feil = INGEN_TREFF + feil.slice(feil.indexOf('\n'));
+  }
   if (feil) {
     // Vinduet blir stående, så du kan rette teksten
     annetEl.limInnFeil.textContent = feil;

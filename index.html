@@ -439,8 +439,8 @@
             <button type="button" id="knapp-lim-inn" class="radknapp">
               <span class="radikon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6"/></svg></span>
               <span class="radtekst">
-                <span class="radtittel">Lim inn oppskrift</span>
-                <span class="radbeskrivelse">Fra oppskriftsskanneren</span>
+                <span class="radtittel">Lim inn oppskrift eller vare</span>
+                <span class="radbeskrivelse">Fra skanneren eller Claude</span>
               </span>
             </button>
 
@@ -516,12 +516,12 @@
        rester og kjeler. Innholdet tegnes av js/maltid.js -->
   <dialog id="ark" class="dialog ark" aria-labelledby="ark-tittel"></dialog>
 
-  <!-- DIALOG: Lim inn oppskrift
+  <!-- DIALOG: Lim inn oppskrift eller vare
        <dialog> er et innebygd vindu som legger seg over siden. -->
   <dialog id="dialog-lim-inn" class="dialog" aria-labelledby="lim-inn-tittel">
     <div class="dialog-innhold">
-      <h2 id="lim-inn-tittel" tabindex="-1">Lim inn oppskrift</h2>
-      <label for="lim-inn-tekst" class="dempet">Lim inn teksten du kopierte fra oppskriftsskanneren.</label>
+      <h2 id="lim-inn-tittel" tabindex="-1">Lim inn oppskrift eller vare</h2>
+      <label for="lim-inn-tekst" class="dempet">Lim inn teksten du kopierte fra skanneren eller Claude. En vare har tall per 100 g.</label>
       <textarea id="lim-inn-tekst" rows="8" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <p id="lim-inn-feil" class="melding feil" role="alert" hidden></p>
       <div class="dialog-knapper">

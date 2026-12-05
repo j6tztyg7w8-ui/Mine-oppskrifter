@@ -549,8 +549,10 @@ function skannerTilVare(d) {
   const kode = renStrekkode(d.strekkode);
   const gyldigKode = kode.length >= 8 && kode.length <= 14;
 
+  // kilde: «Oda» o.l. fra JSON-en hvis den er en tekst, ellers «Skanner»
+  const kilde = typeof d.kilde === 'string' && d.kilde.trim() ? d.kilde.trim().slice(0, 40) : 'Skanner';
   const vare = { id: gyldigKode ? 'egen-' + kode : 'egen-' + Date.now(), navn: navn, sok: merke ? [merke.toLowerCase()] : [],
-    porsjoner: {}, kilde: 'Skanner' };
+    porsjoner: {}, kilde: kilde };
   Object.keys(SKANNER_FELT).forEach(function (felt) { vare[felt] = tall(d.per_100g[SKANNER_FELT[felt]]); });
   if (vare.kcal !== null) vare.kcal = Math.round(vare.kcal);
   if (gyldigKode) vare.strekkode = kode;
@@ -580,6 +582,13 @@ function taImotVare(kodetTekst) {
     visLoggMelding('Varen fra skanneren kunne ikke leses. Prøv å sende den på nytt.'); // matlogg.js
     return;
   }
+  apneVareSkjema(vare, 'Fra skanneren. Sjekk tallene mot pakken før du lagrer.');
+}
+
+// Åpner matloggen med skjemaet for Mine varer ferdig utfylt.
+// Brukes av #vare= (over) og «Lim inn oppskrift eller vare» (annet.js).
+// Matloggen må allerede vises.
+function apneVareSkjema(vare, statusTekst) {
   // Har du varen i Mine varer fra før (samme strekkode)? Da oppdateres den.
   const lagret = vare.strekkode && hentMineVarer().find(function (v) { return v.strekkode === vare.strekkode; });
   if (lagret) vare.id = lagret.id;
@@ -588,7 +597,7 @@ function taImotVare(kodetTekst) {
   loggValgt = { type: 'strekkode' };
   startStrekkode(loggEl.skjema, {
     ferdig: strekkodeTilLogg, vare: vare, kode: vare.strekkode || '',
-    status: (lagret ? 'Du har denne i Mine varer fra før. ' : '') + 'Fra skanneren. Sjekk tallene mot pakken før du lagrer.' +
+    status: (lagret ? 'Du har denne i Mine varer fra før. ' : '') + statusTekst +
       (vare.kcal === null ? ' kcal mangler, så den må du fylle inn.' : '')
   });
   // Rett til skjemaet (ikke søkefeltet, som apneLoggNy ga fokus)
