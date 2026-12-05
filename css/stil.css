@@ -223,14 +223,7 @@ svg {
   padding-bottom: calc(var(--meny-hoyde) + var(--trygg-bunn));
 }
 
-/* Når en oppskrift er åpen på telefon: skjul fanelinja */
-.viser-oppskrift .meny {
-  display: none;
-}
-
-.viser-oppskrift .innhold {
-  padding-bottom: 0;
-}
+/* Fanelinja vises også når en oppskrift er åpen (se Liquid Glass nederst) */
 
 /* ==========================================================
    ENKLE SIDER (Hva har jeg?, Til Oda, Annet)
@@ -3224,6 +3217,27 @@ h2, h3 {
 
 .innhold {
   padding-bottom: calc(var(--meny-hoyde) + var(--trygg-bunn) + 16px);
+}
+
+/* Fanelinja vises også når en oppskrift er åpen (versjon 13).
+   Raden «2 varer i Oda-lista» legger seg rett over den. */
+@media (max-width: 767px) {
+  .viser-oppskrift .meny {
+    display: flex;
+  }
+
+  .viser-oppskrift .innhold {
+    padding-bottom: calc(var(--meny-hoyde) + var(--trygg-bunn) + 16px);
+  }
+
+  .viser-oppskrift .oppskrift-innhold {
+    padding-bottom: 24px;
+  }
+
+  .viser-oppskrift .oda-rad {
+    bottom: calc(var(--meny-hoyde) + var(--trygg-bunn));
+    margin-bottom: 12px;
+  }
 }
 
 /* ---------- Knapper ---------- */
