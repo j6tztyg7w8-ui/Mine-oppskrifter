@@ -320,3 +320,4 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 
 ## Samlet bestilling (versjon 15)
 - **Ingen sveip tilbake:** alle sidebytter går gjennom `gaaTil(hash)` i `app.js`, som bruker `location.replace`. Adressen byttes og `hashchange` skjer som før, men det lages ingen ny oppføring i historikken. En klikklytter på `document` sender alle interne lenker (`a[href^="#"]`) gjennom `gaaTil`. Sveip fra venstre kant blar derfor ikke tilbake gjennom sidene.
+- **Fokusrammen:** «Avbryt», «Lukk» og «Tøm lista» i panelhodene er avrundede glasspiller, og alle tekstknapper er avrundet. Rammen vises bare med tastatur (`:focus-visible`, 2 px, avrundet), og ikke ved vanlig trykk. Når et panel åpnes, får tittelen fokus (`tabindex="-1"`), ikke «Avbryt».

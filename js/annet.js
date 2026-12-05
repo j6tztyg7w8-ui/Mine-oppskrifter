@@ -159,6 +159,7 @@ function behandleTekst(tekst, fraFil) {
     annetEl.forhandsvisInnhold.innerHTML = '<p>Kjøkkenet: ' + kjokken.length + ' varer. De erstatter de ' +
       hentKjokken().length + ' varene du har nå. Oppskriftene endres ikke.</p>';
     annetEl.dialogForhandsvis.showModal();
+    annetEl.forhandsvisTittel.focus(); // tittelen, ikke «Avbryt»
     return null;
   }
 
@@ -341,6 +342,7 @@ function visForhandsvisning(fra, merknader, fraFil) {
 
   annetEl.forhandsvisInnhold.innerHTML = html;
   annetEl.dialogForhandsvis.showModal(); // åpner vinduet
+  annetEl.forhandsvisTittel.focus(); // tittelen, ikke «Avbryt»
 }
 
 // Lagrer bildene fra fila for oppskriftene som vant synkroniseringen.

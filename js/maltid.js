@@ -113,9 +113,15 @@ const ark = document.getElementById('ark');
 function visArk(innhold, bunn, beholdRulling) {
   const gammel = ark.querySelector('.ark-innhold');
   const rulling = beholdRulling && gammel ? gammel.scrollTop : 0;
+  const nyApnet = !ark.open;
   ark.innerHTML = `<div class="ark-innhold">${innhold}</div>${bunn ? `<div class="ark-bunn">${bunn}</div>` : ''}`;
-  if (!ark.open) ark.showModal();
+  if (nyApnet) ark.showModal();
   ark.querySelector('.ark-innhold').scrollTop = rulling;
+  // Fokus på tittelen (ikke på «Avbryt»), så det ikke kommer en ramme
+  // rundt knappen bare fordi arket åpnes, og skjermleseren leser tittelen.
+  // Står du i et felt som fortsatt finnes, får du bli der.
+  const tittel = document.getElementById('ark-tittel');
+  if (tittel && (nyApnet || !ark.contains(document.activeElement) || document.activeElement === ark)) tittel.focus({ preventScroll: true });
 }
 
 function lukkArk() {
@@ -132,7 +138,7 @@ ark.addEventListener('click', function (event) {
 function arkTopp(tittel, undertekst, tilbake) {
   return `<div class="ark-topp">
       <div>
-        <h2 id="ark-tittel">${trygg(tittel)}</h2>
+        <h2 id="ark-tittel" tabindex="-1">${trygg(tittel)}</h2>
         ${undertekst ? `<p class="dempet ark-undertekst">${trygg(undertekst)}</p>` : ''}
       </div>
       ${tilbake

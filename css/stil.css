@@ -4532,3 +4532,35 @@ button.radknapp {
 .logg-felt input[type=time]::-webkit-date-and-time-value {
   text-align: left;
 }
+
+/* ---------- Fokusrammen (versjon 15) ----------
+   Rammen vises bare når du bruker tastatur (for eksempel på iPad),
+   og den følger formen på knappen. Ingen ramme ved vanlig trykk. */
+:focus-visible {
+  outline: 2px solid var(--gronn-tekst);
+  outline-offset: 2px;
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Titler som får fokus når et panel åpnes, skal aldri ha ramme */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Alle tekstknapper er avrundet, så rammen blir avrundet */
+.tekstknapp {
+  border-radius: 999px;
+}
+
+/* «Avbryt», «Lukk» og «Tøm lista» i panelhodene: en pille av glass */
+.ark-topp .tekstknapp,
+.tittelrad .tekstknapp {
+  flex-shrink: 0;
+  padding: 0 16px;
+  border: 1px solid var(--glass-kant);
+  background: var(--glass-valgt);
+  box-shadow: var(--glass-valgt-skygge);
+}
