@@ -201,10 +201,16 @@ function lagLoggforing(valgt, mengde, enhet, dato, tid) {
   if (valgt.type === 'oppskrift') {
     // «2 skiver» av et brød som deles i 12 = 2/12 porsjon.
     // «90 g» av et brød på 900 g = 1/10 porsjon.
+    // utenBytter: byttene du tok bort krysset for («Byttene dine blir med»)
     const porsjoner = mengde * porsjonsandel(valgt.oppskrift, enhet);
-    n = gangerNaering(regnUtNaering(valgt.oppskrift).perPorsjon, porsjoner); // naering.js
+    n = gangerNaering(regnUtNaering(valgt.oppskrift, valgt.utenBytter).perPorsjon, porsjoner); // naering.js
     hva = valgt.oppskrift.tittel;
     n.oppskriftId = valgt.oppskrift.id;
+    // Versjon 17: oppskriften logges som en rett med ingrediensene, så
+    // den kan endres senere («Endre rett», rett.js)
+    if (typeof oppskriftTilIngredienser === 'function' && porsjoner > 0) {
+      n.ingredienser = oppskriftTilIngredienser(valgt.oppskrift, porsjoner, valgt.utenBytter);
+    }
   } else {
     const gram = gramForMatvare(valgt.matvare, mengde, enhet);
     if (gram === null) return null;
@@ -216,6 +222,7 @@ function lagLoggforing(valgt, mengde, enhet, dato, tid) {
   const l = Object.assign({ dato: dato, tid: tid, hva: hva, mengde: mengde, enhet: enhet }, rundTilLogg(n));
   if (n.oppskriftId) l.oppskriftId = n.oppskriftId;
   if (n.matvareId) l.matvareId = n.matvareId;
+  if (n.ingredienser && n.ingredienser.length) { l.andel = 1; l.ingredienser = n.ingredienser; }
   return l;
 }
 
@@ -305,10 +312,12 @@ function visLoggSum(logg, iDag) {
 // Med «Velg» (se rett.js) får alle en avkrysningsboks i stedet.
 function loggRadHtml(l, nr) {
   const erRett = Boolean(l.ingredienser && l.ingredienser.length);
+  // En oppskrift logget som rett (versjon 17) vises som før, men med pil
+  const fraOppskrift = erRett && Boolean(l.oppskriftId);
   const ukjente = erRett ? l.ingredienser.filter(erUkjent).length : 0;
   const velger = typeof velgModus !== 'undefined' && velgModus; // rett.js
   const valgt = velger && valgteNr.includes(nr);
-  const meta = erRett
+  const meta = erRett && !fraOppskrift
     ? ['Rett', brokTekst(l.andel || 1).toLowerCase(), l.ingredienser.length + (l.ingredienser.length === 1 ? ' ingrediens' : ' ingredienser'), l.tid]
     : [mengdeTekst(l), rundAv(l.protein) + ' g protein', l.tid];
   return `<li class="logg-rad${valgt ? ' valgt' : ''}">
@@ -519,12 +528,36 @@ function visLoggSkjema() {
       <label><span>Klokka</span><input name="tid" type="time" value="${lokalTid(new Date())}" required></label>
     </div>
     <p class="dempet liten" id="logg-forhandsvis"></p>
+    ${loggValgt.type === 'oppskrift' ? bytterHtml(loggValgt.oppskrift) : ''}
     ${loggValgt.type === 'oppskrift' ? '<button type="button" class="tekstknapp" data-handling="andel-oppskrift">Andel av hele oppskriften …</button>' : ''}
     <div class="logg-skjema-knapper">
       <button type="submit" class="knapp">Logg</button>
       <button type="button" class="knapp sekundaer" data-handling="avbryt">Avbryt</button>
     </div>`;
   visLoggForhandsvisning();
+}
+
+// «Byttene dine blir med» (versjon 17, mockup 19): erstatningene du har
+// valgt på oppskriften («Bruk denne», kjokken.js), med avkrysning.
+// Tar du bort krysset, logges originalingrediensen for den raden.
+function bytterHtml(o) {
+  const bytter = regnUtNaering(o).rader.filter(function (r) { return r.erstattetMed; }); // naering.js
+  if (!bytter.length) return '';
+  return `<div class="bytter-boks">
+      <h3 class="kort-etikett">Byttene dine blir med</h3>
+      ${bytter.map(function (r) {
+        const ny = r.erstattetMed.charAt(0).toUpperCase() + r.erstattetMed.slice(1);
+        return `<label class="avkryss bytte-rad"><input type="checkbox" name="bytte" value="${trygg(normaliser(r.ingrediens.navn))}" checked>
+          <span><span class="dempet">${trygg(r.ingrediens.navn.charAt(0).toUpperCase() + r.ingrediens.navn.slice(1))}</span> → <strong>${trygg(ny)}</strong></span></label>`;
+      }).join('')}
+      <p class="dempet liten">Retten logges med ingrediensene, så du kan endre den senere.</p>
+      <p class="bytter-sum" id="logg-bytter-sum"></p>
+    </div>`;
+}
+
+// Byttene du har tatt bort krysset for (navnene, som i erstatningene)
+function utenBytterI(skjema) {
+  return Array.prototype.map.call(skjema.querySelectorAll('[name=bytte]:not(:checked)'), function (b) { return b.value; });
 }
 
 // «Skriv inn selv»: for det som ikke finnes i tabellen (f.eks. skyr
@@ -558,7 +591,14 @@ function visEgetSkjema() {
 function visLoggForhandsvisning() {
   const felt = document.getElementById('logg-forhandsvis');
   if (!felt || !loggValgt) return;
+  if (loggValgt.type === 'oppskrift') loggValgt.utenBytter = utenBytterI(loggEl.skjema);
   const l = lesLoggSkjema();
+  // «Etter oppskriften: 612 kcal» og «Med byttene: 608 kcal»
+  const bytterSum = document.getElementById('logg-bytter-sum');
+  if (bytterSum) {
+    const ren = l && lagLoggforing(Object.assign({}, loggValgt, { utenBytter: true }), l.mengde, l.enhet, l.dato, l.tid);
+    bytterSum.innerHTML = l && ren ? '<span>Etter oppskriften: ' + ren.kcal + ' kcal</span><strong>Med byttene: ' + l.kcal + ' kcal</strong>' : '';
+  }
   felt.textContent = l ? '= ' + l.kcal + ' kcal · ' + rundAv(l.protein) + ' g protein · ' + rundAv(l.karbo) + ' g karbohydrater · ' + rundAv(l.fiber) + ' g fiber' +
     (kjentTall(l.fett) ? ' · ' + rundAv(l.fett) + ' g fett' : '') : '';
 }
@@ -582,6 +622,7 @@ function lesLoggSkjema() {
     if (fettTekst !== '' && tall('fett') >= 0) egen.fett = enDesimal(tall('fett'));
     return egen;
   }
+  if (loggValgt.type === 'oppskrift') loggValgt.utenBytter = utenBytterI(s);
   const l = lagLoggforing(loggValgt, mengde, s.querySelector('[name=enhet]').value, loggDato, s.querySelector('[name=tid]').value || lokalTid(new Date()));
   if (l) l.maltid = valgtMaltidI(s);
   return l;
@@ -675,7 +716,7 @@ loggEl.side.addEventListener('click', function (event) {
   if (h === 'lukk-ny') lukkLoggNy();
   if (h === 'lag-maltid' && typeof apneLagMaltid === 'function') apneLagMaltid(); // maltid.js
   if (h === 'andel-oppskrift' && loggValgt && loggValgt.type === 'oppskrift') {
-    apneOppskriftAndel(loggValgt.oppskrift, valgtMaltidI(loggEl.skjema)); // maltid.js
+    apneOppskriftAndel(loggValgt.oppskrift, valgtMaltidI(loggEl.skjema), utenBytterI(loggEl.skjema)); // maltid.js
   }
   if (h === 'spis-rest' && typeof apneSpisRest === 'function') apneSpisRest(knapp.dataset.id); // maltid.js
   if (h === 'endre' && typeof apneEndreLogg === 'function') apneEndreLogg(Number(knapp.dataset.nr)); // maltid.js

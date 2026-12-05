@@ -807,7 +807,9 @@ function loggHvorMye() {
   Object.assign(l, rundTilLogg(n), { maltid: h.maltid, andel: Math.round(avHele * 1000) / 1000 }); // naering.js: med fettypene
   if (h.kilde === 'oppskrift' && h.oppskrift) l.oppskriftId = h.oppskrift.id;
   // Ingrediensene følger med, så retten kan endres og deles opp senere
-  const ingredienser = h.kilde === 'rett' ? h.rett.ingredienser : h.kilde === 'rest' ? h.rest.ingredienser : null;
+  // En oppskrift (versjon 17): hele oppskriften som ingredienser, andelen er det du spiste
+  const ingredienser = h.kilde === 'rett' ? h.rett.ingredienser : h.kilde === 'rest' ? h.rest.ingredienser
+    : h.kilde === 'oppskrift' && typeof oppskriftTilIngredienser === 'function' ? oppskriftTilIngredienser(h.oppskrift, h.oppskrift.porsjoner || 1, h.utenBytter) : null;
   if (ingredienser && ingredienser.length) l.ingredienser = JSON.parse(JSON.stringify(ingredienser));
 
   taAngrePunkt(); // matlogg.js
@@ -877,12 +879,12 @@ ark.addEventListener('close', function () {
 
 // «Andel av hele oppskriften» fra skjemaet for en oppskrift (matlogg.js).
 // Andelen gjelder alle porsjonene til sammen, altså hele kjelen.
-function apneOppskriftAndel(oppskrift, maltid) {
+function apneOppskriftAndel(oppskrift, maltid, utenBytter) {
   const porsjoner = oppskrift.porsjoner || 1;
   const v = porsjonsvekt(oppskrift); // naering.js
   apneHvorMye({
-    kilde: 'oppskrift', navn: oppskrift.tittel, maltid: maltid, oppskrift: oppskrift,
-    hele: ganger(regnUtNaering(oppskrift).perPorsjon, porsjoner),
+    kilde: 'oppskrift', navn: oppskrift.tittel, maltid: maltid, oppskrift: oppskrift, utenBytter: utenBytter || [],
+    hele: ganger(regnUtNaering(oppskrift, utenBytter).perPorsjon, porsjoner),
     gramSum: v ? v.gram * porsjoner : null
   });
 }

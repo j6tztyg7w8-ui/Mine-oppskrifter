@@ -5335,3 +5335,41 @@ button.erstatt-merke::after {
 .bytt-sok {
   margin-top: 8px;
 }
+
+/* «Byttene dine blir med» når du logger en oppskrift (mockup 19) */
+.bytter-boks {
+  margin: 4px 0 12px;
+  padding: 12px 16px;
+  border: 1px solid #d9822b;
+  border-radius: 20px;
+  background: var(--glass-valgt);
+}
+.bytter-boks .kort-etikett {
+  margin: 0 0 4px;
+  color: #b86a1c;
+}
+[data-tema="mork"] .bytter-boks .kort-etikett {
+  color: #f0a65a;
+}
+.bytte-rad {
+  padding: 10px 0;
+  border-top: 1px solid var(--linje);
+}
+.bytte-rad > span {
+  display: block;
+  align-self: center;
+}
+.bytter-boks > .dempet {
+  margin: 8px 0 0;
+}
+.bytter-sum {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 10px 0 0;
+  font-size: 14px;
+}
+.bytter-sum:empty {
+  display: none;
+}
