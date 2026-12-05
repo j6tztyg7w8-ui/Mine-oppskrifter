@@ -149,8 +149,15 @@ function variantPanelHtml(v, ider, valgt) {
     <div class="variant-panel">
       <div class="variant-liste" role="radiogroup" aria-label="Varianter av ${trygg(v.navn)}">${kort.join('')}</div>
       <div class="variant-knapper">
+        <button type="button" class="knapp sekundaer variant-mine-knapp" data-handling="variant-mine" aria-expanded="false" aria-controls="variant-mine">${LISTE_IKON}Velg fra Mine varer</button>
         <button type="button" class="knapp sekundaer" data-handling="variant-skann">${SKANN_IKON}Skann</button>
         <button type="button" class="knapp sekundaer" data-handling="variant-skriv">${SKRIV_IKON}Skriv inn</button>
+      </div>
+      <div class="variant-mine" id="variant-mine" hidden>
+        <label class="logg-bred"><span>Søk i Mine varer</span>
+          <input id="variant-mine-sok" type="search" autocomplete="off" enterkeyhint="search" placeholder="Navn eller merke">
+        </label>
+        <ul class="naering-treff" id="variant-mine-treff"></ul>
       </div>
       <form class="variant-skjema logg-skjema" hidden></form>
       <button type="button" class="tekstknapp fjern-vare" data-handling="fjern-vare" data-navn="${trygg(v.navn)}">Fjern ${trygg(v.navn)} fra kjøkkenet</button>
@@ -158,6 +165,7 @@ function variantPanelHtml(v, ider, valgt) {
 }
 
 const SKANN_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>';
+const LISTE_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>';
 const SKRIV_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
 
 // Velger en variant (samme som «valgt av deg» på næringskortet)
@@ -177,6 +185,7 @@ function startVariantSkjema(navn, utenKode) {
   const boks = kjEl.lister.querySelector('.vare-rad-boks.apen .variant-skjema');
   if (!boks) return;
   kjEl.lister.querySelector('.vare-rad-boks.apen .variant-knapper').hidden = true;
+  kjEl.lister.querySelector('.vare-rad-boks.apen .variant-mine').hidden = true;
   startStrekkode(boks, {
     utenKode: utenKode, kobling: kjerneNavn(navn), lagreTekst: 'Lagre som variant',
     ferdig: function (vare, okt) {
@@ -187,6 +196,59 @@ function startVariantSkjema(navn, utenKode) {
     },
     avbrutt: function () { visVarer(); }
   });
+}
+
+// «Velg fra Mine varer» (versjon 18): treff fra Mine varer, de som
+// passer navnet på kjøkkenvaren først. Varer som allerede er varianter
+// av denne kjøkkenvaren, vises ikke.
+function mineVarerTreff(kjokkenNavn, sok) {
+  const kjerne = kjerneNavn(kjokkenNavn);
+  const koblinger = hentVarekoblinger(); // kjokken.js
+  const s = normaliser(sok);
+  const treff = hentMineVarer().filter(function (v) { // openfoodfacts.js
+    if (koblinger[v.id] === kjerne) return false;
+    if (!s) return true;
+    return normaliser(v.navn).includes(s) || (v.sok || []).some(function (x) { return normaliser(x).includes(s); });
+  });
+  // 0: navnet står som eget ord («Brød, grovt»), 1: inni et ord («Frøbrød»), 2: resten
+  function plass(v) {
+    if (navnPasser(kjokkenNavn, v.navn)) return 0; // openfoodfacts.js
+    return normaliser(v.navn).includes(kjerne) ? 1 : 2;
+  }
+  treff.sort(function (a, b) {
+    return plass(a) - plass(b) || a.navn.localeCompare(b.navn, 'nb');
+  });
+  return treff;
+}
+
+function visMineVarerTreff() {
+  const liste = kjEl.lister.querySelector('#variant-mine-treff');
+  if (!liste || !apenVare) return;
+  const sok = kjEl.lister.querySelector('#variant-mine-sok').value;
+  const koblinger = hentVarekoblinger();
+  const treff = mineVarerTreff(apenVare, sok);
+  if (!treff.length) {
+    liste.innerHTML = `<li class="dempet liten">${hentMineVarer().length
+      ? (sok.trim() ? 'Ingen treff i Mine varer.' : 'Alle varene i Mine varer er varianter av ' + trygg(apenVare) + ' fra før.')
+      : 'Mine varer er tom. Bruk «Skann» eller «Skriv inn».'}</li>`;
+    return;
+  }
+  liste.innerHTML = treff.slice(0, 30).map(function (v) {
+    const annen = koblinger[v.id];
+    const under = per100Tekst(v) + (annen ? ' · Variant av ' + annen : '');
+    return `<li><button type="button" class="naering-treff-knapp" data-handling="velg-mine-vare" data-id="${trygg(v.id)}" title="${trygg(v.navn)}">
+      <span class="treff-navn">${trygg(v.navn)}</span><span class="dempet">${trygg(under)}</span></button></li>`;
+  }).join('') + (treff.length > 30 ? `<li class="dempet liten">${treff.length - 30} til. Skriv mer for å finne flere.</li>` : '');
+}
+
+// Trykk på en vare i treffene: den blir variant av kjøkkenvaren
+function velgMineVare(id) {
+  const vare = hentMineVarer().find(function (v) { return v.id === id; });
+  if (!vare || !apenVare) return;
+  const navn = apenVare;
+  kobleVare(id, kjerneNavn(navn)); // kjokken.js (merker også «ikke lagret»)
+  visVarer();
+  visKjokkenMelding('La til ' + trygg(vare.navn) + ' som variant av ' + trygg(navn) + '. Trykk på den for å bruke den.');
 }
 
 function visStedValg() {
@@ -256,9 +318,25 @@ kjEl.lister.addEventListener('click', function (event) {
     return;
   }
   if (h === 'velg-variant') velgVariant(apenVare, knapp.dataset.id);
+  if (h === 'variant-mine') {
+    const boks = kjEl.lister.querySelector('#variant-mine');
+    if (typeof avsluttStrekkode === 'function') avsluttStrekkode();
+    boks.hidden = !boks.hidden;
+    knapp.setAttribute('aria-expanded', !boks.hidden);
+    if (!boks.hidden) {
+      visMineVarerTreff();
+      boks.querySelector('#variant-mine-sok').focus();
+    }
+  }
+  if (h === 'velg-mine-vare') velgMineVare(knapp.dataset.id);
   if (h === 'variant-skann') startVariantSkjema(apenVare, false);
   if (h === 'variant-skriv') startVariantSkjema(apenVare, true);
   if (h === 'fjern-vare') fjernVare(knapp.dataset.navn);
+});
+
+// Søket i «Velg fra Mine varer»
+kjEl.lister.addEventListener('input', function (event) {
+  if (event.target.id === 'variant-mine-sok') visMineVarerTreff();
 });
 
 function fjernVare(navn) {

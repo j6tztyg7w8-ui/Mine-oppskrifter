@@ -5464,3 +5464,24 @@ button.erstatt-merke::after {
   padding: 0 18px;
   border-radius: 999px;
 }
+
+/* ---------- Versjon 18: «Velg fra Mine varer» i variantpanelet ---------- */
+.variant-knapper .variant-mine-knapp {
+  grid-column: 1 / -1;
+}
+.variant-mine {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--glass-kant);
+  border-radius: 18px;
+  background: var(--glass-valgt);
+}
+.variant-mine[hidden] {
+  display: none;
+}
+.variant-mine .naering-treff-knapp {
+  background: var(--glass-valgt);
+  border-color: var(--glass-kant);
+}
