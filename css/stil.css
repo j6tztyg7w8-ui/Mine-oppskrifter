@@ -4880,3 +4880,116 @@ button.radknapp {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+
+/* ---------- «Kan erstattes» på oppskriften (versjon 15) ---------- */
+/* Den oransje sirkelen i stedet for «+ Oda» */
+.erstatt-merke {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 2px solid #d9822b;
+  border-radius: 50%;
+  background: var(--lysoransje);
+  color: var(--oransje);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Trykkflaten er minst 44 px, selv om sirkelen er 36 px */
+button.erstatt-merke::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+.erstatt-merke.liten {
+  width: 26px;
+  height: 26px;
+  font-size: 14px;
+}
+
+.erstatt-boks {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid #d9822b;
+  border-radius: 20px;
+  background: linear-gradient(var(--lysoransje), var(--lysoransje)), var(--glass);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+}
+
+.erstatt-tittel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 4px;
+  color: var(--oransje);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.erstatt-rad {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0;
+  border-top: 1px solid var(--linje-lys);
+  border-radius: 6px;
+}
+
+.erstatt-rad:first-of-type {
+  border-top: 0;
+}
+
+.erstatt-rad p {
+  margin: 0;
+}
+
+.erstatt-navn strong {
+  font-size: 16px;
+}
+
+.erstatt-knapper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.liten-pille {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+.erstatt-knapper .knapp {
+  width: auto;
+  flex: 0 1 auto;
+  margin: 0;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+/* To like brede knapper side om side (teksten kan gå på to linjer) */
+.erstatt-knapper {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.erstatt-knapper .knapp {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  line-height: 1.2;
+}

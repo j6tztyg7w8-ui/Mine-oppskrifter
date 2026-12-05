@@ -346,15 +346,21 @@ function gramFor(ingrediens, matvare, valg) {
 function regnUtNaering(oppskrift) {
   const valg = hentNaeringValg();
   const sum = { kcal: 0, protein: 0, karbo: 0, fiber: 0, fett: 0 };
+  const kjokken = typeof hentKjokken === 'function' ? hentKjokken() : [];
   const rader = oppskrift.ingredienser.map(function (ing) {
-    const kjerne = kjerneNavn(ing.navn);
+    // Har du valgt en erstatning («Bruk denne», kjokken.js)? Da regnes
+    // næringen med kjøkkenvaren, og varianten du har valgt for den.
+    const erstattet = oppskrift.id && typeof valgtErstatning === 'function' ? valgtErstatning(oppskrift.id, ing.navn) : '';
+    const brukt = erstattet && harVare(kjokken, erstattet) ? erstattet : '';
+    const navn = brukt || ing.navn;
+    const kjerne = kjerneNavn(navn);
     const valgt = valg.koblinger[kjerne];
-    const rad = { ingrediens: ing, kjerne: kjerne, enhet: rensEnhet(ing.enhet) || (finnKallenavn(ing.navn) || {}).enhet || 'stk' };
+    const rad = { ingrediens: ing, kjerne: kjerne, erstattetMed: brukt, enhet: rensEnhet(ing.enhet) || (finnKallenavn(ing.navn) || {}).enhet || 'stk' };
 
     if (typeof ing.mengde !== 'number') { rad.status = 'uten-mengde'; return rad; }
     if (valgt === null) { rad.status = 'ikke-med'; return rad; }
 
-    rad.matvare = valgt ? matvareMedId(valgt) : finnMatvare(ing.navn, rad.enhet);
+    rad.matvare = valgt ? matvareMedId(valgt) : finnMatvare(navn, rad.enhet);
     rad.valgtAvDeg = Boolean(valgt);
     if (!rad.matvare) { rad.status = 'ingen-matvare'; return rad; }
 
@@ -555,7 +561,7 @@ function radTekst(rad) {
     case 'ikke-med': return 'Du har valgt å ikke regne den med';
     case 'ingen-matvare': return 'Fant ingen matvare. Trykk «Endre» og søk.';
     case 'ingen-vekt': return trygg(rad.matvare.navn) + ' · <span class="naering-advarsel">vet ikke vekten av 1 ' + trygg(rad.enhet) + '</span>';
-    default: return trygg(rad.matvare.navn) + (rad.valgtAvDeg ? ' <span class="naering-merke">valgt av deg</span>' : '');
+    default: return (rad.erstattetMed ? 'Bruker ' + trygg(rad.erstattetMed) + ': ' : '') + trygg(rad.matvare.navn) + (rad.valgtAvDeg ? ' <span class="naering-merke">valgt av deg</span>' : '');
   }
 }
 

@@ -295,10 +295,54 @@ function harVare(kjokken, navn) {
   return kjokken.some(function (vare) { return likNavn(vare.navn, navn); });
 }
 
-// Har jeg noe som kan erstatte varen? Ser i alle gruppene varen står
-// i, og finner noe annet fra de samme gruppene i kjøkkenet.
-// Svaret er navnet på erstatningen, eller null.
-function finnErstatning(kjokken, navn) {
+// ----------------------------------------------------------
+// ERSTATNINGER (versjon 15)
+// Har jeg ikke varen, men noe som kan erstatte den? To grunner:
+//  'generell': kjøkkenvaren er en mer generell (eller mer bestemt) form
+//     av ingrediensen. Navnet står som eget ord i det andre navnet
+//     («kjøttdeig» og «kjøttdeig av storfe»), eller på slutten av et
+//     sammensatt ord («ris» og «basmatiris»).
+//  'gruppe': kjøkkenvaren er i samme ingrediensgruppe (grupper.js).
+// ----------------------------------------------------------
+
+// Sammensatte ord som IKKE er samme vare: hvitløk er ikke løk,
+// kokosmelk er ikke melk. Utvid lista hvis appen gjetter feil.
+const IKKE_SAMME = {
+  'løk': ['hvit'],
+  'melk': ['kokos', 'mandel', 'havre', 'soya', 'ris', 'kjerne'],
+  'fløte': ['kokos', 'havre', 'soya'],
+  'smør': ['peanøtt', 'nøtte', 'mandel', 'hvitløk', 'urte', 'kakao'],
+  'mel': ['potet', 'mais', 'mandel', 'kokos', 'fiske'],
+  'sukker': ['vanilje', 'melis'],
+  'pepper': ['chili', 'paprika', 'kajenne'],
+  'ost': ['krem', 'smøre'],
+  'kraft': [],
+  'saus': []
+};
+
+// Står «kort» som eget ord i «lang», eller på slutten av et sammensatt ord?
+function dekker(kort, lang) {
+  if (!kort || kort === lang) return false;
+  const ord = lang.split(' ');
+  if ((' ' + lang + ' ').includes(' ' + kort + ' ')) return true;
+  // Sammensatt ord: «basmatiris» slutter med «ris»
+  if (kort.includes(' ') || kort.length < 3) return false;
+  return ord.some(function (o) {
+    if (o.length <= kort.length || !o.endsWith(kort)) return false;
+    const forledd = o.slice(0, o.length - kort.length);
+    return !(IKKE_SAMME[kort] || []).some(function (f) { return forledd.endsWith(f); });
+  });
+}
+
+// Svaret er { vare: navnet i kjøkkenet, grunn: 'generell' | 'gruppe' }, eller null
+function finnErstatningMedGrunn(kjokken, navn) {
+  const ing = kjerneNavn(navn);
+  const generell = kjokken.find(function (vare) {
+    const k = kjerneNavn(vare.navn);
+    return !likNavn(k, ing) && (dekker(k, ing) || dekker(ing, k));
+  });
+  if (generell) return { vare: generell.navn, grunn: 'generell' };
+
   const grupper = ingrediensregler.grupper.filter(function (g) {
     return g.some(function (x) { return likNavn(x, navn); });
   });
@@ -309,7 +353,75 @@ function finnErstatning(kjokken, navn) {
       return g.some(function (x) { return likNavn(x, vare.navn); });
     });
   });
-  return funnet ? funnet.navn : null;
+  return funnet ? { vare: funnet.navn, grunn: 'gruppe' } : null;
+}
+
+// Som før: bare navnet på erstatningen, eller null (brukes av skjermbilde.js)
+function finnErstatning(kjokken, navn) {
+  const e = finnErstatningMedGrunn(kjokken, navn);
+  return e ? e.vare : null;
+}
+
+// Erstatninger du har valgt («Bruk denne»), per oppskrift:
+//   { 'chili-sin-carne': { 'kjøttdeig av storfe': 'kjøttdeig' } }
+// Lagres i localStorage og i oppskrifter.json (versjon 8).
+const ERSTATNING_NOKKEL = 'erstatninger';
+
+function validerErstatninger(v) {
+  const ut = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return ut;
+  Object.keys(v).forEach(function (id) {
+    const per = v[id];
+    if (!per || typeof per !== 'object') return;
+    Object.keys(per).forEach(function (ing) {
+      if (typeof per[ing] === 'string' && per[ing].trim()) {
+        ut[id] = ut[id] || {};
+        ut[id][normaliser(ing)] = normaliser(per[ing]);
+      }
+    });
+  });
+  return ut;
+}
+
+function hentErstatninger() {
+  try {
+    return validerErstatninger(JSON.parse(localStorage.getItem(ERSTATNING_NOKKEL) || '{}'));
+  } catch (feil) {
+    return {};
+  }
+}
+
+function lagreErstatninger(e) {
+  localStorage.setItem(ERSTATNING_NOKKEL, JSON.stringify(e));
+  if (typeof merkUlagret === 'function') merkUlagret(); // annet.js
+  if (typeof merkeHuske !== 'undefined') merkeHuske = new Map(); // naering.js: næringen kan ha endret seg
+}
+
+// Kjøkkenvaren du har valgt i stedet for ingrediensen, eller ''
+function valgtErstatning(oppskriftId, ingrediensNavn) {
+  const per = hentErstatninger()[oppskriftId];
+  return (per && per[normaliser(ingrediensNavn)]) || '';
+}
+
+function settErstatning(oppskriftId, ingrediensNavn, kjokkenNavn) {
+  const e = hentErstatninger();
+  const nokkel = normaliser(ingrediensNavn);
+  if (kjokkenNavn) {
+    e[oppskriftId] = e[oppskriftId] || {};
+    e[oppskriftId][nokkel] = normaliser(kjokkenNavn);
+  } else if (e[oppskriftId]) {
+    delete e[oppskriftId][nokkel];
+    if (!Object.keys(e[oppskriftId]).length) delete e[oppskriftId];
+  }
+  lagreErstatninger(e);
+}
+
+// Fra iCloud-fila: det du har her vinner
+function slaaSammenErstatninger(fraFila) {
+  const her = hentErstatninger();
+  const fra = validerErstatninger(fraFila);
+  Object.keys(fra).forEach(function (id) { her[id] = Object.assign({}, fra[id], her[id] || {}); });
+  lagreErstatninger(her);
 }
 
 // ----------------------------------------------------------
@@ -334,7 +446,9 @@ function beregnForslag(oppskrifter, kjokken) {
         har++;
         return;
       }
-      const erstatning = finnErstatning(kjokken, ing.navn);
+      // En erstatning (valgt av deg, eller en appen finner) teller som at du har den
+      const valgt = valgtErstatning(oppskrift.id, ing.navn);
+      const erstatning = valgt && harVare(kjokken, valgt) ? valgt : finnErstatning(kjokken, ing.navn);
       if (erstatning) {
         // En erstatning teller som at du har den
         har++;

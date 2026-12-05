@@ -331,3 +331,8 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
   - *Endre rett:* en loggføring med ingredienser har en pil og åpner «Endre rett»: navn, måltid, gram, ukjente varer, legg til/fjern, og hvor mye du spiste. «Før → Nå» nederst og «Lagre endringer». «Del opp i enkeltvarer» gir én loggføring per ingrediens.
   - *Velg og slå sammen:* «Velg» oppe til høyre gir avkrysning. Med minst to valgt: «Slå sammen til én rett» (navn, måltid til de fleste, lista, summen, «Lagre som rett»). Resultatet er én loggføring med ingrediensene og det tidligste klokkeslettet.
   - *Data:* loggføringer og rester kan ha `ingredienser: [{ matvareId, navn, gram }]` (valgfritt, med `per100` eller `fast` for varer uten id, og `matvareId: null` for ukjente). `matlogg.json` har ellers samme form.
+- **Erstatninger på oppskriften:** har du ikke ingrediensen, men noe som kan erstatte den, vises en oransje sirkel (≈) i stedet for «+ Oda». Sirkelen fører ned til boksen «Kan erstattes med det du har» under ingredienslista.
+  - Erstatning finnes når kjøkkenvaren er en mer generell (eller mer bestemt) form av ingrediensen («kjøttdeig» og «kjøttdeig av storfe», «ris» og «basmatiris»), eller står i samme ingrediensgruppe. Sammensatte ord som ikke er samme vare (hvitløk/løk, kokosmelk/melk …) står i lista `IKKE_SAMME` i `kjokken.js`.
+  - «Bruk denne» husker erstatningen for oppskriften. Raden viser «Har (kjøttdeig)», og næringen regnes med kjøkkenvaren (og varianten du har valgt). «Kjøp likevel (+ Oda)» legger varen i Til Oda.
+  - «Hva har jeg?» teller erstatninger som «har» og viser «Kan funke: …».
+  - Valgte erstatninger lagres per oppskrift (`erstatninger`) og i `oppskrifter.json` (versjon 8).

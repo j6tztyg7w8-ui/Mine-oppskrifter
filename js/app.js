@@ -251,6 +251,8 @@ function visOppskrift() {
         <section class="del del-ingredienser">
           <h3>Ingredienser</h3>
           <ul id="ingrediensliste" class="ingrediensliste"></ul>
+          <!-- «Kan erstattes med det du har». Fylles av visErstatninger -->
+          <div id="erstatninger"></div>
           <!-- Fylles av naering.js når matvarene er lastet -->
           <div id="naering-kort"></div>
         </section>
@@ -303,17 +305,31 @@ function visIngredienser() {
 
   const kjokken = hentKjokken(); // kjokken.js
 
+  // Ingredienser som kan erstattes med noe du har (boksen under lista)
+  const erstattes = [];
+
   document.getElementById('ingrediensliste').innerHTML = o.ingredienser.map(function (ingrediens, nr) {
     const mengde = regnOmMengde(ingrediens, o.porsjoner, tilstand.porsjoner);
     // «Har» vises på det du har i kjøkkenet (ikke på basisvarer som salt)
     const basis = erBasisvare(ingrediens.navn);
     const har = !basis && harVare(kjokken, ingrediens.navn);
-    // Det du mangler får en «+ Oda»-knapp. Trykk igjen for å ta den ut.
+    const iLista = erIOda(o.id, ingrediens.navn); // oda.js
+    // Erstatning du har valgt («Bruk denne»), eller en appen foreslår
+    const valgt = !har && !basis ? valgtErstatning(o.id, ingrediens.navn) : ''; // kjokken.js
+    const forslag = !har && !basis && !(valgt && harVare(kjokken, valgt)) ? finnErstatningMedGrunn(kjokken, ingrediens.navn) : null;
     let merke = '';
     if (har) {
       merke = '<span class="har">Har</span>';
+    } else if (valgt && harVare(kjokken, valgt)) {
+      merke = `<span class="har">Har (${trygg(valgt)})</span>`;
+      erstattes.push({ nr: nr, ingrediens: ingrediens, vare: valgt, grunn: (finnErstatningMedGrunn(kjokken, ingrediens.navn) || {}).grunn, valgt: true });
+    } else if (forslag && !iLista) {
+      // Oransje sirkel: lenke ned til boksen med erstatningen
+      merke = `<button type="button" class="erstatt-merke" data-handling="til-erstatning" data-nr="${nr}"
+                 aria-label="${trygg(ingrediens.navn)} kan erstattes med ${trygg(forslag.vare)}. Gå til forslaget.">≈</button>`;
+      erstattes.push({ nr: nr, ingrediens: ingrediens, vare: forslag.vare, grunn: forslag.grunn, valgt: false });
     } else if (!basis) {
-      const iLista = erIOda(o.id, ingrediens.navn); // oda.js
+      // Det du mangler får en «+ Oda»-knapp. Trykk igjen for å ta den ut.
       merke = `<button type="button" class="oda-knapp" data-handling="oda" data-nr="${nr}" aria-pressed="${iLista}"
                  aria-label="${iLista ? 'Ta ' + trygg(ingrediens.navn) + ' ut av Oda-lista' : 'Legg ' + trygg(ingrediens.navn) + ' i Oda-lista'}">${iLista ? '✓ Oda' : '+ Oda'}</button>`;
     }
@@ -324,10 +340,49 @@ function visIngredienser() {
       </li>`;
   }).join('');
 
+  visErstatninger(erstattes, kjokken);
+
   // Raden nederst: hvor mange varer fra denne oppskriften er i lista?
   const antall = hentOda().filter(function (v) { return v.oppskriftId === o.id; }).length;
   document.getElementById('oda-rad').hidden = antall === 0;
   document.getElementById('oda-rad-tekst').textContent = antall + (antall === 1 ? ' vare' : ' varer') + ' i Oda-lista';
+}
+
+// ----------------------------------------------------------
+// KAN ERSTATTES MED DET DU HAR (versjon 15)
+// For hver ingrediens du ikke har, men kan erstatte:
+//   «Kjøttdeig av storfe → Kjøttdeig (fra kjøleskapet)»
+// «Bruk denne» husker erstatningen for oppskriften (kjokken.js), og
+// næringen regnes med kjøkkenvaren. «Kjøp likevel» legger varen i Oda.
+// ----------------------------------------------------------
+const ERSTATT_IKON = '<span class="erstatt-merke liten" aria-hidden="true">≈</span>';
+
+function visErstatninger(erstattes, kjokken) {
+  const boks = document.getElementById('erstatninger');
+  if (!boks) return;
+  if (!erstattes.length) { boks.innerHTML = ''; return; }
+  boks.innerHTML = `<section class="erstatt-boks" aria-labelledby="erstatt-tittel">
+      <h4 id="erstatt-tittel" class="erstatt-tittel">${ERSTATT_IKON}Kan erstattes med det du har</h4>
+      ${erstattes.map(function (e) {
+        const vare = kjokken.find(function (v) { return v.navn === e.vare; });
+        const sted = vare ? (vare.sted === 'Skap' ? 'fra skapet' : 'fra kjøleskapet') : '';
+        const forklaring = e.grunn === 'gruppe'
+          ? 'Samme gruppe i ingrediensgruppene.'
+          : 'Samme vare uten type' + (kjerneNavn(e.vare).length < kjerneNavn(e.ingrediens.navn).length
+            ? ': du har ' + e.vare + '. Det funker rett fram.'
+            : '.');
+        const stor = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
+        return `<div class="erstatt-rad" id="erstatt-${e.nr}" tabindex="-1">
+            <p class="erstatt-navn"><strong>${trygg(stor(e.ingrediens.navn))} → ${trygg(stor(e.vare))}</strong>${sted ? ` <span class="dempet">(${sted})</span>` : ''}</p>
+            <p class="dempet liten">${trygg(forklaring)}</p>
+            <div class="erstatt-knapper">
+              <button type="button" class="knapp liten-pille${e.valgt ? '' : ' sekundaer'}" data-handling="bruk-erstatning" data-nr="${e.nr}" aria-pressed="${e.valgt}">
+                ${e.valgt ? 'Bruker ' + trygg(e.vare) : 'Bruk denne'}</button>
+              <button type="button" class="knapp sekundaer liten-pille" data-handling="kjop-likevel" data-nr="${e.nr}">Kjøp likevel (+ Oda)</button>
+            </div>
+          </div>`;
+      }).join('')}
+    </section>`;
 }
 
 // ----------------------------------------------------------
@@ -710,6 +765,36 @@ el.oppskrift.addEventListener('click', function (event) {
       if (erIOda(o.id, ing.navn)) fjernFraOda(o.id, ing.navn);
       else leggIOda(o, ing, tilstand.porsjoner);
       visIngredienser();
+      break;
+    }
+    case 'til-erstatning': {
+      // Den oransje sirkelen: rull ned til forslaget
+      const rad = document.getElementById('erstatt-' + knapp.dataset.nr);
+      if (rad) {
+        rad.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        rad.focus({ preventScroll: true });
+      }
+      break;
+    }
+    case 'bruk-erstatning': {
+      // «Bruk denne» (trykk igjen for å angre valget)
+      const o = tilstand.valgt;
+      const ing = o.ingredienser[Number(knapp.dataset.nr)];
+      const valgt = valgtErstatning(o.id, ing.navn);
+      const forslag = finnErstatningMedGrunn(hentKjokken(), ing.navn);
+      settErstatning(o.id, ing.navn, valgt ? '' : forslag && forslag.vare);
+      visIngredienser();
+      visNaeringKort(o); // naering.js: næringen med kjøkkenvaren
+      break;
+    }
+    case 'kjop-likevel': {
+      const o = tilstand.valgt;
+      const ing = o.ingredienser[Number(knapp.dataset.nr)];
+      settErstatning(o.id, ing.navn, ''); // ikke lenger erstattet
+      if (!erIOda(o.id, ing.navn)) leggIOda(o, ing, tilstand.porsjoner); // oda.js
+      visIngredienser();
+      visNaeringKort(o);
+      visKortMelding(ing.navn.charAt(0).toUpperCase() + ing.navn.slice(1) + ' er lagt i Til Oda.');
       break;
     }
     case 'vis-bilde':
