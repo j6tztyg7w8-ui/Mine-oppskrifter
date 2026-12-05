@@ -794,7 +794,8 @@ svg {
 }
 
 .legg-til-rad input {
-  flex: 1;
+  flex: 1 1 auto;
+  width: auto;
   min-width: 0;
   height: 48px;
   padding: 0 14px;
@@ -5372,4 +5373,25 @@ button.erstatt-merke::after {
 }
 .bytter-sum:empty {
   display: none;
+}
+
+/* ---------- Versjon 18: bredt søkefelt i «Legg til»-rader ----------
+   Feltet tar all ledig plass, og «Legg til» er en liten pille.
+   Står til slutt så den vinner over «.ark .knapp { width: 100% }». */
+.legg-til-rad input,
+.ark .legg-til-rad input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+.legg-til-rad .knapp,
+.ark .legg-til-rad .knapp {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  align-self: center;
 }
