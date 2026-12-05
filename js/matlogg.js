@@ -19,6 +19,33 @@ const NAERINGSTALL = ['kcal', 'protein', 'karbo', 'fiber', 'fett'];
 // Fett kom med senere. Eldre loggføringer uten fett regnes som 0 g.
 const MAA_HA = ['kcal', 'protein', 'karbo', 'fiber'];
 
+// Måltidene (versjon 13). En loggføring kan ha feltet «maltid».
+// Gamle loggføringer uten det plasseres etter klokkeslettet når de
+// vises (maltidFor), men endres ikke i lagringen.
+const MALTIDER = ['Frokost', 'Lunsj', 'Middag', 'Mellommåltid'];
+const MALTID_FARGER = { Frokost: '#e0a526', Lunsj: '#2F6B3F', Middag: '#2563eb', 'Mellommåltid': '#7c3aed' };
+
+// Før 10:30 frokost, før 15:00 lunsj, før 20:00 middag, ellers mellommåltid
+function maltidFraTid(tid) {
+  if (tid < '10:30') return 'Frokost';
+  if (tid < '15:00') return 'Lunsj';
+  if (tid < '20:00') return 'Middag';
+  return 'Mellommåltid';
+}
+
+// Måltidet en loggføring hører til
+function maltidFor(l) {
+  return MALTIDER.includes(l.maltid) ? l.maltid : maltidFraTid(l.tid);
+}
+
+// 0.5 → «½», 0.25 → «¼», 1 → «Alt», 0.35 → «35 %»
+const BROKER = [[1 / 4, '¼'], [1 / 3, '⅓'], [1 / 2, '½'], [2 / 3, '⅔'], [3 / 4, '¾']];
+function brokTekst(andel) {
+  if (Math.abs(andel - 1) < 0.005) return 'Alt';
+  const b = BROKER.find(function (x) { return Math.abs(x[0] - andel) < 0.005; });
+  return b ? b[1] : Math.round(andel * 100) + ' %';
+}
+
 // ----------------------------------------------------------
 // DATA
 // ----------------------------------------------------------
@@ -48,6 +75,9 @@ function validerMatlogg(liste) {
       kcal: l.kcal, protein: l.protein, karbo: l.karbo, fiber: l.fiber };
     // fett tas med når det finnes (gamle loggføringer har det ikke)
     if (typeof l.fett === 'number' && isFinite(l.fett)) ut.fett = l.fett;
+    // Valgfrie felt fra versjon 13: måltid og andel av en rett (0–1)
+    if (MALTIDER.includes(l.maltid)) ut.maltid = l.maltid;
+    if (typeof l.andel === 'number' && l.andel > 0 && l.andel <= 1) ut.andel = l.andel;
     return ut;
   });
 }
@@ -215,8 +245,12 @@ function visLoggUke(logg, iDag) {
   }).join('');
 }
 
-// «1 porsjon», «1,5 dl», «150 g», «2 skiver»
+// «1 porsjon», «1,5 dl», «150 g», «2 skiver», «½ av retten»
 function mengdeTekst(l) {
+  if (l.enhet === 'andel') {
+    const b = brokTekst(l.mengde);
+    return b === 'Alt' ? 'Hele retten' : b + ' av retten';
+  }
   return String(l.mengde).replace('.', ',') + ' ' + flertall(l.enhet, l.mengde); // oppskrifter.js
 }
 

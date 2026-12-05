@@ -227,6 +227,22 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 `kcal` er et heltall. `protein`, `karbo`, `fiber` og `fett` er gram med én desimal.
 - `fett` kom med senere (fra Matvaretabellen, og et eget felt i «Skriv inn selv»). Eldre loggføringer uten `fett` beholdes som de er og regnes som 0 g i summen. Næringskortet på oppskriftene viser også fett.
 
+#### Måltider, rester og «Lag et måltid» (versjon 13)
+**Data (alt nytt er valgfritt, gamle loggføringer og filer virker som før):**
+- `matlogg.json` er fortsatt en liste med samme form (treningsartefakten leser den). To nye, valgfrie felt:
+  - `maltid`: `"Frokost"`, `"Lunsj"`, `"Middag"` eller `"Mellommåltid"`.
+  - `andel`: 0–1 når du logget en del av en rett, f.eks. `0.5`.
+  - Ny enhet `"andel"`: `mengde: 0.5` vises som «½ av retten» (¼, ⅓, ½, ⅔, ¾, «Hele retten», ellers «35 % av retten»).
+  - Uten `maltid` plasseres loggføringen etter klokkeslett når den vises (endres ikke i lagringen): før 10:30 Frokost, før 15:00 Lunsj, før 20:00 Middag, ellers Mellommåltid. Samme regel er standard når du logger noe nytt.
+```json
+{ "dato": "2026-12-04", "tid": "18:30", "hva": "Bønner, egg og ris", "mengde": 0.5, "enhet": "andel", "andel": 0.5,
+  "maltid": "Middag", "kcal": 293, "protein": 15.6, "karbo": 42.6, "fiber": 5.6, "fett": 7 }
+```
+- Tre nye lister i localStorage (`js/maltid.js`). De blir med i `oppskrifter.json` (versjon 7, feltene `rester`, `mineRetter` og `kjeler`) og slås sammen ved henting; har begge den samme, vinner den på enheten.
+  - `rester`: `{ id, navn, laget, andelIgjen, hele: { kcal, protein, karbo, fiber, fett }, gramHele }`. `hele` er hele retten slik den ble laget, `andelIgjen` er hvor stor del av hele retten som er igjen, `gramHele` er vekten av hele retten eller `null`.
+  - `mineRetter`: `{ id, navn, maltid, ingredienser: [{ matvareId, navn, gram }] }`.
+  - `kjeler`: `[{ navn, gram }]`, vekten av tomme kjeler.
+
 ### Filter: «Mye protein» og «Mye fiber»
 - Filterknappene på Oppskrifter kan kombineres: velger du flere, vises oppskrifter som passer **alle** (f.eks. Vegetar + Under 30 min + Mye fiber). «Alle» nullstiller.
 - «Mye protein» og «Mye fiber» regnes ut fra næringsinnholdet, med grensene fra reglene for ernæringspåstander (EU, gjelder i Norge):

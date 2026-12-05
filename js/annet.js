@@ -96,7 +96,7 @@ function visUlagret() {
 async function lagreIIcloud(visTekst) {
   const innhold = {
     app: 'oppskriftsbok',
-    versjon: 6,
+    versjon: 7,
     lagret: new Date().toISOString(),
     // Eksempeloppskriftene er ikke dine, så de lagres ikke
     oppskrifter: tilstand.erEksempler ? [] : tilstand.oppskrifter,
@@ -106,7 +106,11 @@ async function lagreIIcloud(visTekst) {
     bilder: bilderTilFila(),
     oda: { liste: hentOda(), lenke: hentOdaLenke() }, // oda.js
     naering: hentNaeringValg(), // naering.js: matvarer og vekter du har rettet
-    mineVarer: hentMineVarer() // openfoodfacts.js: varer du har lagt inn selv (fra versjon 6)
+    mineVarer: hentMineVarer(), // openfoodfacts.js: varer du har lagt inn selv (fra versjon 6)
+    // maltid.js (fra versjon 7): rester, retter du har lagret og kjelene dine
+    rester: hentRester(),
+    mineRetter: hentRetter(),
+    kjeler: hentKjeler()
   };
   // null, 2 gir pent innrykk, så fila er lett å lese
   try {
@@ -202,7 +206,11 @@ function behandleTekst(tekst, fraFil) {
       ? validerNaeringValg(data.naering)
       : null,
     // Mine varer (fra versjon 6)
-    mineVarer: erHeleFila && Array.isArray(data.mineVarer) ? validerMineVarer(data.mineVarer) : null
+    mineVarer: erHeleFila && Array.isArray(data.mineVarer) ? validerMineVarer(data.mineVarer) : null,
+    // Rester, mine retter og kjeler (fra versjon 7, maltid.js)
+    rester: erHeleFila && Array.isArray(data.rester) ? validerRester(data.rester) : null,
+    mineRetter: erHeleFila && Array.isArray(data.mineRetter) ? validerRetter(data.mineRetter) : null,
+    kjeler: erHeleFila && Array.isArray(data.kjeler) ? validerKjeler(data.kjeler) : null
   };
 
   // Oppskrifter med feil hoppes over. Vi viser hvorfor sammen med advarslene.
@@ -271,6 +279,13 @@ function visForhandsvisning(fra, merknader, fraFil) {
     }
     if (fra.mineVarer && fra.mineVarer.length) {
       html += `<p>Mine varer: ${fra.mineVarer.length}. Nye legges til, de du har her beholdes.</p>`;
+    }
+    const maltidDeler = [];
+    if (fra.rester && fra.rester.length) maltidDeler.push(fra.rester.length + (fra.rester.length === 1 ? ' rest' : ' rester'));
+    if (fra.mineRetter && fra.mineRetter.length) maltidDeler.push(fra.mineRetter.length + (fra.mineRetter.length === 1 ? ' rett' : ' retter'));
+    if (fra.kjeler && fra.kjeler.length) maltidDeler.push(fra.kjeler.length + (fra.kjeler.length === 1 ? ' kjele' : ' kjeler'));
+    if (maltidDeler.length) {
+      html += `<p>Matloggen: ${maltidDeler.join(', ')}. Nye legges til, de du har her beholdes.</p>`;
     }
     if (fra.regler) {
       html += `<p>Ingrediensgrupper: ${fra.regler.grupper.length} grupper og ${fra.regler.basisvarer.length} basisvarer. De erstatter dine.</p>`;
@@ -389,6 +404,7 @@ annetEl.knappLeggTil.addEventListener('click', async function () {
     merkeHuske = new Map(); // naering.js: tallene kan ha endret seg
   }
   if (fra.mineVarer) slaaSammenMineVarer(fra.mineVarer); // openfoodfacts.js
+  slaaSammenMaltidData(fra); // maltid.js: rester, mine retter og kjeler
   ryddBilder(); // bilder.js: sletter bilder til oppskrifter som er borte
 
   // Prikken i menyen: borte hvis alt er likt fila, ellers på
