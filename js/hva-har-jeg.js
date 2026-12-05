@@ -21,6 +21,9 @@ let valgtSted = 'Kjøleskap'; // hvor nye varer legges
 let sistFjernet = null;      // { vare, plass } så «Angre» kan legge den tilbake
 let meldingTidtaker = null;  // så meldingen forsvinner av seg selv
 
+// Kryss-ikonet (brukes også av grupper.js)
+const KRYSS_IKON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+
 
 // Tegner hele siden. Kalles fra app.js når du går hit.
 function visKjokken() {
