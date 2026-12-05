@@ -738,6 +738,18 @@ loggEl.side.addEventListener('click', function (event) {
     loggEl.skjema.scrollIntoView({ block: 'nearest' });
   }
   if (h === 'egen') {
+    // «+ Skriv inn selv» (versjon 18): skjemaet per 100 g, uten strekkode.
+    // Varen lagres i Mine varer, så du finner den i søket neste gang.
+    loggValgt = { type: 'strekkode' };
+    startStrekkode(loggEl.skjema, { // openfoodfacts.js
+      utenKode: true, ferdig: strekkodeTilLogg,
+      bunnHtml: '<button type="button" class="tekstknapp bare-en-gang" data-handling="bare-en-gang">Bare logg én gang</button>' +
+        '<p class="dempet liten">For noe du ikke vil lagre: skriv tallene for hele mengden.</p>'
+    });
+  }
+  if (h === 'bare-en-gang') {
+    // Det gamle skjemaet: logges én gang, lagres ikke i Mine varer
+    avsluttStrekkode(); // openfoodfacts.js
     loggValgt = { type: 'egen' };
     visLoggSkjema();
   }

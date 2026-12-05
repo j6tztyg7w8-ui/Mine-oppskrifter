@@ -5498,3 +5498,11 @@ button.erstatt-merke::after {
   flex: 0 1 auto;
   min-width: 150px;
 }
+
+/* «Bare logg én gang» under «Lagre i Mine varer» (versjon 18) */
+.bare-en-gang {
+  align-self: flex-start;
+}
+.bare-en-gang + .dempet {
+  margin-top: -14px;
+}

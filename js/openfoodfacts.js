@@ -166,6 +166,7 @@ function tomVare(kode) {
 //     kobling: kjøkkenvaren varen kobles til ('' = ingen),
 //     utenKode: true for «Skriv inn» (ingen strekkode),
 //     lagreTekst: teksten på lagre-knappen,
+//     bunnHtml: noe som vises under knappene (f.eks. «Bare logg én gang»),
 //     ferdig: function (vare) kalles når varen er lagret }
 // ----------------------------------------------------------
 let strekkodeOkt = null;
@@ -204,7 +205,8 @@ function visStrekkodeSkjema() {
     <div class="logg-skjema-knapper">
       ${s.vare ? `<button type="submit" class="knapp">${trygg(s.lagreTekst || 'Lagre i Mine varer')}</button>` : ''}
       <button type="button" class="knapp sekundaer" data-handling="avbryt" data-off="avbryt">Avbryt</button>
-    </div>`;
+    </div>
+    ${s.bunnHtml || ''}`;
   // Markøren i det første feltet du må fylle inn
   const forst = !s.vare ? s.boks.querySelector('[name=kode]') : (!s.vare.navn ? s.boks.querySelector('[name=navn]') : null);
   if (forst) forst.focus();
