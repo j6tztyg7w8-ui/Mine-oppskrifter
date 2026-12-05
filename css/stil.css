@@ -4564,3 +4564,161 @@ button.radknapp {
   background: var(--glass-valgt);
   box-shadow: var(--glass-valgt-skygge);
 }
+
+/* ---------- Varianter i Kjøkkenet mitt (versjon 15) ---------- */
+.vare-rader {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vare-rad-boks + .vare-rad-boks {
+  border-top: 1px solid var(--kant);
+}
+
+.vare-rad {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--tekst);
+  font: inherit;
+  text-align: left;
+}
+
+.vare-rad-tekst {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.vare-rad-tekst strong {
+  font-size: 17px;
+}
+
+.vare-pil {
+  width: 18px;
+  height: 18px;
+  color: var(--dempet);
+  transition: transform 0.2s;
+}
+
+.vare-rad[aria-expanded="true"] .vare-pil {
+  transform: rotate(90deg);
+}
+
+.variant-merke {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--lysgronn);
+  color: var(--gronn-tekst);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.variant-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 14px;
+}
+
+.variant-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Hver variant er et kort med en rund avkrysning (som «Vei kjelen») */
+.variant-kort {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 1px solid var(--glass-kant);
+  border-radius: 16px;
+  background: var(--glass-valgt);
+  box-shadow: var(--glass-valgt-skygge);
+  color: var(--tekst);
+  font: inherit;
+  text-align: left;
+}
+
+.variant-kort[aria-checked="true"] {
+  border-color: var(--gronn);
+  background: var(--lysgronn);
+  box-shadow: none;
+}
+
+.variant-kort[aria-checked="true"] .vei-rund {
+  border: 7px solid var(--gronn);
+  background: var(--side);
+}
+
+.variant-tekst {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.variant-kilde {
+  flex-shrink: 0;
+  color: var(--dempet);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.variant-knapper {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.variant-knapper .knapp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.variant-knapper svg {
+  width: 20px;
+  height: 20px;
+}
+
+.variant-skjema:not([hidden]) {
+  margin-top: 0;
+}
+
+.fjern-vare {
+  align-self: flex-start;
+  color: var(--oransje);
+}
+
+/* «Koble til vare i kjøkkenet» i strekkode-skjemaet */
+.kobling {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kobling-tittel {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.variant-tekst .liten {
+  font-size: 13px;
+}

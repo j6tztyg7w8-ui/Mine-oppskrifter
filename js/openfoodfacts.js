@@ -152,30 +152,94 @@ function tomVare(kode) {
 }
 
 // ----------------------------------------------------------
-// SKJEMAET I MATLOGGEN
-// loggValgt (matlogg.js) er { type: 'strekkode', kode, vare, status }
-// mens du holder på her.
+// SKJEMAET (i matloggen, i Kjøkkenet mitt og i «Lag et måltid»)
+// strekkodeOkt holder på det du gjør nå:
+//   { boks: <form> skjemaet tegnes i, kode, vare, status,
+//     kobling: kjøkkenvaren varen kobles til ('' = ingen),
+//     utenKode: true for «Skriv inn» (ingen strekkode),
+//     lagreTekst: teksten på lagre-knappen,
+//     ferdig: function (vare) kalles når varen er lagret }
 // ----------------------------------------------------------
+let strekkodeOkt = null;
+
+function startStrekkode(boks, valg) {
+  stoppKamera();
+  strekkodeOkt = Object.assign({ boks: boks, kode: '', vare: null, status: '', kobling: null, utenKode: false }, valg);
+  if (strekkodeOkt.utenKode && !strekkodeOkt.vare) strekkodeOkt.vare = tomVare('');
+  visStrekkodeSkjema();
+}
+
+function avsluttStrekkode() {
+  stoppKamera();
+  strekkodeOkt = null;
+}
+
 function visStrekkodeSkjema() {
-  const s = loggValgt;
-  loggEl.skjema.hidden = false;
-  loggEl.skjema.innerHTML = `
-    <p class="logg-valgt"><strong>Vare med strekkode</strong></p>
+  const s = strekkodeOkt;
+  if (!s) return;
+  // Hvilken kjøkkenvare? Står den ikke fast, foreslår vi ut fra navnet
+  if (s.vare && s.kobling === null) s.kobling = kjokkenvareFor(s.vare) || forslagKjokkenvare(s.vare.navn) || '';
+  s.boks.hidden = false;
+  s.boks.innerHTML = `
+    <p class="logg-valgt"><strong>${s.utenKode ? 'Skriv inn en vare' : 'Vare med strekkode'}</strong></p>
+    ${s.utenKode ? '' : `
     <div class="off-rad">
       <label class="logg-bred"><span>Strekkode</span>
         <input name="kode" type="text" inputmode="numeric" pattern="[0-9 ]*" autocomplete="off" value="${trygg(s.kode || '')}" placeholder="Tallene under strekkoden">
       </label>
-      <button type="button" class="knapp" data-handling="off-sok">Søk</button>
+      <button type="button" class="knapp" data-off="sok">Søk</button>
     </div>
-    <button type="button" class="knapp sekundaer off-kamera-knapp" data-handling="off-kamera">Skann med kamera</button>
-    <div id="off-kamera" class="off-kamera" hidden></div>
+    <button type="button" class="knapp sekundaer off-kamera-knapp" data-off="kamera">Skann med kamera</button>
+    <div id="off-kamera" class="off-kamera" hidden></div>`}
     <p class="dempet liten" id="off-status" role="status">${trygg(s.status || '')}</p>
-    ${s.vare ? vareFelt(s.vare) : ''}
+    ${s.vare ? vareFelt(s.vare) + koblingHtml(s) : ''}
     <div class="logg-skjema-knapper">
-      ${s.vare ? '<button type="submit" class="knapp">Lagre i Mine varer</button>' : ''}
-      <button type="button" class="knapp sekundaer" data-handling="avbryt">Avbryt</button>
+      ${s.vare ? `<button type="submit" class="knapp">${trygg(s.lagreTekst || 'Lagre i Mine varer')}</button>` : ''}
+      <button type="button" class="knapp sekundaer" data-handling="avbryt" data-off="avbryt">Avbryt</button>
     </div>`;
-  if (!s.vare) loggEl.skjema.querySelector('[name=kode]').focus();
+  // Markøren i det første feltet du må fylle inn
+  const forst = !s.vare ? s.boks.querySelector('[name=kode]') : (!s.vare.navn ? s.boks.querySelector('[name=navn]') : null);
+  if (forst) forst.focus();
+}
+
+// «Koble til vare i kjøkkenet»: knapper for kjøkkenvarene (de som
+// passer med navnet først) og «Ingen». Den du velger, får varen som
+// variant (se Kjøkkenet mitt).
+function koblingHtml(s) {
+  const kjokken = hentKjokken(); // kjokken.js
+  if (!kjokken.length) return '';
+  const navn = s.vare.navn || '';
+  const passer = kjokken.filter(function (k) { return navnPasser(k.navn, navn); });
+  const resten = kjokken.filter(function (k) { return !passer.includes(k); })
+    .sort(function (a, b) { return a.navn.localeCompare(b.navn, 'nb'); });
+  const varer = passer.concat(resten);
+  return `
+    <div class="kobling">
+      <span class="kobling-tittel">Koble til vare i kjøkkenet</span>
+      <div class="vare-brikker" role="group" aria-label="Koble til vare i kjøkkenet">
+        ${varer.map(function (k) {
+          const kjerne = kjerneNavn(k.navn);
+          return `<button type="button" class="vare-brikke" data-off="koble" data-kjerne="${trygg(kjerne)}" aria-pressed="${s.kobling === kjerne}">${trygg(k.navn)}</button>`;
+        }).join('')}
+        <button type="button" class="vare-brikke" data-off="koble" data-kjerne="" aria-pressed="${!s.kobling}">Ingen</button>
+      </div>
+      <span class="dempet liten">Da blir varen en variant av kjøkkenvaren, og du kan velge den der.</span>
+    </div>`;
+}
+
+// Står kjøkkenvarens navn som eget ord (eller ord) i varenavnet?
+// «Sorte bønner på boks, økologisk» passer med «sorte bønner».
+function navnPasser(kjokkenNavn, vareNavn) {
+  const k = kjerneNavn(kjokkenNavn);
+  const v = ' ' + normaliser(vareNavn).replace(/[,()]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  return Boolean(k) && v.includes(' ' + k + ' ');
+}
+
+function forslagKjokkenvare(vareNavn) {
+  const passer = hentKjokken().filter(function (k) { return navnPasser(k.navn, vareNavn); });
+  // Lengst navn vinner («rød paprika» før «paprika»)
+  passer.sort(function (a, b) { return b.navn.length - a.navn.length; });
+  return passer.length ? kjerneNavn(passer[0].navn) : '';
 }
 
 // Feltene for varen: navn, næring per 100 g og gram per porsjon/pakke
@@ -199,22 +263,24 @@ function vareFelt(v) {
 
 // Slår opp koden: først Mine varer, så Open Food Facts
 async function slaaOppStrekkode(raKode) {
+  const okt = strekkodeOkt;
+  if (!okt) return;
   const kode = renStrekkode(raKode);
-  loggValgt.kode = kode;
+  okt.kode = kode;
   if (kode.length < 8 || kode.length > 14) {
-    loggValgt.status = 'En strekkode har 8 til 14 siffer.';
+    okt.status = 'En strekkode har 8 til 14 siffer.';
     visStrekkodeSkjema();
     return;
   }
   const lagret = hentMineVarer().find(function (v) { return v.strekkode === kode; });
   if (lagret) {
-    loggValgt.vare = lagret;
-    loggValgt.status = 'Du har denne i Mine varer fra før. Du kan rette tallene og lagre på nytt.';
+    okt.vare = lagret;
+    okt.status = 'Du har denne i Mine varer fra før. Du kan rette tallene og lagre på nytt.';
     visStrekkodeSkjema();
     return;
   }
-  loggValgt.vare = null;
-  loggValgt.status = 'Søker i Open Food Facts …';
+  okt.vare = null;
+  okt.status = 'Søker i Open Food Facts …';
   visStrekkodeSkjema();
   let vare = null;
   let status;
@@ -226,17 +292,18 @@ async function slaaOppStrekkode(raKode) {
   } catch (feil) {
     status = 'Fikk ikke kontakt med Open Food Facts (' + feil.message + '). Skriv inn tallene fra pakken selv.';
   }
-  // Har du trykket Avbryt mens vi ventet? Da gjør vi ingenting.
-  if (!loggValgt || loggValgt.type !== 'strekkode' || loggValgt.kode !== kode) return;
-  loggValgt.vare = vare || tomVare(kode);
-  loggValgt.status = status;
+  // Har du trykket Avbryt (eller startet på nytt) mens vi ventet? Da gjør vi ingenting.
+  if (strekkodeOkt !== okt || okt.kode !== kode) return;
+  okt.vare = vare || tomVare(kode);
+  okt.status = status;
   visStrekkodeSkjema();
 }
 
-// «Lagre i Mine varer»: leser feltene, lagrer, og går rett videre
-// til å logge varen (mengde og klokkeslett).
+// «Lagre i Mine varer»: leser feltene, lagrer varen og koblingen,
+// og gir varen videre til den som startet (ferdig).
 async function lagreStrekkodeVare() {
-  const s = loggEl.skjema;
+  const okt = strekkodeOkt;
+  const s = okt.boks;
   function tall(navn) {
     const t = String(s.querySelector('[name=' + navn + ']').value).replace(',', '.').trim();
     return t === '' ? null : Number(t);
@@ -247,26 +314,30 @@ async function lagreStrekkodeVare() {
     s.querySelector('#off-status').textContent = 'Fyll inn navn og kcal per 100 g.';
     return;
   }
+  const id = okt.vare.id && okt.vare.id !== 'egen-' ? okt.vare.id : 'egen-' + Date.now();
   const vare = {
-    id: loggValgt.vare.id, navn: navn, sok: loggValgt.vare.sok || [],
+    id: id, navn: navn, sok: okt.vare.sok || [],
     kcal: Math.round(kcal), protein: tall('protein') || 0, karbo: tall('karbo') || 0, fiber: tall('fiber') || 0, fett: tall('fett') || 0,
-    porsjoner: {}, kilde: loggValgt.vare.kilde || 'Egen'
+    porsjoner: {}, kilde: okt.vare.kilde || 'Egen'
   };
-  if (loggValgt.vare.strekkode) vare.strekkode = loggValgt.vare.strekkode;
+  if (okt.vare.strekkode) vare.strekkode = okt.vare.strekkode;
   if (tall('porsjon') > 0) vare.porsjoner.porsjon = tall('porsjon');
   if (tall('pakke') > 0) vare.porsjoner.pakke = tall('pakke');
 
   lagreMinVare(vare);
+  kobleVare(vare.id, okt.kobling || ''); // kjokken.js: variant av kjøkkenvaren
   await hentMatvarer(); // naering.js: sørger for at lista er lastet (med varen)
-  loggValgt = { type: 'matvare', matvare: matvareMedId(vare.id) };
-  visLoggSkjema(); // matlogg.js: velg mengde og logg
-  visLoggMelding('Lagret ' + navn + ' i Mine varer. Velg mengde og trykk Logg.');
+  stoppKamera();
+  strekkodeOkt = null;
+  if (okt.ferdig) okt.ferdig(matvareMedId(vare.id) || vare, okt);
 }
 
 // Trykk på Enter i strekkodefeltet, eller på «Lagre»
 function sendStrekkodeSkjema() {
-  if (loggValgt.vare) lagreStrekkodeVare();
-  else slaaOppStrekkode(loggEl.skjema.querySelector('[name=kode]').value);
+  const okt = strekkodeOkt;
+  if (!okt) return;
+  if (okt.vare) lagreStrekkodeVare();
+  else slaaOppStrekkode(okt.boks.querySelector('[name=kode]').value);
 }
 
 // ----------------------------------------------------------
@@ -323,13 +394,31 @@ async function stoppKamera() {
 }
 
 // ----------------------------------------------------------
-// KNAPPENE I SKJEMAET
+// KNAPPENE I SKJEMAET (samme for alle stedene skjemaet vises)
 // ----------------------------------------------------------
-loggEl.skjema.addEventListener('click', function (event) {
-  const knapp = event.target.closest('[data-handling]');
-  if (!knapp) return;
-  const h = knapp.dataset.handling;
-  if (h === 'off-sok') slaaOppStrekkode(loggEl.skjema.querySelector('[name=kode]').value);
-  if (h === 'off-kamera') startKamera();
-  if (h === 'avbryt') stoppKamera(); // matlogg.js lukker skjemaet
+document.addEventListener('click', function (event) {
+  const okt = strekkodeOkt;
+  const knapp = event.target.closest('[data-off]');
+  if (!knapp || !okt || !okt.boks.contains(knapp)) return;
+  const h = knapp.dataset.off;
+  if (h === 'sok') slaaOppStrekkode(okt.boks.querySelector('[name=kode]').value);
+  if (h === 'kamera') startKamera();
+  if (h === 'koble') {
+    // Husk det du har skrevet i feltene, så tegn knappene på nytt
+    okt.kobling = knapp.dataset.kjerne;
+    okt.boks.querySelectorAll('[data-off=koble]').forEach(function (b) { b.setAttribute('aria-pressed', b === knapp); });
+  }
+  if (h === 'avbryt') {
+    const avbrutt = okt.avbrutt;
+    avsluttStrekkode(); // matlogg.js lukker skjemaet sitt selv (data-handling="avbryt")
+    if (avbrutt) avbrutt();
+  }
+});
+
+// Enter i et skjema som ikke er matloggens (den har sin egen lytter)
+document.addEventListener('submit', function (event) {
+  const okt = strekkodeOkt;
+  if (!okt || event.target !== okt.boks || okt.boks === loggEl.skjema) return;
+  event.preventDefault();
+  sendStrekkodeSkjema();
 });

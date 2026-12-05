@@ -96,7 +96,7 @@ function visUlagret() {
 async function lagreIIcloud(visTekst) {
   const innhold = {
     app: 'oppskriftsbok',
-    versjon: 7,
+    versjon: 8,
     lagret: new Date().toISOString(),
     // Eksempeloppskriftene er ikke dine, så de lagres ikke
     oppskrifter: tilstand.erEksempler ? [] : tilstand.oppskrifter,
@@ -110,7 +110,9 @@ async function lagreIIcloud(visTekst) {
     // maltid.js (fra versjon 7): rester, retter du har lagret og kjelene dine
     rester: hentRester(),
     mineRetter: hentRetter(),
-    kjeler: hentKjeler()
+    kjeler: hentKjeler(),
+    // Fra versjon 8: varianter (kjokken.js)
+    varekoblinger: hentVarekoblinger()
   };
   // null, 2 gir pent innrykk, så fila er lett å lese
   try {
@@ -211,7 +213,9 @@ function behandleTekst(tekst, fraFil) {
     // Rester, mine retter og kjeler (fra versjon 7, maltid.js)
     rester: erHeleFila && Array.isArray(data.rester) ? validerRester(data.rester) : null,
     mineRetter: erHeleFila && Array.isArray(data.mineRetter) ? validerRetter(data.mineRetter) : null,
-    kjeler: erHeleFila && Array.isArray(data.kjeler) ? validerKjeler(data.kjeler) : null
+    kjeler: erHeleFila && Array.isArray(data.kjeler) ? validerKjeler(data.kjeler) : null,
+    // Varianter (fra versjon 8, kjokken.js)
+    varekoblinger: erHeleFila && data.varekoblinger && typeof data.varekoblinger === 'object' ? validerVarekoblinger(data.varekoblinger) : null
   };
 
   // Oppskrifter med feil hoppes over. Vi viser hvorfor sammen med advarslene.
@@ -285,6 +289,10 @@ function visForhandsvisning(fra, merknader, fraFil) {
     if (fra.rester && fra.rester.length) maltidDeler.push(fra.rester.length + (fra.rester.length === 1 ? ' rest' : ' rester'));
     if (fra.mineRetter && fra.mineRetter.length) maltidDeler.push(fra.mineRetter.length + (fra.mineRetter.length === 1 ? ' rett' : ' retter'));
     if (fra.kjeler && fra.kjeler.length) maltidDeler.push(fra.kjeler.length + (fra.kjeler.length === 1 ? ' kjele' : ' kjeler'));
+    if (fra.varekoblinger && Object.keys(fra.varekoblinger).length) {
+      const n = Object.keys(fra.varekoblinger).length;
+      html += `<p>Varianter: ${n} ${n === 1 ? 'vare koblet' : 'varer koblet'} til kjøkkenet. Nye legges til, dine beholdes.</p>`;
+    }
     if (maltidDeler.length) {
       html += `<p>Matloggen: ${maltidDeler.join(', ')}. Nye legges til, de du har her beholdes.</p>`;
     }
@@ -406,6 +414,7 @@ annetEl.knappLeggTil.addEventListener('click', async function () {
     merkeHuske = new Map(); // naering.js: tallene kan ha endret seg
   }
   if (fra.mineVarer) slaaSammenMineVarer(fra.mineVarer); // openfoodfacts.js
+  if (fra.varekoblinger) slaaSammenVarekoblinger(fra.varekoblinger); // kjokken.js
   slaaSammenMaltidData(fra); // maltid.js: rester, mine retter og kjeler
   ryddBilder(); // bilder.js: sletter bilder til oppskrifter som er borte
 

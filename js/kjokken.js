@@ -195,6 +195,65 @@ function validerKjokken(liste) {
 }
 
 // ----------------------------------------------------------
+// VARIANTER (versjon 15)
+// En vare fra Mine varer kan kobles til en vare i kjøkkenet, for
+// eksempel kyllingfilet fra Prior og fra Nortura til «kyllingfilet».
+// Da er den en variant. Koblingene lagres som
+//   varekoblinger: { 'egen-7038…': 'kyllingfilet' }
+// (varens id → kjernenavnet til kjøkkenvaren).
+// Hvilken variant som brukes, er det samme som «valgt av deg» på
+// næringskortet (naering.js: koblinger[kjernenavn] = varens id).
+// ----------------------------------------------------------
+const VAREKOBLING_NOKKEL = 'varekoblinger';
+
+function validerVarekoblinger(v) {
+  const ut = {};
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return ut;
+  Object.keys(v).forEach(function (id) {
+    if (typeof v[id] === 'string' && v[id].trim()) ut[id] = kjerneNavn(v[id]);
+  });
+  return ut;
+}
+
+function hentVarekoblinger() {
+  try {
+    return validerVarekoblinger(JSON.parse(localStorage.getItem(VAREKOBLING_NOKKEL) || '{}'));
+  } catch (feil) {
+    return {};
+  }
+}
+
+function lagreVarekoblinger(k) {
+  localStorage.setItem(VAREKOBLING_NOKKEL, JSON.stringify(k));
+  if (typeof merkUlagret === 'function') merkUlagret(); // annet.js
+}
+
+// Kobler en vare til en kjøkkenvare ('' = ingen kobling)
+function kobleVare(id, kjerne) {
+  const k = hentVarekoblinger();
+  if (kjerne) k[id] = kjerneNavn(kjerne);
+  else delete k[id];
+  lagreVarekoblinger(k);
+}
+
+// Kjøkkenvaren en vare er koblet til, eller ''
+function kjokkenvareFor(vare) {
+  return (vare && hentVarekoblinger()[vare.id]) || '';
+}
+
+// Id-ene til variantene av en kjøkkenvare
+function variantIder(kjokkenNavn) {
+  const kjerne = kjerneNavn(kjokkenNavn);
+  const k = hentVarekoblinger();
+  return Object.keys(k).filter(function (id) { return k[id] === kjerne; });
+}
+
+// Fra iCloud-fila: det du har her vinner
+function slaaSammenVarekoblinger(fraFila) {
+  lagreVarekoblinger(Object.assign(validerVarekoblinger(fraFila), hentVarekoblinger()));
+}
+
+// ----------------------------------------------------------
 // SAMMENLIGNE NAVN
 // ----------------------------------------------------------
 

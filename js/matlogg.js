@@ -362,8 +362,23 @@ function visLoggTreff() {
     // Næringstabellen er ikke lastet ennå: last den og søk på nytt
     hentMatvarer().then(visLoggTreff).catch(function () {});
   } else {
-    // Mine varer først, så Matvaretabellen (egneForst i naering.js)
-    egneForst(friSok(tekst, 16)).slice(0, 8).forEach(function (v) {
+    // Først varianten du har valgt i Kjøkkenet mitt for varer som passer
+    // med søket («kylling» → kyllingfilet: Prior), så Mine varer, så
+    // Matvaretabellen (egneForst i naering.js)
+    const valg = hentNaeringValg();
+    const valgte = [];
+    hentKjokken().forEach(function (k) {
+      const kjerne = kjerneNavn(k.navn);
+      const v = valg.koblinger[kjerne] ? matvareMedId(valg.koblinger[kjerne]) : null;
+      if (v && (kjerne.includes(ord) || ord.includes(kjerne)) && !valgte.some(function (x) { return x.v === v; })) valgte.push({ v: v, kjerne: kjerne });
+    });
+    valgte.forEach(function (x) {
+      knapper.push(`<li><button type="button" class="naering-treff-knapp" data-handling="velg-matvare" data-id="${trygg(x.v.id)}">
+        <span>${trygg(x.v.navn)}</span><span class="dempet">Ditt valg for ${trygg(x.kjerne)} · ${rundAv(x.v.kcal)} kcal/100 g</span></button></li>`);
+    });
+    egneForst(friSok(tekst, 16)).filter(function (v) {
+      return !valgte.some(function (x) { return x.v === v; });
+    }).slice(0, 8 - valgte.length).forEach(function (v) {
       knapper.push(`<li><button type="button" class="naering-treff-knapp" data-handling="velg-matvare" data-id="${trygg(v.id)}">
         <span>${trygg(v.navn)}</span><span class="dempet">${v.egen ? 'Min vare · ' : ''}${rundAv(v.kcal)} kcal/100 g</span></button></li>`);
     });
@@ -598,10 +613,11 @@ loggEl.side.addEventListener('click', function (event) {
   }
   if (h === 'strekkode') {
     // Skjemaet og oppslaget ligger i openfoodfacts.js
-    loggValgt = { type: 'strekkode', kode: '', vare: null, status: '' };
-    visLoggSkjema();
+    loggValgt = { type: 'strekkode' };
+    startStrekkode(loggEl.skjema, { ferdig: strekkodeTilLogg });
   }
   if (h === 'avbryt') {
+    if (loggValgt && loggValgt.type === 'strekkode') avsluttStrekkode(); // openfoodfacts.js
     loggValgt = null;
     visLoggSkjema();
   }
@@ -638,6 +654,13 @@ loggEl.skjema.addEventListener('change', function (event) {
   valg.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.maltid === m); });
 });
 loggEl.skjema.addEventListener('change', visLoggForhandsvisning);
+
+// Varen fra strekkode-skjemaet er lagret: velg mengde og logg
+function strekkodeTilLogg(matvare) {
+  loggValgt = { type: 'matvare', matvare: matvare };
+  visLoggSkjema();
+  visLoggMelding('Lagret ' + matvare.navn + ' i Mine varer. Velg mengde og trykk Logg.');
+}
 
 loggEl.skjema.addEventListener('submit', function (event) {
   event.preventDefault();
