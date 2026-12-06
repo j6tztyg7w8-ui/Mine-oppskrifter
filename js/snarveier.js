@@ -20,10 +20,29 @@ const SNARVEI_HENT = { 'oppskrifter.json': 'Hent oppskrifter', 'matlogg.json': '
 // i tilfelle iPhonen ikke åpner Snarveier av seg selv. Et trykk
 // rett på en lenke virker alltid.
 // medUtklipp = true gir snarveien utklippstavla som inndata.
+//
+// Versjon 20: lenken vises ikke med en gang. Vi venter 2,5 sekunder.
+// Har appen blitt forlatt i mellomtiden (Snarveier åpnet seg), vises
+// den ikke. Noen ganger kjører iPhonen snarveien med bare et banner
+// øverst, uten å bytte app; da forsvinner meldingen av seg selv etter
+// 10 sekunder.
+const SNARVEI_VENT = 2500;   // ms før «Åpnet ikke Snarveier seg?» vises
+const SNARVEI_VIS = 10000;   // ms før den skjules av seg selv
+let snarveiVentTid = null;   // ventetiden før meldingen
+let snarveiSkjulTid = null;  // tiden før meldingen skjules
+let snarveiForlatt = false;  // ble appen forlatt mens vi ventet?
+
 function kjorSnarvei(navn, medUtklipp) {
   const adresse = 'shortcuts://run-shortcut?name=' + encodeURIComponent(navn) + (medUtklipp ? '&input=clipboard' : '');
-  visSnarveiLenke(navn, adresse);
+  // Trykker du igjen før tiden er ute, starter vi på nytt
+  clearTimeout(snarveiVentTid);
+  skjulSnarveiLenke();
+  snarveiForlatt = false;
   location.href = adresse;
+  snarveiVentTid = setTimeout(function () {
+    snarveiVentTid = null;
+    if (!snarveiForlatt) visSnarveiLenke(navn, adresse);
+  }, SNARVEI_VENT);
 }
 
 function visSnarveiLenke(navn, adresse) {
@@ -35,20 +54,37 @@ function visSnarveiLenke(navn, adresse) {
     boks.setAttribute('role', 'status');
     document.body.appendChild(boks);
     boks.addEventListener('click', function (event) {
-      if (event.target.closest('[data-lukk-reserve]')) boks.hidden = true;
+      if (event.target.closest('[data-lukk-reserve]')) skjulSnarveiLenke();
     });
   }
   boks.innerHTML = '<span>Åpnet ikke Snarveier seg?</span>' +
     '<a class="knapp" href="' + adresse + '">Kjør «' + trygg(navn) + '»</a>' +
     '<button type="button" class="ikonknapp" data-lukk-reserve aria-label="Lukk">' + ODA_KRYSS + '</button>';
   boks.hidden = false;
+  clearTimeout(snarveiSkjulTid);
+  snarveiSkjulTid = setTimeout(skjulSnarveiLenke, SNARVEI_VIS);
 }
 
-// Kommer du tilbake fra Snarveier, trengs ikke lenken lenger
-document.addEventListener('visibilitychange', function () {
+function skjulSnarveiLenke() {
+  clearTimeout(snarveiSkjulTid);
+  snarveiSkjulTid = null;
   const boks = document.getElementById('snarvei-reserve');
-  if (boks && document.visibilityState === 'visible') boks.hidden = true;
+  if (boks) boks.hidden = true;
+}
+
+// Appen ble forlatt (Snarveier åpnet seg): ikke vis lenken
+function snarveiAppenForlatt() {
+  snarveiForlatt = true;
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden') snarveiAppenForlatt();
+  else skjulSnarveiLenke(); // tilbake fra Snarveier: lenken trengs ikke
 });
+window.addEventListener('pagehide', snarveiAppenForlatt);
+window.addEventListener('blur', snarveiAppenForlatt);
+// Tilbake i appen (Hjem-skjerm-apper sender ikke alltid visibilitychange)
+window.addEventListener('pageshow', skjulSnarveiLenke);
+window.addEventListener('focus', skjulSnarveiLenke);
 
 // LAGRE: kopierer teksten til utklippstavla og åpner snarveien.
 // Må kalles rett fra et trykk, uten venting før (ellers nekter

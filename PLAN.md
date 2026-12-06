@@ -364,3 +364,8 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - «Kjøleskap · 14», «Fryser · 3» osv. er knapper som åpner og lukker lista under. Lukket viser overskriften de fire første varene («agurk, chili, fersk dill, fiskesaus …»).
 - Hvilke steder som er åpne, huskes i localStorage (`kjokkenApne`). Første gang er alle lukket.
 - Legger du til en vare, eller flytter en, åpnes stedet den havner i, så du ser den.
+
+## «Åpnet ikke Snarveier seg?» blir ikke stående (versjon 20)
+- `kjorSnarvei` (snarveier.js) venter 2,5 sekunder før meldingen vises. Blir appen forlatt i mellomtiden (`visibilitychange` til `hidden`, `pagehide` eller `blur`), vises den ikke.
+- Meldingen skjules av seg selv etter 10 sekunder, og også ved `pageshow`, `focus` og `visibilitychange`.
+- Trykker du Lagre igjen, avbrytes den gamle ventetiden (`clearTimeout`), og den starter på nytt.
