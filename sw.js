@@ -32,9 +32,13 @@ self.addEventListener('fetch', function (e) {
         return svar;
       })
       .catch(function () {
-        return caches.match(e.request).then(function (r) {
-          return r || caches.match('./index.html') || caches.match('./');
-        });
+        // Uten nett: kopien fra sist. Finnes den ikke (f.eks. en adresse
+        // med #), prøver vi forsiden, først som ./index.html og så som ./
+        // (caches.match gir et løfte, så hvert steg må vente på det forrige).
+        return caches.match(e.request)
+          .then(function (r) { return r || caches.match('./index.html'); })
+          .then(function (r) { return r || caches.match('./'); })
+          .then(function (r) { return r || Response.error(); });
       })
   );
 });
