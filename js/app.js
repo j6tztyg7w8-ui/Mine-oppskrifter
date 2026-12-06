@@ -534,6 +534,7 @@ document.addEventListener('click', function (event) {
 });
 
 function visSideFraAdresse() {
+  if (!appKlar) return; // start() tegner siden når alt er lastet
   const raa = location.hash.slice(1); // fjerner «#»
 
   // #ny=<oppskrift> kommer fra oppskriftsskanneren.
@@ -854,7 +855,19 @@ iPadBredde.addEventListener('change', visSideFraAdresse);
 // ----------------------------------------------------------
 // OPPSTART
 // ----------------------------------------------------------
+// Skriptene har «defer»: de kjøres etter hverandre når siden er lest.
+// start() venter til ALLE er kjørt (DOMContentLoaded) før noe tegnes.
+// Ellers kunne første side tegnes før de siste filene (f.eks. annet.js)
+// var lastet på tregt nett, og da manglet funksjonene der.
+// (app.js har selv «defer», så den kjøres alltid før DOMContentLoaded.
+// readyState er da allerede «interactive», så den kan ikke brukes.)
+let appKlar = false;
+const alleSkriptLastet = new Promise(function (ok) {
+  document.addEventListener('DOMContentLoaded', ok, { once: true });
+});
+
 async function start() {
+  await alleSkriptLastet;
   try {
     const svar = await hentOppskrifter();
     tilstand.oppskrifter = svar.oppskrifter;
@@ -869,6 +882,7 @@ async function start() {
     el.ingenTreff.hidden = false;
     return;
   }
+  appKlar = true;
   visFiltre();
   visListe();
   visOppskrift();

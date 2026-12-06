@@ -200,8 +200,7 @@ function leggIKjokken(navn, sted) {
   const vare = { navn: navn, sted: STEDER.includes(sted) ? sted : STEDER[0] };
   kjokken.push(vare);
   // brukNyttKjokken (hva-har-jeg.js) lagrer, merker «ikke lagret» og tegner på nytt
-  if (typeof brukNyttKjokken === 'function') brukNyttKjokken(kjokken);
-  else lagreKjokken(kjokken);
+  brukNyttKjokken(kjokken);
   return { navn: vare.navn, sted: vare.sted, ny: true };
 }
 
@@ -240,7 +239,7 @@ function hentVarekoblinger() {
 
 function lagreVarekoblinger(k) {
   localStorage.setItem(VAREKOBLING_NOKKEL, JSON.stringify(k));
-  if (typeof merkUlagret === 'function') merkUlagret(); // annet.js
+  merkUlagret(); // annet.js
 }
 
 // Kobler en vare til en kjøkkenvare ('' = ingen kobling)
@@ -404,8 +403,8 @@ function hentErstatninger() {
 
 function lagreErstatninger(e) {
   localStorage.setItem(ERSTATNING_NOKKEL, JSON.stringify(e));
-  if (typeof merkUlagret === 'function') merkUlagret(); // annet.js
-  if (typeof merkeHuske !== 'undefined') merkeHuske = new Map(); // naering.js: næringen kan ha endret seg
+  merkUlagret(); // annet.js
+  merkeHuske = new Map(); // naering.js: næringen kan ha endret seg
 }
 
 // Kjøkkenvaren du har valgt i stedet for ingrediensen, eller ''

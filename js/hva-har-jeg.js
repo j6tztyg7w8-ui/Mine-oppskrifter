@@ -82,7 +82,7 @@ function visVarer() {
   }).join('');
 
   // Tallene for «Standard (Matvaretabellen)» trenger tabellen
-  if (apenVare && typeof matvarer !== 'undefined' && !matvarer && typeof hentMatvarer === 'function') {
+  if (apenVare && !matvarer) { // naering.js
     hentMatvarer().then(visVarer).catch(function () { /* uten nett: uten tall */ });
   }
 }
@@ -105,7 +105,7 @@ function vekslSted(sted) {
   settStedApent(sted, apen);
   // En åpen vare i et sted som lukkes, lukkes også
   if (!apen && apenVare && hentKjokken().some(function (v) { return v.navn === apenVare && v.sted === sted; })) {
-    if (typeof avsluttStrekkode === 'function') avsluttStrekkode();
+    avsluttStrekkode(); // openfoodfacts.js
     apenVare = null;
   }
   visVarer();
@@ -127,14 +127,12 @@ const PIL_HOYRE = '<svg class="vare-pil" viewBox="0 0 24 24" aria-hidden="true">
 
 // Matvaren for en id, også før Matvaretabellen er lastet
 function varenMedId(id) {
-  if (typeof matvareMedId === 'function' && matvareMedId(id)) return matvareMedId(id);
-  const mine = typeof hentMineVarer === 'function' ? hentMineVarer() : [];
-  return mine.find(function (v) { return v.id === id; }) || null;
+  if (matvareMedId(id)) return matvareMedId(id); // naering.js
+  return hentMineVarer().find(function (v) { return v.id === id; }) || null;
 }
 
 // Hva som er valgt for kjøkkenvaren: undefined (standard), en id, eller null (ikke regn med)
 function valgtFor(navn) {
-  if (typeof hentNaeringValg !== 'function') return undefined;
   return hentNaeringValg().koblinger[kjerneNavn(navn)];
 }
 
@@ -172,9 +170,9 @@ function variantKortHtml(id, tittel, tekst, merke, valgt) {
 
 function variantPanelHtml(v, ider, valgt) {
   // Standard: det appen velger selv (som på næringskortet uten ditt valg)
-  const standard = typeof finnMatvare === 'function' && typeof matvarer !== 'undefined' && matvarer ? finnMatvare(v.navn) : null;
+  const standard = matvarer ? finnMatvare(v.navn) : null; // naering.js
   const kort = [variantKortHtml('', 'Standard (Matvaretabellen)',
-    standard ? per100Tekst(standard) + (standard.egen ? ' · ' + standard.navn : '') : (typeof matvarer !== 'undefined' && matvarer ? 'Fant ingen i tabellen' : 'Laster tallene …'),
+    standard ? per100Tekst(standard) + (standard.egen ? ' · ' + standard.navn : '') : (matvarer ? 'Fant ingen i tabellen' : 'Laster tallene …'),
     standard && standard.egen ? 'Mine varer' : 'Tabell', valgt === undefined)];
   ider.forEach(function (id) {
     const m = varenMedId(id);
@@ -366,7 +364,7 @@ kjEl.lister.addEventListener('click', function (event) {
   if (!knapp) return;
   const h = knapp.dataset.handling;
   if (h === 'apne-vare') {
-    if (typeof avsluttStrekkode === 'function') avsluttStrekkode();
+    avsluttStrekkode(); // openfoodfacts.js
     apenVare = apenVare === knapp.dataset.navn ? null : knapp.dataset.navn;
     visVarer();
     return;
@@ -375,7 +373,7 @@ kjEl.lister.addEventListener('click', function (event) {
   if (h === 'velg-variant') velgVariant(apenVare, knapp.dataset.id);
   if (h === 'variant-mine') {
     const boks = kjEl.lister.querySelector('#variant-mine');
-    if (typeof avsluttStrekkode === 'function') avsluttStrekkode();
+    avsluttStrekkode(); // openfoodfacts.js
     boks.hidden = !boks.hidden;
     knapp.setAttribute('aria-expanded', !boks.hidden);
     if (!boks.hidden) {
@@ -403,18 +401,13 @@ function fjernVare(navn) {
   const kjokken = hentKjokken();
   const plass = kjokken.findIndex(function (v) { return v.navn === navn; });
   if (plass < 0) return;
-  if (typeof avsluttStrekkode === 'function') avsluttStrekkode();
+  avsluttStrekkode(); // openfoodfacts.js
   apenVare = null;
   sistFjernet = { vare: kjokken[plass], plass: plass };
   kjokken.splice(plass, 1); // splice fjerner ett element fra lista
   brukNyttKjokken(kjokken);
   visKjokkenMelding('Fjernet ' + trygg(sistFjernet.vare.navn) + '. <button type="button" class="angre-knapp" data-handling="angre">Angre</button>');
 }
-
-// Når alle skriptene er lastet: tegn på nytt (med varianter og næring)
-document.addEventListener('DOMContentLoaded', function () {
-  if (!document.getElementById('side-hva-har-jeg').hidden) visVarer();
-});
 
 // «Angre» legger varen tilbake der den var
 kjEl.melding.addEventListener('click', function (event) {

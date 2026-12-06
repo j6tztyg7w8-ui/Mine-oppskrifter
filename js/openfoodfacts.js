@@ -70,7 +70,7 @@ function lagreMinVare(vare) {
   const liste = hentMineVarer().filter(function (v) { return v.id !== vare.id; });
   liste.unshift(vare);
   localStorage.setItem(MINE_VARER_NOKKEL, JSON.stringify(liste));
-  if (typeof merkUlagret === 'function') merkUlagret(); // annet.js: prikken «ikke lagret i iCloud»
+  merkUlagret(); // annet.js: prikken «ikke lagret i iCloud»
 
   // Er Matvaretabellen allerede lastet (naering.js), legger vi varen
   // rett inn i lista der, så søket finner den uten omstart.

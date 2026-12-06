@@ -119,7 +119,7 @@ function hentMatvarer() {
       });
       // Mine varer (lagret i appen, f.eks. fra strekkode, se openfoodfacts.js)
       // kommer først, så varene fra data/egne-varer.json.
-      const mine = typeof hentMineVarer === 'function' ? hentMineVarer() : [];
+      const mine = hentMineVarer(); // openfoodfacts.js
       const egne = mine.concat(svar[1].varer || []).map(function (v) { return Object.assign({ sok: [], porsjoner: {}, egen: true }, v); });
       const egneNavn = egne.map(function (v) { return v.navn.toLowerCase(); });
       // Egne varer med samme navn som i Matvaretabellen erstatter dem
@@ -428,12 +428,12 @@ function gramFor(ingrediens, matvare, valg) {
 function regnUtNaering(oppskrift, utenBytter) {
   const valg = hentNaeringValg();
   const sum = { kcal: 0, protein: 0, karbo: 0, fiber: 0, fett: 0 };
-  const kjokken = typeof hentKjokken === 'function' ? hentKjokken() : [];
+  const kjokken = hentKjokken(); // kjokken.js
   const rader = oppskrift.ingredienser.map(function (ing) {
     // Har du valgt en erstatning («Bruk denne», kjokken.js)? Da regnes
     // næringen med kjøkkenvaren, og varianten du har valgt for den.
     const hopp = utenBytter === true || (Array.isArray(utenBytter) && utenBytter.includes(normaliser(ing.navn)));
-    const erstattet = !hopp && oppskrift.id && typeof valgtErstatning === 'function' ? valgtErstatning(oppskrift.id, ing.navn) : '';
+    const erstattet = !hopp && oppskrift.id ? valgtErstatning(oppskrift.id, ing.navn) : ''; // kjokken.js
     const brukt = erstattet && harVare(kjokken, erstattet) ? erstattet : '';
     const navn = brukt || ing.navn;
     const kjerne = kjerneNavn(navn);

@@ -28,7 +28,7 @@ function lesListe(nokkel, valider) {
 
 function skrivListe(nokkel, liste) {
   localStorage.setItem(nokkel, JSON.stringify(liste));
-  if (typeof merkUlagret === 'function') merkUlagret(); // annet.js: «ikke lagret i iCloud»
+  merkUlagret(); // annet.js: «ikke lagret i iCloud»
 }
 
 function erTall(x) {
@@ -93,7 +93,7 @@ function slaaSammenMaltidData(fra) {
   if (fra.rester) lagreRester(slaaSammenListe(hentRester(), fra.rester, function (r) { return r.id; }));
   if (fra.mineRetter) lagreRetter(slaaSammenListe(hentRetter(), fra.mineRetter, function (r) { return r.id; }));
   if (fra.kjeler) lagreKjeler(slaaSammenListe(hentKjeler(), fra.kjeler, function (k) { return k.navn.toLowerCase(); }));
-  if (typeof visKjelerAntall === 'function') visKjelerAntall();
+  visKjelerAntall();
 }
 
 // ==========================================================
@@ -159,7 +159,7 @@ function apneEndreLogg(nr) {
   const l = hentMatlogg()[nr];
   if (!l) return;
   // En rett (med ingredienser) åpner «Endre rett» (rett.js)
-  if (l.ingredienser && l.ingredienser.length && typeof apneEndreRett === 'function') { apneEndreRett(nr); return; }
+  if (l.ingredienser && l.ingredienser.length) { apneEndreRett(nr); return; } // rett.js
   endreNr = nr;
   const erAndel = l.enhet === 'andel';
   visArk(`
@@ -172,7 +172,7 @@ function apneEndreLogg(nr) {
       <label><span>Klokka</span><input name="tid" type="time" value="${trygg(l.tid)}"></label>
     </div>
     <p class="dempet liten" id="endre-forhandsvis"></p>
-    ${typeof endreIngredienserHtml === 'function' ? endreIngredienserHtml(l) : ''}`,
+    ${endreIngredienserHtml(l)}`,
     '<button type="button" class="knapp" data-ark="lagre-endring">Lagre</button>');
   visEndreForhandsvisning();
 }
@@ -228,7 +228,7 @@ ark.addEventListener('click', function (event) {
   if (!knapp) return;
   if (knapp.dataset.handling === 'velg-maltid') {
     knapp.parentElement.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b === knapp); });
-    if (typeof arkMaltidEndret === 'function') arkMaltidEndret(knapp.dataset.maltid);
+    arkMaltidEndret(knapp.dataset.maltid);
     return;
   }
   const handling = arkHandlinger[knapp.dataset.ark];
@@ -237,7 +237,7 @@ ark.addEventListener('click', function (event) {
 
 ark.addEventListener('input', function (event) {
   visEndreForhandsvisning();
-  if (typeof lagMaltidInput === 'function') lagMaltidInput(event);
+  lagMaltidInput(event);
 });
 
 // ==========================================================
@@ -437,7 +437,7 @@ function visLagMaltid() {
          </div>`,
     true);
   visRettTreff();
-  if (r.bytt !== undefined && r.bytt !== null && typeof visByttPanel === 'function') visByttPanel(); // rett.js
+  if (r.bytt !== undefined && r.bytt !== null) visByttPanel(); // rett.js
 }
 
 // Summen nederst, uten å tegne alt på nytt
@@ -500,8 +500,8 @@ ark.addEventListener('keydown', function (event) {
 // Måltidsknappene i arket (se ark-lytteren over)
 function arkMaltidEndret(maltid) {
   if (lagRett) lagRett.maltid = maltid;
-  if (typeof hvorMye !== 'undefined' && hvorMye) hvorMye.maltid = maltid;
-  if (typeof sammen !== 'undefined' && sammen) sammen.maltid = maltid; // rett.js: «Slå sammen»
+  if (hvorMye) hvorMye.maltid = maltid;
+  if (sammen) sammen.maltid = maltid; // rett.js: «Slå sammen»
 }
 
 function leggIRetten(matvare, navn) {
@@ -617,7 +617,7 @@ Object.assign(arkHandlinger, {
   'neste-hvor-mye': function () {
     const r = lagRett;
     const ingredienser = r.ingredienser.filter(function (i) { return i.gram > 0 || i.fast; });
-    if (!ingredienser.length || typeof apneHvorMye !== 'function') return;
+    if (!ingredienser.length) return;
     const sum = rettSum(ingredienser);
     apneHvorMye({
       kilde: 'rett', navn: rettNavn(r), maltid: r.maltid, hele: sum.naering, gramSum: sum.gram,
@@ -804,7 +804,7 @@ function loggHvorMye() {
   // Ingrediensene følger med, så retten kan endres og deles opp senere
   // En oppskrift (versjon 17): hele oppskriften som ingredienser, andelen er det du spiste
   const ingredienser = h.kilde === 'rett' ? h.rett.ingredienser : h.kilde === 'rest' ? h.rest.ingredienser
-    : h.kilde === 'oppskrift' && typeof oppskriftTilIngredienser === 'function' ? oppskriftTilIngredienser(h.oppskrift, h.oppskrift.porsjoner || 1, h.utenBytter) : null;
+    : h.kilde === 'oppskrift' ? oppskriftTilIngredienser(h.oppskrift, h.oppskrift.porsjoner || 1, h.utenBytter) : null;
   if (ingredienser && ingredienser.length) l.ingredienser = JSON.parse(JSON.stringify(ingredienser));
 
   taAngrePunkt(); // matlogg.js

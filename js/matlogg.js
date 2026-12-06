@@ -200,7 +200,7 @@ function lagLoggforing(valgt, mengde, enhet, dato, tid) {
     n.oppskriftId = valgt.oppskrift.id;
     // Versjon 17: oppskriften logges som en rett med ingrediensene, så
     // den kan endres senere («Endre rett», rett.js)
-    if (typeof oppskriftTilIngredienser === 'function' && porsjoner > 0) {
+    if (porsjoner > 0) { // rett.js
       n.ingredienser = oppskriftTilIngredienser(valgt.oppskrift, porsjoner, valgt.utenBytter);
     }
   } else {
@@ -258,7 +258,7 @@ function visMatlogg() {
   visLoggUke(logg, iDag);
   visLoggSum(logg, iDag);
 
-  if (typeof visLoggUtkast === 'function') visLoggUtkast(); // rett.js
+  visLoggUtkast(); // rett.js
   visLoggRester();
 
   // Fire måltidskort. Gamle loggføringer uten måltid havner etter klokkeslett.
@@ -282,7 +282,7 @@ function visMatlogg() {
   visLoggIgjen(logg);
   visLoggSkjema();
   visMatloggAntall();
-  if (typeof visFettyperRad === 'function') visFettyperRad(logg); // fettyper.js
+  visFettyperRad(logg); // fettyper.js
 }
 
 // Dagsummen øverst, med Fett-ruten som folder ut fettypene (naering.js)
@@ -307,7 +307,7 @@ function loggRadHtml(l, nr) {
   // En oppskrift logget som rett (versjon 17) vises som før, men med pil
   const fraOppskrift = erRett && Boolean(l.oppskriftId);
   const ukjente = erRett ? l.ingredienser.filter(erUkjent).length : 0;
-  const velger = typeof velgModus !== 'undefined' && velgModus; // rett.js
+  const velger = velgModus; // rett.js
   const valgt = velger && valgteNr.includes(nr);
   const meta = erRett && !fraOppskrift
     ? ['Rett', brokTekst(l.andel || 1).toLowerCase(), l.ingredienser.length + (l.ingredienser.length === 1 ? ' ingrediens' : ' ingredienser'), l.tid]
@@ -330,7 +330,7 @@ function loggRadHtml(l, nr) {
 
 // Rester-kortene øverst: nyeste først
 function visLoggRester() {
-  const rester = typeof hentRester === 'function' ? hentRester() : []; // maltid.js
+  const rester = hentRester(); // maltid.js
   rester.sort(function (a, b) { return b.laget.localeCompare(a.laget); });
   loggEl.rester.innerHTML = rester.map(function (r) {
     const dager = dagerSiden(r.laget);
@@ -636,8 +636,7 @@ function visMatloggAntall() {
 
 // Husker loggen og restene slik de er nå, så «Angre» kan hente dem tilbake
 function taAngrePunkt() {
-  angrePunkt = { logg: hentMatlogg(), rester: typeof hentRester === 'function' ? hentRester() : null,
-    utkast: typeof hentUtkast === 'function' ? hentUtkast() : null }; // maltid.js og rett.js
+  angrePunkt = { logg: hentMatlogg(), rester: hentRester(), utkast: hentUtkast() }; // maltid.js og rett.js
 }
 
 function leggTilILogg(l) {
@@ -707,12 +706,12 @@ loggEl.side.addEventListener('click', function (event) {
   if (h === 'pluss') apneLoggNy(knapp.dataset.maltid);
   if (h === 'logg-vare') apneLoggNy(null);
   if (h === 'lukk-ny') lukkLoggNy();
-  if (h === 'lag-maltid' && typeof apneLagMaltid === 'function') apneLagMaltid(); // maltid.js
+  if (h === 'lag-maltid') apneLagMaltid(); // maltid.js
   if (h === 'andel-oppskrift' && loggValgt && loggValgt.type === 'oppskrift') {
     apneOppskriftAndel(loggValgt.oppskrift, valgtMaltidI(loggEl.skjema), utenBytterI(loggEl.skjema)); // maltid.js
   }
-  if (h === 'spis-rest' && typeof apneSpisRest === 'function') apneSpisRest(knapp.dataset.id); // maltid.js
-  if (h === 'endre' && typeof apneEndreLogg === 'function') apneEndreLogg(Number(knapp.dataset.nr)); // maltid.js
+  if (h === 'spis-rest') apneSpisRest(knapp.dataset.id); // maltid.js
+  if (h === 'endre') apneEndreLogg(Number(knapp.dataset.nr)); // maltid.js
   if (h === 'kast-rest') {
     taAngrePunkt();
     const rester = hentRester();
