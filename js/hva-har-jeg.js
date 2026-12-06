@@ -52,18 +52,31 @@ function visVarer() {
   }
 
   // Én seksjon per sted, med varene sortert alfabetisk.
+  // Hver seksjon er en nedtrekksmeny (versjon 19): trykk på overskriften
+  // for å åpne eller lukke den. Lukket viser den de første varene.
   // Hver vare er en rad. Trykk på raden for å se variantene.
-  kjEl.lister.innerHTML = STEDER.map(function (sted) {
+  const apne = apneSteder();
+  kjEl.lister.innerHTML = STEDER.map(function (sted, nr) {
     const varer = kjokken
       .filter(function (v) { return v.sted === sted; })
       .sort(function (a, b) { return a.navn.localeCompare(b.navn, 'nb'); });
     if (varer.length === 0) return '';
+    const apen = apne.includes(sted);
+    const smak = varer.slice(0, 4).map(function (v) { return v.navn; }).join(', ') + (varer.length > 4 ? ' …' : '');
 
     return `
-      <section class="vare-seksjon">
-        <h2 class="gruppe-tittel">${sted} · ${varer.length}</h2>
-        <ul class="vare-rader">
-          ${varer.map(vareRadHtml).join('')}
+      <section class="vare-seksjon${apen ? ' apen' : ''}">
+        <h2 class="seksjon-hode">
+          <button type="button" class="seksjon-knapp" data-handling="seksjon" data-sted="${sted}" aria-expanded="${apen}" aria-controls="sted-liste-${nr}">
+            <span class="seksjon-tekst">
+              <span class="gruppe-tittel">${sted} · ${varer.length}</span>
+              ${apen ? '' : `<span class="seksjon-smak">${trygg(smak)}</span>`}
+            </span>
+            <svg class="seksjon-pil" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </h2>
+        <ul class="vare-rader" id="sted-liste-${nr}"${apen ? '' : ' hidden'}>
+          ${apen ? varer.map(vareRadHtml).join('') : ''}
         </ul>
       </section>`;
   }).join('');
@@ -72,6 +85,37 @@ function visVarer() {
   if (apenVare && typeof matvarer !== 'undefined' && !matvarer && typeof hentMatvarer === 'function') {
     hentMatvarer().then(visVarer).catch(function () { /* uten nett: uten tall */ });
   }
+}
+
+// Hvilke steder er åpne? Huskes i localStorage («kjokkenApne»).
+// Første gang er alle lukket, så lista blir kort.
+function apneSteder() {
+  try {
+    const liste = JSON.parse(localStorage.getItem('kjokkenApne') || '[]');
+    return Array.isArray(liste) ? liste.filter(function (s) { return STEDER.includes(s); }) : [];
+  } catch (feil) {
+    return [];
+  }
+}
+
+function settStedApent(sted, apen) {
+  const liste = apneSteder().filter(function (s) { return s !== sted; });
+  if (apen) liste.push(sted);
+  localStorage.setItem('kjokkenApne', JSON.stringify(liste));
+}
+
+// Trykk på «Kjøleskap · 14»: åpne eller lukk
+function vekslSted(sted) {
+  const apen = !apneSteder().includes(sted);
+  settStedApent(sted, apen);
+  // En åpen vare i et sted som lukkes, lukkes også
+  if (!apen && apenVare && hentKjokken().some(function (v) { return v.navn === apenVare && v.sted === sted; })) {
+    if (typeof avsluttStrekkode === 'function') avsluttStrekkode();
+    apenVare = null;
+  }
+  visVarer();
+  const knapp = kjEl.lister.querySelector('[data-handling="seksjon"][data-sted="' + sted + '"]');
+  if (knapp) knapp.focus();
 }
 
 // ----------------------------------------------------------
@@ -267,6 +311,7 @@ function flyttVare(navn, sted) {
   const vare = kjokken.find(function (v) { return v.navn === navn; });
   if (!vare || !STEDER.includes(sted) || vare.sted === sted) return;
   vare.sted = sted;
+  settStedApent(sted, true); // følg varen dit den ble flyttet
   brukNyttKjokken(kjokken);
   visKjokkenMelding('Flyttet ' + trygg(navn) + ' til ' + STED_BESTEMT[sted] + '.');
   const rad = kjEl.lister.querySelector('.vare-rad-boks.apen .vare-rad');
@@ -307,6 +352,7 @@ kjEl.skjema.addEventListener('submit', function (event) {
     visKjokkenMelding('Du har allerede ' + trygg(navn) + ' i ' + (STED_BESTEMT[finnes.sted] || finnes.sted.toLowerCase()) + '.');
   } else {
     kjokken.push({ navn: navn, sted: valgtSted });
+    settStedApent(valgtSted, true); // så du ser varen du la til
     brukNyttKjokken(kjokken);
     kjEl.melding.hidden = true;
   }
@@ -330,6 +376,7 @@ kjEl.lister.addEventListener('click', function (event) {
     visVarer();
     return;
   }
+  if (h === 'seksjon') { vekslSted(knapp.dataset.sted); return; }
   if (h === 'velg-variant') velgVariant(apenVare, knapp.dataset.id);
   if (h === 'variant-mine') {
     const boks = kjEl.lister.querySelector('#variant-mine');

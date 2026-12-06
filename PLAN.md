@@ -359,3 +359,8 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - **Del 5:** «+ Skriv inn selv» åpner skjemaet per 100 g (`startStrekkode` med `utenKode`) og lagrer i Mine varer. «Bare logg én gang» åpner det gamle skjemaet (`visEgetSkjema`).
 - **Del 6:** «Lim inn oppskrift eller vare». JSON med `per_100g` er en vare, og `apneVareSkjema` (openfoodfacts.js) åpner skjemaet. `skannerTilVare` bruker `kilde` fra JSON-en. Ugyldig tekst gir «Fant ingen oppskrift eller vare i teksten.» Merk: Mine varer lagrer fortsatt tomme hovedtall (protein, karbo, fiber, fett) som 0. Bare fettypene kan være ukjente.
 - **Del 7:** `brikkeInnhold(navn, bak, foran)` og `brikkeAttr(tekst)` i `app.js`. Navnet kuttes med «…», og mengden synes alltid.
+
+## Stedene i kjøkkenet som nedtrekksmenyer (versjon 19)
+- «Kjøleskap · 14», «Fryser · 3» osv. er knapper som åpner og lukker lista under. Lukket viser overskriften de fire første varene («agurk, chili, fersk dill, fiskesaus …»).
+- Hvilke steder som er åpne, huskes i localStorage (`kjokkenApne`). Første gang er alle lukket.
+- Legger du til en vare, eller flytter en, åpnes stedet den havner i, så du ser den.

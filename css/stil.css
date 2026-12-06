@@ -5552,3 +5552,67 @@ button.erstatt-merke::after {
   min-width: 0;
   max-width: 100%;
 }
+
+/* ---------- Versjon 19: stedene i kjøkkenet som nedtrekksmenyer ---------- */
+.seksjon-hode {
+  margin: 0;
+  font: inherit;
+}
+.seksjon-knapp {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  margin: -4px 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--tekst);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.seksjon-knapp:focus-visible {
+  outline: 3px solid var(--gronn-tekst);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.seksjon-tekst {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.seksjon-tekst .gruppe-tittel {
+  display: block;
+  margin: 0;
+}
+.seksjon-smak {
+  overflow: hidden;
+  color: var(--dempet);
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seksjon-pil {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--dempet);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.2s ease;
+}
+.vare-seksjon.apen .seksjon-pil {
+  transform: rotate(180deg);
+}
+.vare-rader[hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .seksjon-pil { transition: none; }
+}
