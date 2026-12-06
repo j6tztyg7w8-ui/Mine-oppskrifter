@@ -369,3 +369,10 @@ Formatet i `matlogg.json` (en liste, sortert på dato og klokkeslett):
 - `kjorSnarvei` (snarveier.js) venter 2,5 sekunder før meldingen vises. Blir appen forlatt i mellomtiden (`visibilitychange` til `hidden`, `pagehide` eller `blur`), vises den ikke.
 - Meldingen skjules av seg selv etter 10 sekunder, og også ved `pageshow`, `focus` og `visibilitychange`.
 - Trykker du Lagre igjen, avbrytes den gamle ventetiden (`clearTimeout`), og den starter på nytt.
+
+## Rydding i koden (versjon 21)
+- **Del 1:** `sw.js` finner forsiden uten nett. `caches.match` gir et løfte, så `a || b` prøvde aldri `./`.
+- **Del 2:** Felles hjelpere øverst i `oppskrifter.js`: `storForbokstav`, `lesTall`, `enDesimal`, `lesLagret` og `somListe`. Ubrukt CSS er fjernet (`.bryter`, `.logg-tid`, `--bryter`).
+- **Del 3:** CSS: 189 innstillinger som alltid ble overstyrt av en senere regel med samme selektor og egenskap er fjernet, sammen med 21 tomme regler og to ubrukte variabler. Utseendet er sjekket med et «fingeravtrykk» (computed style for alle elementer i 92 skjermtilstander): helt likt.
+- **Del 4:** `start()` (app.js) venter på `DOMContentLoaded` før noe tegnes, og `visSideFraAdresse` gjør ingenting før appen er klar (`appKlar`). Da kan alle funksjoner brukes uten `typeof`-sjekk, og første side tegnes riktig også på tregt nett.
+- Merk: mer av den gamle CSS-en kan trolig fjernes, men da må man vurdere regel for regel (en regel kan se ubrukt ut i testene, men trengs i en tilstand testene ikke dekker).
