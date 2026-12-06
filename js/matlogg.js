@@ -56,11 +56,7 @@ function brokTekst(andel) {
 // DATA
 // ----------------------------------------------------------
 function hentMatlogg() {
-  try {
-    return validerMatlogg(JSON.parse(localStorage.getItem(MATLOGG_NOKKEL) || '[]'));
-  } catch (feil) {
-    return [];
-  }
+  return lesLagret(MATLOGG_NOKKEL, [], validerMatlogg); // oppskrifter.js
 }
 
 function lagreMatlogg(logg) {
@@ -143,10 +139,6 @@ function lokalTid(d) {
   return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 
-// 12.345 → 12.3 (tall, ikke tekst, så fila har tall)
-function enDesimal(x) {
-  return Math.round(x * 10) / 10;
-}
 
 // Summen for én dag. Fett og fettyper: bare det som er kjent
 // (leggTilNaering i naering.js). Mangler alle fett, er fett ukjent.
@@ -260,7 +252,7 @@ function visMatlogg() {
   const iDag = lokalDato(new Date());
   const dag = new Date(loggDato + 'T12:00');
   const navn = dag.toLocaleDateString('nb-NO', { weekday: 'long', day: 'numeric', month: 'long' });
-  loggEl.dato.textContent = loggDato === iDag ? 'I dag, ' + navn : navn.charAt(0).toUpperCase() + navn.slice(1);
+  loggEl.dato.textContent = loggDato === iDag ? 'I dag, ' + navn : storForbokstav(navn);
   loggEl.neste.disabled = loggDato >= iDag;
 
   visLoggUke(logg, iDag);
@@ -547,9 +539,9 @@ function bytterHtml(o) {
   return `<div class="bytter-boks">
       <h3 class="kort-etikett">Byttene dine blir med</h3>
       ${bytter.map(function (r) {
-        const ny = r.erstattetMed.charAt(0).toUpperCase() + r.erstattetMed.slice(1);
+        const ny = storForbokstav(r.erstattetMed);
         return `<label class="avkryss bytte-rad"><input type="checkbox" name="bytte" value="${trygg(normaliser(r.ingrediens.navn))}" checked>
-          <span><span class="dempet">${trygg(r.ingrediens.navn.charAt(0).toUpperCase() + r.ingrediens.navn.slice(1))}</span> → <strong>${trygg(ny)}</strong></span></label>`;
+          <span><span class="dempet">${trygg(storForbokstav(r.ingrediens.navn))}</span> → <strong>${trygg(ny)}</strong></span></label>`;
       }).join('')}
       <p class="dempet liten">Retten logges med ingrediensene, så du kan endre den senere.</p>
       <p class="bytter-sum" id="logg-bytter-sum"></p>

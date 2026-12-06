@@ -23,11 +23,7 @@ const RETTER_NOKKEL = 'mineRetter';
 const KJELER_NOKKEL = 'kjeler';
 
 function lesListe(nokkel, valider) {
-  try {
-    return valider(JSON.parse(localStorage.getItem(nokkel) || '[]'));
-  } catch (feil) {
-    return []; // ødelagt lagring: start med tom liste
-  }
+  return lesLagret(nokkel, [], valider); // oppskrifter.js
 }
 
 function skrivListe(nokkel, liste) {
@@ -149,8 +145,7 @@ function arkTopp(tittel, undertekst, tilbake) {
 
 // Leser et tall fra et felt («1,5» virker også)
 function feltTall(felt) {
-  const t = String(felt ? felt.value : '').replace(',', '.').trim();
-  return t === '' ? null : Number(t);
+  return lesTall(felt ? felt.value : ''); // oppskrifter.js
 }
 
 // ----------------------------------------------------------
@@ -328,7 +323,7 @@ function rettNavn(r) {
   if (r.navn.trim()) return r.navn.trim();
   const deler = r.ingredienser.slice(0, 2).map(function (i, nr) {
     const d = forsteDel(i.navn);
-    return nr === 0 ? d.charAt(0).toUpperCase() + d.slice(1) : d.toLowerCase();
+    return nr === 0 ? storForbokstav(d) : d.toLowerCase();
   });
   return deler.join(' og ') || 'Eget måltid';
 }
@@ -347,7 +342,7 @@ function visLagMaltid() {
 
   const kjokkenKnapper = kjokken.map(function (vare) {
     const m = matvareForNavn(vare.navn);
-    const navn = vare.navn.charAt(0).toUpperCase() + vare.navn.slice(1);
+    const navn = storForbokstav(vare.navn);
     if (!m) {
       return `<button type="button" class="vare-brikke ukjent brikke-kutt" data-ark="sok-vare" data-navn="${trygg(vare.navn)}" aria-label="${trygg(navn)}: fant ikke varen i tabellen. Trykk for å søke." title="${trygg(navn)}: fant ikke varen i tabellen. Trykk for å søke.">${brikkeInnhold(navn, '?')}</button>`;
     }
@@ -519,7 +514,7 @@ function leggIRetten(matvare, navn) {
 function leggTilUkjent(navn) {
   navn = navn.trim();
   if (!navn) return;
-  navn = navn.charAt(0).toUpperCase() + navn.slice(1);
+  navn = storForbokstav(navn);
   if (lagRett.ingredienser.some(function (i) { return erUkjent(i) && i.navn.toLowerCase() === navn.toLowerCase(); })) return;
   lagRett.ingredienser.push({ matvareId: null, navn: navn, gram: 100 });
 }

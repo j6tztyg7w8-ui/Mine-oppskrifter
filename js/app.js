@@ -383,9 +383,8 @@ function visErstatninger(erstattes, kjokken) {
           : 'Samme vare uten type' + (kjerneNavn(e.vare).length < kjerneNavn(e.ingrediens.navn).length
             ? ': du har ' + e.vare + '. Det funker rett fram.'
             : '.');
-        const stor = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
         return `<div class="erstatt-rad" id="erstatt-${e.nr}" tabindex="-1">
-            <p class="erstatt-navn"><strong>${trygg(stor(e.ingrediens.navn))} → ${trygg(stor(e.vare))}</strong>${sted ? ` <span class="dempet">(${sted})</span>` : ''}</p>
+            <p class="erstatt-navn"><strong>${trygg(storForbokstav(e.ingrediens.navn))} → ${trygg(storForbokstav(e.vare))}</strong>${sted ? ` <span class="dempet">(${sted})</span>` : ''}</p>
             <p class="dempet liten">${trygg(forklaring)}</p>
             <div class="erstatt-knapper">
               <button type="button" class="knapp liten-pille${e.valgt ? '' : ' sekundaer'}" data-handling="bruk-erstatning" data-nr="${e.nr}" aria-pressed="${e.valgt}">
@@ -819,7 +818,7 @@ el.oppskrift.addEventListener('click', function (event) {
       if (!erIOda(o.id, ing.navn)) leggIOda(o, ing, tilstand.porsjoner); // oda.js
       visIngredienser();
       visNaeringKort(o);
-      visKortMelding(ing.navn.charAt(0).toUpperCase() + ing.navn.slice(1) + ' er lagt i Til Oda.');
+      visKortMelding(storForbokstav(ing.navn) + ' er lagt i Til Oda.');
       break;
     }
     case 'vis-bilde':

@@ -551,9 +551,9 @@ function oppskriftTilIngredienser(oppskrift, porsjoner, utenBytter) {
   r.rader.forEach(function (rad) {
     if (rad.status === 'uten-mengde' || rad.status === 'ikke-med') return;
     const raa = rad.erstattetMed || rad.ingrediens.navn;
-    const navn = raa.charAt(0).toUpperCase() + raa.slice(1);
+    const navn = storForbokstav(raa);
     if (rad.status === 'ok') {
-      ut.push({ matvareId: rad.matvare.id, navn: navn, gram: Math.round(rad.vekt.gram * faktor * 10) / 10 });
+      ut.push({ matvareId: rad.matvare.id, navn: navn, gram: enDesimal(rad.vekt.gram * faktor) });
     } else {
       ut.push({ matvareId: null, navn: navn, gram: 0 });
     }

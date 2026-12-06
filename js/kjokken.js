@@ -60,11 +60,7 @@ const REGLER_NOKKEL = 'mineRegler';
 
 // Leser det som ligger i localStorage, uten å endre noe.
 function lesLagredeRegler() {
-  try {
-    return ryddRegler(JSON.parse(localStorage.getItem(REGLER_NOKKEL) || '{}'));
-  } catch (feil) {
-    return ryddRegler({});
-  }
+  return lesLagret(REGLER_NOKKEL, {}, ryddRegler); // oppskrifter.js
 }
 
 // Din liste med grupper og basisvarer.
@@ -170,12 +166,7 @@ function oppdaterRegler() {
 
 // Henter kjøkkenlista fra localStorage. Tom liste hvis ingenting er lagret.
 function hentKjokken() {
-  try {
-    const liste = JSON.parse(localStorage.getItem(KJOKKEN_NOKKEL) || '[]');
-    return Array.isArray(liste) ? liste : [];
-  } catch (feil) {
-    return [];
-  }
+  return lesLagret(KJOKKEN_NOKKEL, [], somListe); // oppskrifter.js
 }
 
 function lagreKjokken(liste) {
@@ -244,11 +235,7 @@ function validerVarekoblinger(v) {
 }
 
 function hentVarekoblinger() {
-  try {
-    return validerVarekoblinger(JSON.parse(localStorage.getItem(VAREKOBLING_NOKKEL) || '{}'));
-  } catch (feil) {
-    return {};
-  }
+  return lesLagret(VAREKOBLING_NOKKEL, {}, validerVarekoblinger);
 }
 
 function lagreVarekoblinger(k) {
@@ -412,11 +399,7 @@ function validerErstatninger(v) {
 }
 
 function hentErstatninger() {
-  try {
-    return validerErstatninger(JSON.parse(localStorage.getItem(ERSTATNING_NOKKEL) || '{}'));
-  } catch (feil) {
-    return {};
-  }
+  return lesLagret(ERSTATNING_NOKKEL, {}, validerErstatninger);
 }
 
 function lagreErstatninger(e) {

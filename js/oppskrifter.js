@@ -7,6 +7,49 @@
 
 'use strict';
 
+// ----------------------------------------------------------
+// FELLES HJELPERE (versjon 21)
+// Små funksjoner som brukes i mange filer. De ligger her fordi
+// oppskrifter.js lastes først.
+// ----------------------------------------------------------
+
+// «kjøttdeig» → «Kjøttdeig»
+function storForbokstav(tekst) {
+  tekst = String(tekst || '');
+  return tekst.charAt(0).toUpperCase() + tekst.slice(1);
+}
+
+// Leser et tall fra tekst. «1,5» virker også. Tomt eller ugyldig gir null.
+function lesTall(tekst) {
+  const t = String(tekst ?? '').replace(',', '.').trim();
+  if (t === '') return null;
+  const tall = Number(t);
+  return isFinite(tall) ? tall : null;
+}
+
+// 12.345 → 12.3 (tall, ikke tekst, så fila har tall)
+function enDesimal(x) {
+  return Math.round(x * 10) / 10;
+}
+
+// Leser noe som er lagret som JSON i localStorage.
+// tom: det du får når ingenting er lagret, eller lagringen er ødelagt.
+// rydd: valgfri funksjon som sjekker og rydder det som ble lest.
+function lesLagret(nokkel, tom, rydd) {
+  try {
+    const lagret = localStorage.getItem(nokkel);
+    const verdi = lagret ? JSON.parse(lagret) : tom;
+    return rydd ? rydd(verdi) : verdi;
+  } catch (feil) {
+    return rydd ? rydd(tom) : tom; // ødelagt lagring: start tomt
+  }
+}
+
+// Til lesLagret: bare en liste godtas
+function somListe(x) {
+  return Array.isArray(x) ? x : [];
+}
+
 // Taggene vi tillater, i den rekkefølgen filterknappene skal vises.
 // «const» betyr at variabelen ikke kan få en ny verdi senere.
 const TAGGER = ['Vegetar', 'Kylling', 'Fisk', 'Kjøtt', 'Pasta', 'Suppe', 'Under 30 min', 'Dessert', 'Bakst'];
@@ -86,12 +129,7 @@ const SOPPEL_NOKKEL = 'soppelbotte';
 const SOPPEL_DAGER = 30;
 
 function hentSoppel() {
-  try {
-    const liste = JSON.parse(localStorage.getItem(SOPPEL_NOKKEL) || '[]');
-    return Array.isArray(liste) ? liste : [];
-  } catch (feil) {
-    return [];
-  }
+  return lesLagret(SOPPEL_NOKKEL, [], somListe);
 }
 
 function lagreSoppel(liste) {
@@ -372,8 +410,7 @@ function tilTall(verdi) {
     // Brøk som «1/2»: del det første tallet på det andre
     const brok = tekst.match(/^(\d+)\s*\/\s*(\d+)$/);
     if (brok) return Number(brok[2]) === 0 ? null : Number(brok[1]) / Number(brok[2]);
-    const tall = Number(tekst.replace(',', '.'));
-    return isFinite(tall) ? tall : null;
+    return lesTall(tekst);
   }
   return null;
 }
@@ -441,7 +478,7 @@ function regnOmMengde(ingrediens, fraPorsjoner, tilPorsjoner) {
   }
   const ny = ingrediens.mengde * tilPorsjoner / fraPorsjoner;
   // Store mengder (som gram) rundes til hele tall, små til én desimal.
-  const avrundet = ny >= 10 ? Math.round(ny) : Math.round(ny * 10) / 10;
+  const avrundet = ny >= 10 ? Math.round(ny) : enDesimal(ny);
   const tekst = String(avrundet).replace('.', ',');
   return ingrediens.enhet ? tekst + ' ' + ingrediens.enhet : tekst;
 }
@@ -481,8 +518,7 @@ function delesITekst(o, antall) {
 // Overskriften over porsjonsvelgeren: «Porsjoner» eller «Brød»
 function porsjonEtikett(o) {
   if (!o.porsjonsenhet) return 'Porsjoner';
-  const ord = flertall(o.porsjonsenhet, 2);
-  return ord.charAt(0).toUpperCase() + ord.slice(1);
+  return storForbokstav(flertall(o.porsjonsenhet, 2));
 }
 
 // Oppskriften som ren tekst, til «Del»-knappen. Bare oppskriften:

@@ -90,12 +90,7 @@ function visVarer() {
 // Hvilke steder er åpne? Huskes i localStorage («kjokkenApne»).
 // Første gang er alle lukket, så lista blir kort.
 function apneSteder() {
-  try {
-    const liste = JSON.parse(localStorage.getItem('kjokkenApne') || '[]');
-    return Array.isArray(liste) ? liste.filter(function (s) { return STEDER.includes(s); }) : [];
-  } catch (feil) {
-    return [];
-  }
+  return lesLagret('kjokkenApne', [], somListe).filter(function (s) { return STEDER.includes(s); });
 }
 
 function settStedApent(sted, apen) {

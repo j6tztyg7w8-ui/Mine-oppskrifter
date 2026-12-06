@@ -40,11 +40,7 @@ const FETT_OFF = { mettet: 'saturated-fat_100g', enumettet: 'monounsaturated-fat
 // MINE VARER (lagret på denne enheten)
 // ----------------------------------------------------------
 function hentMineVarer() {
-  try {
-    return validerMineVarer(JSON.parse(localStorage.getItem(MINE_VARER_NOKKEL) || '[]'));
-  } catch (feil) {
-    return []; // ødelagt lagring: start med tom liste
-  }
+  return lesLagret(MINE_VARER_NOKKEL, [], validerMineVarer); // oppskrifter.js
 }
 
 // Bare varer med navn og kcal, og bare feltene vi kjenner.
@@ -125,7 +121,7 @@ function offTilVare(kode, p) {
   // Tall kan komme som tekst («12.5»). Tomt blir null, ikke 0,
   // så du ser hvilke felt som mangler.
   function tall(x) {
-    const t = typeof x === 'string' ? Number(x.replace(',', '.')) : x;
+    const t = typeof x === 'string' ? lesTall(x) : x;
     return typeof t === 'number' && isFinite(t) ? t : null;
   }
   // Energi: helst kcal. Finnes bare kJ, regner vi om (1 kcal = 4,184 kJ).
@@ -365,10 +361,7 @@ async function slaaOppStrekkode(raKode) {
 async function lagreStrekkodeVare() {
   const okt = strekkodeOkt;
   const s = okt.boks;
-  function tall(navn) {
-    const t = String(s.querySelector('[name=' + navn + ']').value).replace(',', '.').trim();
-    return t === '' ? null : Number(t);
-  }
+  function tall(navn) { return lesTall(s.querySelector('[name=' + navn + ']').value); }
   const navn = s.querySelector('[name=navn]').value.trim();
   const kcal = tall('kcal');
   if (!navn || kcal === null || !(kcal >= 0)) {
@@ -540,7 +533,7 @@ const SKANNER_FELT = {
 function skannerTilVare(d) {
   if (!d || typeof d !== 'object' || !d.per_100g || typeof d.per_100g !== 'object') return null;
   function tall(x) {
-    const t = typeof x === 'string' ? Number(x.replace(',', '.')) : x;
+    const t = typeof x === 'string' ? lesTall(x) : x;
     return kjentTall(t) && t >= 0 ? t : null; // naering.js
   }
   const merke = typeof d.merke === 'string' ? d.merke.trim() : '';
@@ -562,9 +555,9 @@ function skannerTilVare(d) {
     if (!e || typeof e.navn !== 'string' || !(tall(e.gram) > 0)) return;
     const m = e.navn.trim().toLowerCase().replace(/\(.*?\)/g, '').match(/^([\d.,]+)?\s*(.+)$/);
     if (!m) return;
-    const antall = m[1] ? Number(m[1].replace(',', '.')) : 1;
+    const antall = m[1] ? lesTall(m[1]) : 1;
     const enhet = m[2].trim();
-    if (enhet && antall > 0 && enhet !== 'g') vare.porsjoner[enhet] = Math.round(tall(e.gram) / antall * 10) / 10;
+    if (enhet && antall > 0 && enhet !== 'g') vare.porsjoner[enhet] = enDesimal(tall(e.gram) / antall);
   });
   return vare;
 }

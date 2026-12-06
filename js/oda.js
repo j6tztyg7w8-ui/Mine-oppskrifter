@@ -19,12 +19,7 @@ const ODA_LENKE_NOKKEL = 'odaLenke';
 //   oppskrift: tittelen, så lista er lesbar også i Oda
 // ----------------------------------------------------------
 function hentOda() {
-  try {
-    const liste = JSON.parse(localStorage.getItem(ODA_NOKKEL) || '[]');
-    return Array.isArray(liste) ? liste : [];
-  } catch (feil) {
-    return [];
-  }
+  return lesLagret(ODA_NOKKEL, [], somListe); // oppskrifter.js
 }
 
 function lagreOda(liste) {

@@ -28,7 +28,6 @@
   --lysgronn: rgba(47, 107, 63, 0.13);
   --oransje: #b45309;      /* rester, «Mangler», «Kan funke» og advarsler */
   --lysoransje: rgba(217, 130, 43, 0.16);
-  --bryter: rgba(17, 24, 39, 0.18);   /* bryteren når den er av */
   --fane-aktiv: rgba(255, 255, 255, 0.8);
   --dialog: rgba(255, 255, 255, 0.86);
   --motsatt: #FFFFFF;      /* tekst på mørke meldinger (bakgrunn = --tekst) */
@@ -78,7 +77,6 @@
   --lysgronn: rgba(124, 196, 142, 0.16);
   --oransje: #F2A46B;
   --lysoransje: rgba(242, 164, 107, 0.14);
-  --bryter: rgba(255, 255, 255, 0.2);
   --fane-aktiv: rgba(255, 255, 255, 0.14);
   --dialog: rgba(28, 32, 29, 0.92);
   --motsatt: #0c100d;
@@ -453,7 +451,7 @@ svg {
   gap: 16px;
 }
 
-/* «Hold skjermen våken» med bryter */
+/* «Hold skjermen våken» */
 .vaken-knapp {
   display: flex;
   align-items: center;
@@ -489,37 +487,10 @@ svg {
   color: var(--dempet);
 }
 
-/* Støtter ikke enheten skjermlås, gir ikke bryteren mening */
-.vaken-knapp:disabled .bryter {
-  display: none;
-}
 
-/* Bryteren: en avlang «skinne» med en rund knott */
-.bryter {
-  width: 44px;
-  height: 26px;
-  padding: 3px;
-  display: flex;
-  border-radius: 999px;
-  background: var(--bryter);
-}
 
-.bryter span {
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  background: #FFFFFF;
-  transition: transform 0.15s;
-}
 
-.vaken-knapp[aria-pressed="true"] .bryter {
-  background: #FFFFFF;
-}
 
-.vaken-knapp[aria-pressed="true"] .bryter span {
-  background: var(--gronn);
-  transform: translateX(18px); /* flytter knotten til høyre */
-}
 
 /* Porsjonsvelgeren */
 .porsjoner {
@@ -1377,9 +1348,6 @@ svg {
     font-size: 15px;
   }
 
-  .bryter {
-    display: none;
-  }
 
   .porsjoner-etikett {
     /* Skjult for øyet, men skjermlesere leser den fortsatt */
@@ -2775,12 +2743,6 @@ p.naering-kort {
   border-bottom: 1px solid var(--linje-lys);
 }
 
-.logg-tid {
-  width: 44px;
-  flex-shrink: 0;
-  font-size: 14px;
-  color: var(--dempet);
-}
 
 .logg-hva {
   display: flex;

@@ -233,12 +233,7 @@ function matvareMedId(id) {
 // null betyr «ikke regn med» (f.eks. vann eller pynt).
 // ----------------------------------------------------------
 function hentNaeringValg() {
-  try {
-    const v = JSON.parse(localStorage.getItem(NAERING_NOKKEL) || '{}');
-    return validerNaeringValg(v);
-  } catch (feil) {
-    return { koblinger: {}, vekter: {} };
-  }
+  return lesLagret(NAERING_NOKKEL, {}, validerNaeringValg); // oppskrifter.js
 }
 
 function lagreNaeringValg(valg) {
@@ -872,7 +867,7 @@ naeringSide.addEventListener('submit', function (event) {
   event.preventDefault();
   const nr = radNr(event.target);
   const rad = regnUtNaering(naeringOppskrift).rader[nr];
-  const gram = Number(String(event.target.querySelector('input').value).replace(',', '.'));
+  const gram = lesTall(event.target.querySelector('input').value); // oppskrifter.js
   const valg = hentNaeringValg();
   const nokkel = rad.kjerne + '|' + rad.enhet;
   if (gram > 0) valg.vekter[nokkel] = gram;

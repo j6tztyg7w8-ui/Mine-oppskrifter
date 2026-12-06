@@ -123,7 +123,7 @@ function fettyperFor(l) {
     // Kan ikke mengden regnes om? Bruk kcal: føringens kcal ÷ kildens kcal
     if (!(faktor > 0) && k.n.kcal > 0) faktor = l.kcal / k.n.kcal;
     if (!(faktor >= 0)) return null;
-    fett = Math.round(k.n.fett * faktor * 10) / 10;
+    fett = enDesimal(k.n.fett * faktor);
     ny.fett = fett;
   }
 
