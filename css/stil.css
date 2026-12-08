@@ -5339,3 +5339,22 @@ button.erstatt-merke::after {
 #mv-melding {
   margin-top: 12px;
 }
+
+.mv-sporsmal {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 16px;
+}
+
+.mv-sporsmal p {
+  margin: 0 0 12px;
+}
+
+.mv-sporsmal-knapper {
+  display: flex;
+  gap: 8px;
+}
+
+.mv-sporsmal-knapper .knapp {
+  flex: 1;
+}

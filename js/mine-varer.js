@@ -10,6 +10,8 @@
 //   beholder tallene sine: retter og rester som bruker varen, får
 //   tallene skrevet inn (per 100 g) i stedet for en kobling til varen.
 //   «Angre» henter alt tilbake.
+// - Etter «Lagre endringene» spør appen om tidligere loggføringer av
+//   varen skal regnes om med de nye tallene (bare hvis du svarer ja).
 
 'use strict';
 
@@ -28,6 +30,7 @@ function visMineVarerSide() {
       <input id="mv-sok" type="search" placeholder="Søk i Mine varer" aria-label="Søk i Mine varer" autocomplete="off" enterkeyhint="search">
     </div>
     <div id="mv-melding" class="angre" role="status" hidden></div>
+    <div id="mv-sporsmal" class="mv-sporsmal glass" hidden></div>
     <ul id="mv-liste" class="naering-treff mv-liste"></ul>`;
   tegnMineVarer();
 }
@@ -88,7 +91,7 @@ function tegnMineVarer() {
         mvApen = null;
         tegnMineVarer();
         visMvMelding('Lagret ' + kortNavn(m.navn) + '.'); // matlogg.js
-        etterEndretVare(m); // spør om loggføringene skal regnes om (del 4)
+        etterEndretVare(vare, m); // spør om loggføringene skal regnes om
       },
       avbrutt: function () {
         mvApen = null;
@@ -107,8 +110,65 @@ function visMvMelding(tekst, medAngre) {
   mvTidtaker = setTimeout(function () { m.hidden = true; }, medAngre ? 8000 : 4000);
 }
 
-// Plassholder til del 4 (spør om å regne om loggføringer)
-function etterEndretVare() {}
+// ----------------------------------------------------------
+// REGNE OM LOGGFØRINGER (valgfritt, etter «Lagre endringene»)
+// Loggføringer lagrer tallene sine, så de endres ikke av seg selv.
+// Har du rettet tallene på en vare, spør appen om føringene av den
+// varen skal regnes om. Bare når du svarer ja, og med «Angre».
+// Føringer der enheten ikke lenger finnes (f.eks. «1 beger» når du
+// har fjernet begeret), hoppes over.
+// ----------------------------------------------------------
+const MV_TALL = NAERINGSTALL.concat(FETTYPER); // matlogg.js og naering.js
+
+function tallErEndret(a, b) {
+  return MV_TALL.some(function (t) { return (a[t] === undefined ? null : a[t]) !== (b[t] === undefined ? null : b[t]); }) ||
+    JSON.stringify(a.porsjoner || {}) !== JSON.stringify(b.porsjoner || {});
+}
+
+// Føringene av varen som kan regnes om (ikke retter med ingredienser)
+function foringerAvVare(logg, vare) {
+  return logg.filter(function (l) {
+    return l.matvareId === vare.id && !l.ingredienser && gramForMatvare(vare, l.mengde, l.enhet) !== null; // matlogg.js
+  });
+}
+
+function etterEndretVare(gammel, ny) {
+  const boks = document.getElementById('mv-sporsmal');
+  if (!boks) return;
+  boks.hidden = true;
+  if (!tallErEndret(gammel, ny)) return;
+  const n = foringerAvVare(hentMatlogg(), ny).length;
+  if (!n) return;
+  boks.dataset.id = ny.id;
+  boks.innerHTML = `
+    <p>Oppdatere ${n} tidligere ${n === 1 ? 'loggføring' : 'loggføringer'} av ${trygg(kortNavn(ny.navn))} med de nye tallene?</p>
+    <div class="mv-sporsmal-knapper">
+      <button type="button" class="knapp sekundaer" data-mv="ikke-regn-om">Nei</button>
+      <button type="button" class="knapp" data-mv="regn-om">Oppdater</button>
+    </div>`;
+  boks.hidden = false;
+  boks.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function regnOmForinger(id) {
+  const boks = document.getElementById('mv-sporsmal');
+  boks.hidden = true;
+  const vare = matvareMedId(id) || hentMineVarer().find(function (v) { return v.id === id; }); // naering.js
+  if (!vare) return;
+  const logg = hentMatlogg();
+  const foringer = foringerAvVare(logg, vare);
+  if (!foringer.length) return;
+  mvAngre = { logg: localStorage.getItem(MATLOGG_NOKKEL), antall: foringer.length };
+  foringer.forEach(function (l) {
+    const n = rundTilLogg(gangerNaering(vare, gramForMatvare(vare, l.mengde, l.enhet) / 100)); // naering.js
+    // Gamle tall ut (også fettypene, så ukjent blir ukjent), nye inn
+    MV_TALL.forEach(function (t) { delete l[t]; });
+    delete l.fettyperEtterfylt;
+    Object.assign(l, n);
+  });
+  lagreMatlogg(logg); // matlogg.js
+  visMvMelding('Oppdaterte ' + foringer.length + (foringer.length === 1 ? ' loggføring.' : ' loggføringer.'), true);
+}
 
 // ----------------------------------------------------------
 // SLETTE
@@ -187,6 +247,13 @@ function angreSlettVare() {
   const a = mvAngre;
   if (!a) return;
   mvAngre = null;
+  if (a.logg !== undefined) {
+    // Angre omregningen av loggføringene
+    if (a.logg !== null) localStorage.setItem(MATLOGG_NOKKEL, a.logg);
+    localStorage.setItem('matloggUlagret', 'ja');
+    visMvMelding('Loggføringene har de gamle tallene igjen.');
+    return;
+  }
   avsluttStrekkode();
   localStorage.setItem(MINE_VARER_NOKKEL, a.raa[MINE_VARER_NOKKEL] || '[]');
   if (a.raa.matlogg !== null) localStorage.setItem(MATLOGG_NOKKEL, a.raa.matlogg);
@@ -211,6 +278,7 @@ mvSide.addEventListener('click', function (event) {
   const h = knapp.dataset.mv;
   if (h === 'apne') {
     const id = knapp.dataset.id;
+    document.getElementById('mv-sporsmal').hidden = true;
     if (strekkodeOkt) avsluttStrekkode();
     mvApen = mvApen === id ? null : id;
     tegnMineVarer();
@@ -219,6 +287,8 @@ mvSide.addEventListener('click', function (event) {
   }
   if (h === 'slett') slettMinVare(knapp.dataset.id);
   if (h === 'angre') angreSlettVare();
+  if (h === 'regn-om') regnOmForinger(document.getElementById('mv-sporsmal').dataset.id);
+  if (h === 'ikke-regn-om') document.getElementById('mv-sporsmal').hidden = true;
 });
 
 mvSide.addEventListener('input', function (event) {
