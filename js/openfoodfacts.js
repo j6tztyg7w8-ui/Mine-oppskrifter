@@ -83,6 +83,17 @@ function lagreMinVare(vare) {
   }
 }
 
+// Fjerner én vare (Mine varer › Slett, mine-varer.js)
+function fjernMinVare(id) {
+  const liste = hentMineVarer().filter(function (v) { return v.id !== id; });
+  localStorage.setItem(MINE_VARER_NOKKEL, JSON.stringify(liste));
+  merkUlagret(); // annet.js
+  if (matvarer) {
+    matvarer = matvarer.filter(function (v) { return v.id !== id; });
+    merkeHuske = new Map(); // naering.js: oppskriftene regnes ut på nytt
+  }
+}
+
 // Slår sammen varer fra iCloud-fila med dem du har her.
 // Har begge samme vare, vinner den du har her.
 function slaaSammenMineVarer(fraFila) {
@@ -161,6 +172,7 @@ function tomVare(kode) {
 //   { boks: <form> skjemaet tegnes i, kode, vare, status,
 //     kobling: kjøkkenvaren varen kobles til ('' = ingen),
 //     utenKode: true for «Skriv inn» (ingen strekkode),
+//     tittel: overskriften i skjemaet (f.eks. «Endre Skyr», mine-varer.js),
 //     lagreTekst: teksten på lagre-knappen,
 //     bunnHtml: noe som vises under knappene (f.eks. «Bare logg én gang»),
 //     ferdig: function (vare) kalles når varen er lagret }
@@ -186,7 +198,7 @@ function visStrekkodeSkjema() {
   if (s.vare && s.kobling === null) s.kobling = kjokkenvareFor(s.vare) || forslagKjokkenvare(s.vare.navn) || '';
   s.boks.hidden = false;
   s.boks.innerHTML = `
-    <p class="logg-valgt"><strong>${s.utenKode ? 'Skriv inn en vare' : 'Vare med strekkode'}</strong></p>
+    <p class="logg-valgt"><strong>${trygg(s.tittel || (s.utenKode ? 'Skriv inn en vare' : 'Vare med strekkode'))}</strong></p>
     ${s.utenKode ? '' : `
     <div class="off-rad">
       <label class="logg-bred"><span>Strekkode</span>

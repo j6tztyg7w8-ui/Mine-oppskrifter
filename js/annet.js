@@ -55,6 +55,7 @@ function visAnnet() {
   visUlagret();
   visTemaValg();
   visSoppelAntall(); // soppelbotte.js
+  visMineVarerAntall(); // mine-varer.js
 }
 
 // Viser en melding under iCloud-knappene. type kan være 'ok' eller 'feil'.

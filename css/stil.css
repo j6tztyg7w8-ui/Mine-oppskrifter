@@ -5308,3 +5308,34 @@ button.erstatt-merke::after {
 @media (prefers-reduced-motion: reduce) {
   .seksjon-pil { transition: none; }
 }
+
+/* ----------------------------------------------------------
+   MINE VARER (Annet › Personlig, versjon 22, js/mine-varer.js)
+   ---------------------------------------------------------- */
+.mv-liste {
+  margin-top: 12px;
+}
+
+.mv-vare.apen {
+  padding: 4px 4px 12px;
+  border-radius: 16px;
+  background: var(--flate);
+  box-shadow: inset 0 0 0 1px var(--gronn-tekst);
+}
+
+.mv-vare.apen > .naering-treff-knapp {
+  font-weight: 600;
+}
+
+.mv-skjema {
+  padding: 0 8px;
+}
+
+.mv-slett {
+  width: 100%;
+  margin-top: 12px;
+}
+
+#mv-melding {
+  margin-top: 12px;
+}
