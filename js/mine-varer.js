@@ -195,6 +195,7 @@ function angreSlettVare() {
   lagreUtkast(JSON.parse(a.raa.utkast));
   lagreVarekoblinger(JSON.parse(a.raa.koblinger));
   lagreNaeringValg(JSON.parse(a.raa.valg));
+  glemSlettetVare(a.vare.id); // openfoodfacts.js
   lagreMinVare(hentMineVarer().find(function (v) { return v.id === a.vare.id; }) || a.vare); // søket finner den igjen
   tegnMineVarer();
   visMineVarerAntall();

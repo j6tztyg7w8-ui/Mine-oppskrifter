@@ -61,12 +61,17 @@ function validerMineVarer(liste) {
     });
     if (typeof v.strekkode === 'string') ut.strekkode = v.strekkode;
     ut.kilde = typeof v.kilde === 'string' ? v.kilde : 'Egen';
+    // Når varen sist ble lagret (versjon 22). Brukes når iCloud-fila
+    // hentes: den nyeste vinner. Eldre varer har det ikke.
+    if (typeof v.endret === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v.endret)) ut.endret = v.endret;
     return ut;
   });
 }
 
 // Lagrer (eller erstatter) én vare, og oppdaterer søket med en gang
 function lagreMinVare(vare) {
+  vare.endret = new Date().toISOString();
+  glemSlettetVare(vare.id); // lagret på nytt: ikke slettet lenger
   const liste = hentMineVarer().filter(function (v) { return v.id !== vare.id; });
   liste.unshift(vare);
   localStorage.setItem(MINE_VARER_NOKKEL, JSON.stringify(liste));
@@ -83,10 +88,44 @@ function lagreMinVare(vare) {
   }
 }
 
+// SLETTEDE VARER (versjon 22)
+// Når du sletter en vare, husker appen id-en og når den ble slettet:
+//   { 'egen-123': '2026-12-08T10:00:00.000Z' }
+// Lista blir med i iCloud-fila, så en slettet vare ikke kommer tilbake
+// når du henter fila igjen (verken her eller på iPaden).
+// Slettinger eldre enn et halvt år glemmes.
+const SLETTEDE_VARER_NOKKEL = 'mineVarerSlettet';
+const SLETTET_GLEMMES_MS = 183 * 24 * 60 * 60 * 1000;
+
+function validerSlettedeVarer(x) {
+  const ut = {};
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return ut;
+  const grense = Date.now() - SLETTET_GLEMMES_MS;
+  Object.keys(x).forEach(function (id) {
+    const t = Date.parse(x[id]);
+    if (typeof x[id] === 'string' && t > grense) ut[id] = x[id];
+  });
+  return ut;
+}
+
+function hentSlettedeVarer() {
+  return lesLagret(SLETTEDE_VARER_NOKKEL, {}, validerSlettedeVarer);
+}
+
+function glemSlettetVare(id) {
+  const s = hentSlettedeVarer();
+  if (!s[id]) return;
+  delete s[id];
+  localStorage.setItem(SLETTEDE_VARER_NOKKEL, JSON.stringify(s));
+}
+
 // Fjerner én vare (Mine varer › Slett, mine-varer.js)
 function fjernMinVare(id) {
   const liste = hentMineVarer().filter(function (v) { return v.id !== id; });
   localStorage.setItem(MINE_VARER_NOKKEL, JSON.stringify(liste));
+  const s = hentSlettedeVarer();
+  s[id] = new Date().toISOString();
+  localStorage.setItem(SLETTEDE_VARER_NOKKEL, JSON.stringify(s));
   merkUlagret(); // annet.js
   if (matvarer) {
     matvarer = matvarer.filter(function (v) { return v.id !== id; });
@@ -94,16 +133,44 @@ function fjernMinVare(id) {
   }
 }
 
-// Slår sammen varer fra iCloud-fila med dem du har her.
-// Har begge samme vare, vinner den du har her.
-function slaaSammenMineVarer(fraFila) {
+// Slår sammen varer fra iCloud-fila med dem du har her (versjon 22):
+//   - varer bare i fila legges til
+//   - har begge samme vare, vinner den som er endret sist
+//     (har ingen av dem dato, eller er datoene like, vinner den her)
+//   - en vare som er slettet (her eller i fila) etter at den sist ble
+//     endret, blir borte
+// Svaret er { nye, oppdatert, slettet } (antall).
+function slaaSammenMineVarer(fraFila, slettedeIFila) {
   const her = hentMineVarer();
-  const ider = her.map(function (v) { return v.id; });
-  const nye = validerMineVarer(fraFila).filter(function (v) { return !ider.includes(v.id); });
-  localStorage.setItem(MINE_VARER_NOKKEL, JSON.stringify(her.concat(nye)));
+  const fila = validerMineVarer(fraFila);
+
+  // Slettingene fra begge steder (den nyeste datoen for hver id)
+  const slettet = hentSlettedeVarer();
+  const fraSlettet = validerSlettedeVarer(slettedeIFila);
+  Object.keys(fraSlettet).forEach(function (id) {
+    if (!slettet[id] || fraSlettet[id] > slettet[id]) slettet[id] = fraSlettet[id];
+  });
+
+  const svar = { nye: 0, oppdatert: 0, slettet: 0 };
+  const ut = her.slice();
+  fila.forEach(function (v) {
+    const i = ut.findIndex(function (h) { return h.id === v.id; });
+    if (i < 0) { ut.push(v); svar.nye++; }
+    else if ((v.endret || '') > (ut[i].endret || '')) { ut[i] = v; svar.oppdatert++; }
+  });
+  const resten = ut.filter(function (v) {
+    const borte = slettet[v.id] && slettet[v.id] > (v.endret || '');
+    if (borte && her.some(function (h) { return h.id === v.id; })) svar.slettet++;
+    if (borte && !her.some(function (h) { return h.id === v.id; })) svar.nye--; // kom fra fila, men er slettet
+    return !borte;
+  });
+
+  localStorage.setItem(MINE_VARER_NOKKEL, JSON.stringify(resten));
+  localStorage.setItem(SLETTEDE_VARER_NOKKEL, JSON.stringify(slettet));
   matvareLofte = null; // naering.js: last lista på nytt neste gang
   matvarer = null;
-  return nye.length;
+  merkeHuske = new Map();
+  return svar;
 }
 
 // ----------------------------------------------------------
@@ -594,9 +661,15 @@ function taImotVare(kodetTekst) {
 // Brukes av #vare= (over) og «Lim inn oppskrift eller vare» (annet.js).
 // Matloggen må allerede vises.
 function apneVareSkjema(vare, statusTekst) {
-  // Har du varen i Mine varer fra før (samme strekkode)? Da oppdateres den.
-  const lagret = vare.strekkode && hentMineVarer().find(function (v) { return v.strekkode === vare.strekkode; });
-  if (lagret) vare.id = lagret.id;
+  // Har du varen i Mine varer fra før? Da oppdateres den i stedet for
+  // at du får to like. Samme strekkode, eller (uten strekkode) samme navn.
+  const mine = hentMineVarer();
+  const lagret = (vare.strekkode && mine.find(function (v) { return v.strekkode === vare.strekkode; })) ||
+    (!vare.strekkode && vare.navn && mine.find(function (v) { return normaliser(v.navn) === normaliser(vare.navn); })) || null; // kjokken.js
+  if (lagret) {
+    vare.id = lagret.id;
+    if (lagret.strekkode && !vare.strekkode) vare.strekkode = lagret.strekkode;
+  }
 
   apneLoggNy(null); // matlogg.js
   loggValgt = { type: 'strekkode' };
