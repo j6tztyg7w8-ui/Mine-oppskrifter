@@ -23,7 +23,9 @@ const tilstand = {
   fane: 'ingredienser', // telefon: «ingredienser» eller «steg»
   vaken: false,         // skal skjermen holdes våken?
   listeRulling: 0,      // telefon: hvor langt ned i lista du var
-  forrigeSide: 'oppskrifter' // hvor tilbake-pila på en oppskrift går
+  forrigeSide: 'oppskrifter', // hvor tilbake-pila på en oppskrift går
+  menySide: '',         // fanen i menyen som er valgt nå (versjon 22)
+  adresse: ''           // adressen (#...) til siden som vises nå
 };
 
 // Snarveier til elementer i index.html vi bruker ofte.
@@ -530,12 +532,110 @@ document.addEventListener('click', function (event) {
   const lenke = event.target.closest('a[href^="#"]');
   if (!lenke) return;
   event.preventDefault();
+  // En fane i menyen: tilbake dit du var i den fanen (versjon 22)
+  if (lenke.closest('.meny') && lenke.dataset.side) {
+    trykkPaaFane(lenke.dataset.side, lenke.getAttribute('href'));
+    return;
+  }
   gaaTil(lenke.getAttribute('href'));
 });
+
+// ----------------------------------------------------------
+// FANENE HUSKER HVOR DU VAR (versjon 22)
+// Hver fane i menyen husker siste side (f.eks. Annet › Matlogg)
+// og hvor langt ned du hadde rullet. Bytter du fane og kommer
+// tilbake, er du der du var. Trykker du på fanen du allerede er i,
+// går du til toppen av fanen (som i andre iPhone-apper).
+// Appen husker også siste side når den lukkes, så du kommer
+// tilbake dit hvis du åpner den igjen innen 6 timer.
+// ----------------------------------------------------------
+const FANE_NOKKEL = 'faneMinne';
+const FANE_GYLDIG_MS = 6 * 60 * 60 * 1000;
+// menySide → { hash, vindu: rulling på siden, bokser: [[element, rulling]] }
+const faneMinne = {};
+
+// Sider som ikke huskes: skjemaet for redigering tegnes på nytt
+// uten det du ikke har lagret, så da er det bedre å starte på fanen.
+function huskesIkke(hash) {
+  return /^#(rediger\/|ny-oppskrift|ny=|vare=)/.test(hash);
+}
+
+// Tar vare på hvor du er i fanen du forlater. Alt som kan rulle
+// inne i siden er med (på iPad ruller kolonnene hver for seg).
+function huskFane() {
+  const fane = tilstand.menySide;
+  const hash = tilstand.adresse;
+  if (!fane || !hash) return;
+  if (huskesIkke(hash)) { delete faneMinne[fane]; return; }
+  const bokser = [];
+  const synlig = document.querySelector('.side:not([hidden])');
+  if (synlig) {
+    [synlig].concat(Array.from(synlig.querySelectorAll('*'))).forEach(function (e) {
+      if (e.scrollTop > 0) bokser.push([e, e.scrollTop]);
+    });
+  }
+  faneMinne[fane] = { hash: hash, vindu: window.scrollY, bokser: bokser };
+}
+
+// Ruller tilbake dit du var. Noen sider tegnes litt etter, så vi
+// prøver igjen i neste bilde og like etter.
+function gjenopprettFane(minne) {
+  function bruk() {
+    window.scrollTo(0, minne.vindu);
+    minne.bokser.forEach(function (b) { if (b[0].isConnected) b[0].scrollTop = b[1]; });
+  }
+  bruk();
+  requestAnimationFrame(bruk);
+  setTimeout(bruk, 120);
+}
+
+function trykkPaaFane(fane, rot) {
+  if (fane === tilstand.menySide) {
+    // Samme fane: til toppen av fanen
+    delete faneMinne[fane];
+    if (location.hash !== rot) gaaTil(rot);
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  const minne = faneMinne[fane];
+  gaaTil(minne ? minne.hash : rot);
+}
+
+// Lagres når appen legges bort, så den kan åpnes samme sted igjen
+function lagreFaneMinne() {
+  if (!appKlar) return;
+  const faner = {};
+  Object.keys(faneMinne).forEach(function (f) { faner[f] = faneMinne[f].hash; });
+  const hash = huskesIkke(location.hash) ? '' : location.hash;
+  try {
+    localStorage.setItem(FANE_NOKKEL, JSON.stringify({ tid: Date.now(), hash: hash, vindu: window.scrollY, faner: faner }));
+  } catch (feil) { /* fullt lager: ikke så farlig */ }
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState === 'hidden') lagreFaneMinne();
+});
+window.addEventListener('pagehide', lagreFaneMinne);
+
+// Ved oppstart uten # i adressen: tilbake til siste side, hvis det
+// er under 6 timer siden. Gir rullingen som skal brukes, eller null.
+function hentFaneMinneVedStart() {
+  if (location.hash) return null;
+  const lagret = lesLagret(FANE_NOKKEL, null, function (x) { return x && typeof x === 'object' && !Array.isArray(x) ? x : null; });
+  if (!lagret || typeof lagret.tid !== 'number' || Date.now() - lagret.tid > FANE_GYLDIG_MS) return null;
+  Object.keys(lagret.faner || {}).forEach(function (f) {
+    const h = lagret.faner[f];
+    if (typeof h === 'string' && h.startsWith('#') && !huskesIkke(h)) faneMinne[f] = { hash: h, vindu: 0, bokser: [] };
+  });
+  if (typeof lagret.hash !== 'string' || !lagret.hash.startsWith('#') || huskesIkke(lagret.hash)) return null;
+  history.replaceState(null, '', location.pathname + location.search + lagret.hash);
+  return typeof lagret.vindu === 'number' ? lagret.vindu : 0;
+}
 
 function visSideFraAdresse() {
   if (!appKlar) return; // start() tegner siden når alt er lastet
   const raa = location.hash.slice(1); // fjerner «#»
+  const forrigeFane = tilstand.menySide;
+  huskFane(); // hvor du var på siden du går fra
 
   // #ny=<oppskrift> kommer fra oppskriftsskanneren.
   // Vi fjerner den fra adressen med history.replaceState (så den ikke
@@ -604,6 +704,8 @@ function visSideFraAdresse() {
   // søppelbøtta og gruppene ligger under «Annet», redigering under «Oppskrifter».
   const UNDERSIDER = { soppelbotte: 'annet', grupper: 'annet', matlogg: 'annet', fettyper: 'annet', rediger: 'oppskrifter', skjermbilde: 'hva-har-jeg', naering: 'oppskrifter' };
   const menySide = UNDERSIDER[side] || side;
+  tilstand.menySide = menySide;
+  tilstand.adresse = location.hash || '#oppskrifter';
   document.querySelectorAll('.meny a').forEach(function (lenke) {
     if (lenke.dataset.side === menySide) {
       lenke.setAttribute('aria-current', 'page');
@@ -696,6 +798,12 @@ function visSideFraAdresse() {
   const tilbake = el.oppskrift.querySelector('.tilbake');
   if (tilbake) {
     tilbake.href = '#' + (tilstand.forrigeSide || 'oppskrifter');
+  }
+
+  // Ny fane, og du har vært her før: rull dit du var
+  const minne = faneMinne[menySide];
+  if (menySide !== forrigeFane && minne && minne.hash === tilstand.adresse) {
+    gjenopprettFane(minne);
   }
 }
 
@@ -883,10 +991,12 @@ async function start() {
     return;
   }
   appKlar = true;
+  const rulling = hentFaneMinneVedStart(); // siste side, hvis appen ble lukket nylig
   visFiltre();
   visListe();
   visOppskrift();
   visSideFraAdresse();
+  if (rulling) gjenopprettFane({ vindu: rulling, bokser: [] });
 }
 
 start();
